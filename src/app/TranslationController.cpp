@@ -1,0 +1,182 @@
+#include "app/TranslationController.h"
+
+#include <QFutureWatcher>
+#include <QMetaObject>
+#include <QPointer>
+#include <QThread>
+
+#include "config/GlossaryStore.h"
+#include "config/RequestProfileStore.h"
+#include "config/SettingsStore.h"
+#include "core/TranslationRequest.h"
+#include "core/TranslationResult.h"
+#include "gladllm/ResolvedConnection.h"
+#include "gladllm/RuntimeController.h"
+#include "runtime/RuntimeHost.h"
+
+namespace gladtranslate {
+
+TranslationController::TranslationController(RuntimeHost &runtime, SettingsStore &settings, RequestProfileStore &requestProfiles, GlossaryStore &glossaryStore, QObject *parent)
+    : QObject(parent), m_runtime(runtime), m_settings(settings), m_requestProfiles(requestProfiles), m_glossaryStore(glossaryStore)
+{
+}
+
+TranslationController::~TranslationController()
+{
+    stop();
+}
+
+int TranslationController::chunkCharBudget(const ModelProfiles::TranslateRole &role)
+{
+    constexpr int kDefaultBudget = 3000;
+    constexpr int kPromptReserveTokens = 256;
+    constexpr int kCharsPerToken = 3;
+
+    int tokenBudget = 0;
+    if (role.maxOutput > 0)
+        tokenBudget = role.maxOutput;
+    if (role.maxContextTokens > 0) {
+        const int ctxBudget = qMax(16, role.maxContextTokens - qMax(0, role.maxOutput) - kPromptReserveTokens);
+        tokenBudget = tokenBudget > 0 ? qMin(tokenBudget, ctxBudget) : ctxBudget;
+    }
+    if (tokenBudget <= 0)
+        return kDefaultBudget;
+    return qMax(16, tokenBudget * kCharsPerToken);
+}
+
+void TranslationController::start(const Job &job)
+{
+    if (m_running)
+        return;
+
+    const ModelProfiles::Profile *profile = ModelProfiles::find(m_runtime.profiles(), job.modelId);
+    if (!profile) {
+        emit finished(false, false, tr("Model profile not found: %1").arg(job.modelId));
+        return;
+    }
+    const ModelProfiles::TranslateRole *role = ModelProfiles::translateRole(*profile);
+    if (!role) {
+        emit finished(false, false, tr("Model profile does not support translation: %1").arg(job.modelId));
+        return;
+    }
+
+    const int budget = job.maxChunkChars > 0 ? job.maxChunkChars : chunkCharBudget(*role);
+    m_chunks = TextChunker::split(job.sourceText, budget);
+    if (m_chunks.isEmpty()) {
+        emit finished(true, false, QString());
+        return;
+    }
+
+    m_model = TranslationModel::create(*profile);
+    if (!m_model) {
+        emit finished(false, false, tr("Translation model cannot be initialized: %1").arg(profile->id));
+        return;
+    }
+
+    m_job = job;
+    m_chunkIndex = 0;
+    m_cancelled = false;
+    m_running = true;
+    m_glossary.reset();
+    if (role->glossarySupported && !job.glossaryId.isEmpty())
+        m_glossary = m_glossaryStore.findById(job.glossaryId);
+    m_requestParams = m_requestProfiles.activeProfile().parameters;
+
+    const quint64 runId = ++m_runId;
+    const QString task = QString::fromLatin1(SettingsStore::kTaskTranslate);
+    m_runtime.runtime().ensureConnectionReady(this, task, [this, runId](const gladllm::ResolvedConnection &conn) {
+        if (runId != m_runId || m_cancelled)
+            return;
+        if (conn.baseUrl.isEmpty()) {
+            finishRun(false, false, conn.error.isEmpty() ? tr("Server not available") : conn.error);
+            return;
+        }
+        m_conn = conn.toConnectionConfig();
+        startNextChunk(runId);
+    });
+}
+
+void TranslationController::stop()
+{
+    if (!m_running)
+        return;
+    m_cancelled = true;
+    ++m_runId;
+    m_runtime.runtime().cancelPendingStart();
+    if (m_model)
+        m_model->abort();
+    finishRun(false, true, QString());
+}
+
+void TranslationController::startNextChunk(quint64 runId)
+{
+    if (runId != m_runId || m_cancelled)
+        return;
+    if (m_chunkIndex >= m_chunks.size()) {
+        finishRun(true, false, QString());
+        return;
+    }
+
+    const TextChunk &chunk = m_chunks.at(m_chunkIndex);
+    emit chunkProgress(m_chunkIndex + 1, m_chunks.size());
+
+    TranslationRequest req;
+    req.sourceText = chunk.text;
+    req.sourceLang = m_job.sourceLang;
+    req.targetLang = m_job.targetLang;
+    req.styleId = m_job.styleId;
+    req.modelId = m_conn.modelId;
+    req.parameters = m_requestParams;
+    if (m_glossary.has_value())
+        req.matchedGlossary = m_glossary->matchForText(chunk.text);
+
+    auto *watch = new QFutureWatcher<TranslationResult>(this);
+    connect(watch, &QFutureWatcher<TranslationResult>::finished, this, [this, watch, runId, trailing = chunk.trailingSeparator]() {
+        const TranslationResult res = watch->future().resultCount() > 0 ? watch->result() : TranslationResult{false, false, {}, tr("No response")};
+        watch->deleteLater();
+
+        if (runId != m_runId)
+            return;
+        if (m_cancelled || res.cancelled) {
+            finishRun(false, true, QString());
+            return;
+        }
+        if (!res.ok) {
+            finishRun(false, false, res.error.isEmpty() ? tr("Translation failed") : res.error);
+            return;
+        }
+        emit chunkFinished(trailing);
+        ++m_chunkIndex;
+        startNextChunk(runId);
+    });
+
+    QPointer<TranslationController> self(this);
+    auto onDelta = [self, runId](const QString &delta) {
+        if (!self || delta.isEmpty())
+            return;
+        auto deliver = [self, runId, delta]() {
+            if (!self || runId != self->m_runId || self->m_cancelled)
+                return;
+            emit self->deltaReceived(delta);
+        };
+        if (QThread::currentThread() == self->thread())
+            deliver();
+        else
+            QMetaObject::invokeMethod(self.data(), deliver, Qt::QueuedConnection);
+    };
+
+    watch->setFuture(m_model->translateStream(req, m_conn, onDelta));
+}
+
+void TranslationController::finishRun(bool ok, bool cancelled, const QString &error)
+{
+    m_running = false;
+    m_model.reset();
+    m_chunks.clear();
+    m_chunkIndex = 0;
+    m_glossary.reset();
+    m_requestParams.clear();
+    emit finished(ok, cancelled, error);
+}
+
+}  // namespace gladtranslate

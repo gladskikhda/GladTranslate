@@ -1,0 +1,468 @@
+#include "app/AppController.h"
+
+#include <QClipboard>
+#include <QFile>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QVariantMap>
+
+#include "app/UiController.h"
+#include "config/GlossaryStore.h"
+#include "config/RequestProfileStore.h"
+#include "config/SettingsStore.h"
+#include "core/LanguageCatalog.h"
+#include "core/TextChunker.h"
+#include "runtime/RuntimeHost.h"
+
+namespace gladtranslate {
+
+namespace {
+
+constexpr int kElapsedTickMs = 100;
+
+QString styleLabel(const ModelProfiles::StylePreset &preset, const QString &uiLang)
+{
+    if (uiLang == QLatin1String("ru") && !preset.titleRu.isEmpty())
+        return preset.titleRu;
+    if (!preset.titleEn.isEmpty())
+        return preset.titleEn;
+    return preset.id;
+}
+
+QString languageLabel(const QString &code, const QString &uiLang)
+{
+    if (code == QLatin1String("auto"))
+        return AppController::tr("Auto-detect");
+    return LanguageCatalog::nameFor(code, uiLang);
+}
+
+QString pickSourceLang(const QString &current, const QStringList &codes, bool autoDetect)
+{
+    if (codes.contains(current))
+        return current;
+    if (autoDetect && codes.contains(QStringLiteral("auto")))
+        return QStringLiteral("auto");
+    if (codes.contains(QStringLiteral("en")))
+        return QStringLiteral("en");
+    return codes.isEmpty() ? QString() : codes.first();
+}
+
+QString pickTargetLang(const QString &current, const QString &sourceLang, const QStringList &codes)
+{
+    if (codes.contains(current))
+        return current;
+    if (codes.contains(QStringLiteral("ru")))
+        return QStringLiteral("ru");
+    for (const QString &code : codes) {
+        if (code != sourceLang)
+            return code;
+    }
+    return codes.isEmpty() ? QString() : codes.first();
+}
+
+}  // namespace
+
+AppController::AppController(SettingsStore &settings, RuntimeHost &runtime, RequestProfileStore &requestProfiles, GlossaryStore &glossaryStore, UiController &ui, QObject *parent)
+    : QObject(parent), m_settings(settings), m_runtime(runtime), m_ui(ui), m_translator(runtime, settings, requestProfiles, glossaryStore, this)
+{
+    m_sourceLang = m_settings.sourceLang();
+    m_targetLang = m_settings.targetLang();
+    m_styleId = m_settings.styleId();
+    m_glossaryId = m_settings.glossaryId();
+
+    m_elapsedTick.setInterval(kElapsedTickMs);
+    connect(&m_elapsedTick, &QTimer::timeout, this, &AppController::updateElapsed);
+
+    connect(&m_settings, &SettingsStore::modelIdChanged, this, &AppController::recomputeCapabilities);
+    connect(&m_settings, &SettingsStore::sourceLangChanged, this, [this]() {
+        if (!m_recomputing)
+            recomputeCapabilities();
+    });
+    connect(&m_settings, &SettingsStore::targetLangChanged, this, [this]() {
+        if (!m_recomputing)
+            recomputeCapabilities();
+    });
+    connect(&m_settings, &SettingsStore::styleIdChanged, this, [this]() {
+        if (!m_recomputing)
+            recomputeCapabilities();
+    });
+    connect(&m_settings, &SettingsStore::glossaryIdChanged, this, [this]() {
+        if (m_glossaryId != m_settings.glossaryId()) {
+            m_glossaryId = m_settings.glossaryId();
+            emit glossaryIdChanged();
+        }
+    });
+    connect(&m_ui, &UiController::languageChanged, this, &AppController::recomputeCapabilities);
+
+    connect(&m_translator, &TranslationController::chunkProgress, this, [this](int current, int total) {
+        m_currentChunk = current;
+        m_totalChunks = total;
+        emit progressChanged();
+        setStatusMessage(total > 1 ? tr("Translating chunk %1 of %2…").arg(current).arg(total) : tr("Translating…"));
+    });
+    connect(&m_translator, &TranslationController::deltaReceived, this, [this](const QString &delta) {
+        m_targetText += delta;
+        emit targetTextChanged();
+    });
+    connect(&m_translator, &TranslationController::chunkFinished, this, [this](const QString &trailingSeparator) {
+        if (!trailingSeparator.isEmpty()) {
+            m_targetText += trailingSeparator;
+            emit targetTextChanged();
+        }
+    });
+    connect(&m_translator, &TranslationController::finished, this, [this](bool ok, bool cancelled, const QString &error) {
+        m_elapsedTick.stop();
+        updateElapsed();
+        setBusy(false);
+        if (cancelled) {
+            setStatusMessage(tr("Stopped"));
+        } else if (ok) {
+            setStatusMessage(tr("Done"));
+        } else {
+            setErrorMessage(error.isEmpty() ? tr("Translation failed") : error);
+            setStatusMessage(tr("Failed"));
+        }
+    });
+
+    recomputeCapabilities();
+}
+
+void AppController::setSourceText(const QString &text)
+{
+    if (m_sourceText == text)
+        return;
+    m_sourceText = text;
+    emit sourceTextChanged();
+}
+
+int AppController::sourceEstimatedTokens() const
+{
+    return TextChunker::estimateTokens(m_sourceText);
+}
+
+void AppController::setSourceLang(const QString &code)
+{
+    if (m_sourceLang == code)
+        return;
+    m_settings.setSourceLang(code);
+    recomputeCapabilities();
+}
+
+void AppController::setTargetLang(const QString &code)
+{
+    if (m_targetLang == code)
+        return;
+    m_settings.setTargetLang(code);
+    recomputeCapabilities();
+}
+
+void AppController::setStyleId(const QString &id)
+{
+    if (m_styleId == id)
+        return;
+    m_settings.setStyleId(id);
+    recomputeCapabilities();
+}
+
+void AppController::setGlossaryId(const QString &id)
+{
+    if (m_glossaryId == id)
+        return;
+    m_glossaryId = id;
+    m_settings.setGlossaryId(id);
+    emit glossaryIdChanged();
+}
+
+void AppController::translate()
+{
+    if (m_busy)
+        return;
+    if (m_sourceText.trimmed().isEmpty()) {
+        setErrorMessage(tr("Enter text to translate"));
+        return;
+    }
+
+    setErrorMessage(QString());
+    m_targetText.clear();
+    emit targetTextChanged();
+    m_currentChunk = 0;
+    m_totalChunks = 0;
+    emit progressChanged();
+    m_elapsedMs = 0;
+    emit elapsedMsChanged();
+    m_elapsedTimer.start();
+    m_elapsedTick.start();
+    setBusy(true);
+    setStatusMessage(tr("Starting translation…"));
+
+    TranslationController::Job job;
+    job.sourceText = m_sourceText;
+    job.sourceLang = m_sourceLang;
+    job.targetLang = m_targetLang;
+    job.styleId = m_stylesSupported ? m_styleId : QString();
+    job.glossaryId = m_glossarySupported ? m_glossaryId : QString();
+    job.modelId = m_activeModelId;
+    m_translator.start(job);
+}
+
+void AppController::stop()
+{
+    if (!m_busy)
+        return;
+    m_translator.stop();
+}
+
+void AppController::swapLanguages()
+{
+    if (!m_canSwapLanguages)
+        return;
+    const QString oldSource = m_sourceLang;
+    const QString oldTarget = m_targetLang;
+    m_recomputing = true;
+    m_settings.setSourceLang(oldTarget);
+    m_settings.setTargetLang(oldSource);
+    m_recomputing = false;
+    recomputeCapabilities();
+}
+
+void AppController::openFile(const QUrl &url)
+{
+    const QString path = localPathFromUrl(url);
+    if (path.isEmpty())
+        return;
+
+    const QFileInfo info(path);
+    const QString ext = info.suffix().toLower();
+    if (ext != QLatin1String("txt") && ext != QLatin1String("md")) {
+        setErrorMessage(tr("Unsupported file type: .%1. Only .txt and .md files are supported.").arg(ext));
+        return;
+    }
+
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        setErrorMessage(tr("Unable to open %1: %2").arg(info.fileName(), file.errorString()));
+        return;
+    }
+
+    setErrorMessage(QString());
+    m_sourceFileName = info.fileName();
+    emit sourceFileNameChanged();
+    setSourceText(QString::fromUtf8(file.readAll()));
+}
+
+void AppController::saveTranslation(const QUrl &url)
+{
+    const QString path = localPathFromUrl(url);
+    if (path.isEmpty())
+        return;
+
+    const QFileInfo info(path);
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        setErrorMessage(tr("Unable to save %1: %2").arg(info.fileName(), file.errorString()));
+        return;
+    }
+
+    const QByteArray bytes = m_targetText.toUtf8();
+    if (file.write(bytes) != bytes.size()) {
+        setErrorMessage(tr("Unable to save %1: %2").arg(info.fileName(), file.errorString()));
+        return;
+    }
+
+    setErrorMessage(QString());
+    setStatusMessage(tr("Saved to %1").arg(info.fileName()));
+}
+
+void AppController::clearSource()
+{
+    if (!m_sourceFileName.isEmpty()) {
+        m_sourceFileName.clear();
+        emit sourceFileNameChanged();
+    }
+    setSourceText(QString());
+}
+
+void AppController::copyTranslation()
+{
+    if (QClipboard *cb = QGuiApplication::clipboard())
+        cb->setText(m_targetText);
+}
+
+void AppController::pasteSource()
+{
+    if (QClipboard *cb = QGuiApplication::clipboard())
+        setSourceText(cb->text());
+}
+
+const ModelProfiles::Profile *AppController::resolveActiveProfile() const
+{
+    const QList<ModelProfiles::Profile> &profiles = m_runtime.profiles();
+    const QString requested = m_settings.modelId();
+    if (!requested.isEmpty()) {
+        if (const ModelProfiles::Profile *found = ModelProfiles::find(profiles, requested))
+            return found;
+    }
+    const QString defaultId = ModelProfiles::defaultIdForRole(profiles);
+    if (!defaultId.isEmpty()) {
+        if (const ModelProfiles::Profile *found = ModelProfiles::find(profiles, defaultId))
+            return found;
+    }
+    for (const ModelProfiles::Profile &profile : profiles) {
+        if (ModelProfiles::translateRole(profile))
+            return &profile;
+    }
+    return nullptr;
+}
+
+void AppController::recomputeCapabilities()
+{
+    if (m_recomputing)
+        return;
+    m_recomputing = true;
+
+    const ModelProfiles::Profile *profile = resolveActiveProfile();
+    const ModelProfiles::TranslateRole *role = profile ? ModelProfiles::translateRole(*profile) : nullptr;
+    const QString uiLang = m_ui.language();
+
+    const QString prevSource = m_sourceLang;
+    const QString prevTarget = m_targetLang;
+    const QString prevStyle = m_styleId;
+    const bool prevCanSwap = m_canSwapLanguages;
+    const bool prevGlossarySupported = m_glossarySupported;
+
+    if (!profile || !role) {
+        m_activeModelId.clear();
+        m_activeModelTitle.clear();
+        m_sourceLanguages.clear();
+        m_targetLanguages.clear();
+        m_styles.clear();
+        m_stylesSupported = false;
+        m_glossarySupported = false;
+        m_canSwapLanguages = false;
+        m_recomputing = false;
+        emit modelCapabilitiesChanged();
+        if (prevCanSwap != m_canSwapLanguages)
+            emit canSwapLanguagesChanged();
+        if (prevGlossarySupported != m_glossarySupported)
+            emit glossaryIdChanged();
+        return;
+    }
+
+    m_activeModelId = profile->id;
+    m_activeModelTitle = profile->title;
+
+    QStringList sourceCodes = ModelProfiles::sourceLanguagesFor(*role);
+    if (role->autoDetectSource && !sourceCodes.contains(QStringLiteral("auto")))
+        sourceCodes.prepend(QStringLiteral("auto"));
+
+    QVariantList sourceList;
+    sourceList.reserve(sourceCodes.size());
+    for (const QString &code : sourceCodes)
+        sourceList.append(QVariantMap{{QStringLiteral("code"), code}, {QStringLiteral("label"), languageLabel(code, uiLang)}});
+    m_sourceLanguages = sourceList;
+
+    const QString nextSource = pickSourceLang(m_settings.sourceLang(), sourceCodes, role->autoDetectSource);
+    m_sourceLang = nextSource;
+    if (m_settings.sourceLang() != nextSource)
+        m_settings.setSourceLang(nextSource);
+
+    const QStringList targetCodes = ModelProfiles::targetLanguagesFor(*role, nextSource);
+    QVariantList targetList;
+    targetList.reserve(targetCodes.size());
+    for (const QString &code : targetCodes)
+        targetList.append(QVariantMap{{QStringLiteral("code"), code}, {QStringLiteral("label"), languageLabel(code, uiLang)}});
+    m_targetLanguages = targetList;
+
+    const QString nextTarget = pickTargetLang(m_settings.targetLang(), nextSource, targetCodes);
+    m_targetLang = nextTarget;
+    if (m_settings.targetLang() != nextTarget)
+        m_settings.setTargetLang(nextTarget);
+
+    m_canSwapLanguages = ModelProfiles::canSwap(*role, nextSource, nextTarget);
+
+    m_stylesSupported = role->stylesSupported && !role->styles.isEmpty();
+    QVariantList styleList;
+    QStringList styleIds;
+    if (m_stylesSupported) {
+        styleList.reserve(role->styles.size());
+        styleIds.reserve(role->styles.size());
+        for (const ModelProfiles::StylePreset &preset : role->styles) {
+            styleIds.append(preset.id);
+            styleList.append(QVariantMap{{QStringLiteral("id"), preset.id}, {QStringLiteral("label"), styleLabel(preset, uiLang)}});
+        }
+    }
+    m_styles = styleList;
+
+    QString nextStyle = QStringLiteral("default");
+    if (m_stylesSupported) {
+        const QString savedStyle = m_settings.styleId();
+        if (styleIds.contains(savedStyle))
+            nextStyle = savedStyle;
+        else if (!styleIds.contains(nextStyle))
+            nextStyle = styleIds.first();
+    }
+    m_styleId = nextStyle;
+    if (m_settings.styleId() != nextStyle)
+        m_settings.setStyleId(nextStyle);
+
+    m_glossarySupported = role->glossarySupported;
+    m_glossaryId = m_settings.glossaryId();
+
+    m_recomputing = false;
+
+    emit modelCapabilitiesChanged();
+    if (prevSource != m_sourceLang)
+        emit sourceLangChanged();
+    if (prevTarget != m_targetLang)
+        emit targetLangChanged();
+    if (prevCanSwap != m_canSwapLanguages)
+        emit canSwapLanguagesChanged();
+    if (prevStyle != m_styleId)
+        emit styleIdChanged();
+    if (prevGlossarySupported != m_glossarySupported)
+        emit glossaryIdChanged();
+}
+
+void AppController::setErrorMessage(const QString &message)
+{
+    if (m_errorMessage == message)
+        return;
+    m_errorMessage = message;
+    emit errorMessageChanged();
+}
+
+void AppController::setStatusMessage(const QString &message)
+{
+    if (m_statusMessage == message)
+        return;
+    m_statusMessage = message;
+    emit statusMessageChanged();
+}
+
+void AppController::setBusy(bool busy)
+{
+    if (m_busy == busy)
+        return;
+    m_busy = busy;
+    emit busyChanged();
+}
+
+void AppController::updateElapsed()
+{
+    if (!m_elapsedTimer.isValid())
+        return;
+    const qint64 ms = m_elapsedTimer.elapsed();
+    if (m_elapsedMs != ms) {
+        m_elapsedMs = ms;
+        emit elapsedMsChanged();
+    }
+}
+
+QString AppController::localPathFromUrl(const QUrl &url)
+{
+    if (url.isEmpty())
+        return {};
+    return url.isLocalFile() ? url.toLocalFile() : url.toString();
+}
+
+}  // namespace gladtranslate

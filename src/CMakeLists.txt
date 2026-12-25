@@ -85,3 +85,18 @@ add_library(gladtranslate_runtime STATIC
 )
 target_include_directories(gladtranslate_runtime PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(gladtranslate_runtime PUBLIC gladtranslate_models gladtranslate_config gladllm Qt6::Core Qt6::Gui Qt6::Network Qt6::Concurrent)
+
+add_library(gladtranslate_app STATIC
+    app/I18n.h
+    app/I18n.cpp
+    app/UiController.h
+    app/UiController.cpp
+    app/WindowPlacement.h
+    app/WindowPlacement.cpp
+    app/TranslationController.h
+    app/TranslationController.cpp
+    app/AppController.h
+    app/AppController.cpp
+)
+target_include_directories(gladtranslate_app PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(gladtranslate_app PUBLIC gladtranslate_runtime Qt6::Gui)

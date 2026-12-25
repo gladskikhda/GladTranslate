@@ -1,0 +1,85 @@
+#include "app/I18n.h"
+
+#include "config/SettingsStore.h"
+
+#include <QCoreApplication>
+#include <QLibraryInfo>
+#include <QLocale>
+#include <QTranslator>
+
+namespace gladtranslate {
+
+I18n::I18n(const SettingsStore &settings, QObject *parent) : QObject(parent), m_settings(settings) {}
+
+QString I18n::resolve(const QString &requested)
+{
+    if (requested == QLatin1String("system")) {
+        const QLocale::Language lang = QLocale::system().language();
+        return lang == QLocale::Russian ? QStringLiteral("ru") : QStringLiteral("en");
+    }
+    return requested;
+}
+
+void I18n::applyInitial()
+{
+    install(resolve(m_settings.language()));
+    emit languageApplied();
+}
+
+void I18n::setLanguage(const QString &language)
+{
+    install(resolve(language));
+    emit languageApplied();
+}
+
+void I18n::install(const QString &language)
+{
+    if (m_appTranslator) {
+        QCoreApplication::removeTranslator(m_appTranslator);
+        delete m_appTranslator;
+        m_appTranslator = nullptr;
+    }
+    if (m_moduleTranslator) {
+        QCoreApplication::removeTranslator(m_moduleTranslator);
+        delete m_moduleTranslator;
+        m_moduleTranslator = nullptr;
+    }
+    if (m_qtTranslator) {
+        QCoreApplication::removeTranslator(m_qtTranslator);
+        delete m_qtTranslator;
+        m_qtTranslator = nullptr;
+    }
+
+    if (language != QLatin1String("ru"))
+        return;
+
+    m_appTranslator = new QTranslator(this);
+    if (m_appTranslator->load(QStringLiteral(":/i18n/gladtranslate_ru.qm"))) {
+        QCoreApplication::installTranslator(m_appTranslator);
+    } else {
+        qWarning("The Russian catalog is missing from the app (%s)", qPrintable(QStringLiteral(":/i18n/gladtranslate_ru.qm")));
+        delete m_appTranslator;
+        m_appTranslator = nullptr;
+        emit catalogMissing();
+    }
+
+    m_moduleTranslator = new QTranslator(this);
+    if (m_moduleTranslator->load(QStringLiteral(":/gladllm/i18n/gladllm_ru.qm"))) {
+        QCoreApplication::installTranslator(m_moduleTranslator);
+    } else {
+        qWarning("The gladllm Russian catalog is missing (%s)", qPrintable(QStringLiteral(":/gladllm/i18n/gladllm_ru.qm")));
+        delete m_moduleTranslator;
+        m_moduleTranslator = nullptr;
+    }
+
+    m_qtTranslator = new QTranslator(this);
+    const QString dir = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
+    if (m_qtTranslator->load(QLocale(QLocale::Russian), QStringLiteral("qtbase"), QStringLiteral("_"), dir)) {
+        QCoreApplication::installTranslator(m_qtTranslator);
+    } else {
+        delete m_qtTranslator;
+        m_qtTranslator = nullptr;
+    }
+}
+
+}  // namespace gladtranslate
