@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "id": "hy-mt3-1.8b",
+  "title": "Hy-MT3-1.8B",
+  "minBuild": "b5000",
+  "license": "Apache-2.0",
+  "files": {
+    "repo": "tencent/Hy-MT3-1.8B-GGUF",
+    "revision": "02969629feae5b30a9c084179517a5de188f8862",
+    "quants": [
+      {
+        "id": "q8_0",
+        "file": "Hy-MT3-1.8B-Q8_0.gguf",
+        "sha256": "03e246991a57d31fe01ac203331e032eabd327ffd0098e570411b811f6119af8",
+        "sizeBytes": 1908528448
+      },
+      {
+        "id": "q4_k_m",
+        "file": "Hy-MT3-1.8B-Q4_K_M.gguf",
+        "sha256": "bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942",
+        "sizeBytes": 1348432160
+      }
+    ]
+  },
+  "memory": {
+    "nLayer": 32,
+    "nKvLayers": 32,
+    "nHead": 16,
+    "nKvHead": 4,
+    "headDim": 128,
+    "nEmbd": 2048,
+    "nFf": 6144
+  },
+  "roles": {
+    "translate": {
+      "alias": "gladtranslate-translate",
+      "default": false,
+      "defaultRank": 2,
+      "wireProtocol": "chat",
+      "endpoint": "/v1/chat/completions",
+      "maxOutput": 4096,
+      "maxContextTokens": 8192,
+      "vision": {
+        "supported": false
+      },
+      "languages": {
+        "autoDetectSource": true,
+        "mode": "list",
+        "codes": [
+          "zh", "en", "fr", "pt", "es", "ja", "tr", "ru", "ar", "ko", "th",
+          "it", "de", "vi", "ms", "id", "tl", "hi", "zh-TR", "pl", "cs", "nl",
+          "km", "my", "fa", "gu", "ur", "te", "mr", "he", "bn", "ta", "uk",
+          "bo", "kk", "mn", "ug", "yue",
+          "el", "ro", "hu", "bg", "sr", "hr", "sk", "sl", "sq", "mk", "be",
+          "lt", "lv", "et", "fi", "sv", "da", "nb", "nn", "is", "ga", "gd",
+          "cy", "ca", "gl", "eu", "af", "lb", "mt", "eo", "yi", "hy", "ka",
+          "az", "uz", "ky", "tk", "tg", "tt", "ba", "ku", "ckb", "ps", "ne",
+          "si", "pa", "sd", "as", "or", "kn", "ml", "sa", "lo", "jv", "su",
+          "ceb", "war", "sw", "am", "so", "mg", "ht", "kk-Cyrl", "mn-Cyrl"
+        ]
+      },
+      "styles": {
+        "supported": true,
+        "presets": [
+          {
+            "id": "default",
+            "titleEn": "Standard",
+            "titleRu": "Стандартный",
+            "prompt": ""
+          },
+          {
+            "id": "formal",
+            "titleEn": "Formal / Technical",
+            "titleRu": "Формальный / технический",
+            "prompt": "Use a formal, precise technical register.\n"
+          },
+          {
+            "id": "casual",
+            "titleEn": "Conversational",
+            "titleRu": "Разговорный",
+            "prompt": "Use a natural, conversational tone.\n"
+          },
+          {
+            "id": "preserve_markup",
+            "titleEn": "Preserve tags & code",
+            "titleRu": "Сохранять теги и код",
+            "prompt": "Never translate or alter Markdown syntax, HTML tags, code blocks, keys, or placeholders.\n"
+          }
+        ]
+      },
+      "glossary": {
+        "supported": true,
+        "header": "Reference the following translations:\n",
+        "entryTemplate": "{source} translates to {target}",
+        "separator": "\n",
+        "footer": "\n\n"
+      },
+      "prompts": {
+        "system": "",
+        "user": "{glossary_block}{style_block}Translate the following text into {target_lang}. Note that you should only output the translated result without any additional explanation:\n\n{source_text}",
+        "userWithSource": "{glossary_block}{style_block}Translate the following {source_lang} text into {target_lang}. Note that you should only output the translated result without any additional explanation:\n\n{source_text}"
+      },
+      "launch": [
+        {
+          "order": 1,
+          "name": "ctx-size",
+          "value": 8192
+        },
+        {
+          "order": 2,
+          "name": "parallel",
+          "value": 1
+        }
+      ],
+      "request": [
+        {
+          "order": 1,
+          "name": "temperature",
+          "value": 0.7,
+          "description": "Sampling temperature"
+        },
+        {
+          "order": 2,
+          "name": "top_p",
+          "value": 0.6,
+          "description": "Nucleus sampling threshold"
+        },
+        {
+          "order": 3,
+          "name": "top_k",
+          "value": 20,
+          "description": "Top-k sampling limit"
+        },
+        {
+          "order": 4,
+          "name": "repeat_penalty",
+          "value": 1.05,
+          "description": "Repetition penalty"
+        }
+      ]
+    }
+  }
+}

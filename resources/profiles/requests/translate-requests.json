@@ -2,6 +2,64 @@
   "schemaVersion": 1,
   "profiles": [
     {
+      "id": "hy-mt3-7b",
+      "parameters": [
+        {
+          "name": "temperature",
+          "order": 1,
+          "value": 0.7,
+          "description": "Sampling temperature"
+        },
+        {
+          "name": "top_p",
+          "order": 2,
+          "value": 0.6,
+          "description": "Nucleus sampling threshold"
+        },
+        {
+          "name": "top_k",
+          "order": 3,
+          "value": 20,
+          "description": "Top-k sampling limit"
+        },
+        {
+          "name": "repeat_penalty",
+          "order": 4,
+          "value": 1.05,
+          "description": "Repetition penalty"
+        }
+      ]
+    },
+    {
+      "id": "hy-mt3-1.8b",
+      "parameters": [
+        {
+          "name": "temperature",
+          "order": 1,
+          "value": 0.7,
+          "description": "Sampling temperature"
+        },
+        {
+          "name": "top_p",
+          "order": 2,
+          "value": 0.6,
+          "description": "Nucleus sampling threshold"
+        },
+        {
+          "name": "top_k",
+          "order": 3,
+          "value": 20,
+          "description": "Top-k sampling limit"
+        },
+        {
+          "name": "repeat_penalty",
+          "order": 4,
+          "value": 1.05,
+          "description": "Repetition penalty"
+        }
+      ]
+    },
+    {
       "id": "external-universal",
       "parameters": [
         {

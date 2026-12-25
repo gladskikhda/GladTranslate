@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 1,
+  "id": "hy-mt3-7b",
+  "title": "Hy-MT3-7B",
+  "minBuild": "b5000",
+  "license": "Apache-2.0",
+  "files": {
+    "repo": "tencent/Hy-MT3-7B-GGUF",
+    "revision": "4447cb3fa166b0a9b7219fe942a7fa979ac46423",
+    "quants": [
+      {
+        "id": "q8_0",
+        "file": "Hy-MT3-7B-Q8_0.gguf",
+        "sha256": "f116ef733c802630375183ba5f6c8f92506f2d354ed708f5b2b9efb7cf621849",
+        "sizeBytes": 8725748608
+      },
+      {
+        "id": "q4_k_m",
+        "file": "Hy-MT3-7B-Q4_K_M.gguf",
+        "sha256": "e08a5098918c6615e1a84fbe714637237bfdc832e17761bdde4bb65878eb17c9",
+        "sizeBytes": 5145531232
+      },
+      {
+        "id": "iq2",
+        "file": "Hy-MT3-7B-IQ2.gguf",
+        "sha256": "78a1aea29301d7aab917ce9fe29ed22f37713ea4c2a61bd0459d307930977e50",
+        "sizeBytes": 3868365664
+      }
+    ]
+  },
+  "memory": {
+    "nLayer": 32,
+    "nKvLayers": 32,
+    "nHead": 32,
+    "nKvHead": 8,
+    "headDim": 128,
+    "nEmbd": 4096,
+    "nFf": 14336
+  },
+  "roles": {
+    "translate": {
+      "alias": "gladtranslate-translate",
+      "default": true,
+      "defaultRank": 1,
+      "wireProtocol": "chat",
+      "endpoint": "/v1/chat/completions",
+      "maxOutput": 4096,
+      "maxContextTokens": 8192,
+      "vision": {
+        "supported": false
+      },
+      "languages": {
+        "autoDetectSource": true,
+        "mode": "list",
+        "codes": [
+          "zh", "en", "fr", "pt", "es", "ja", "tr", "ru", "ar", "ko", "th",
+          "it", "de", "vi", "ms", "id", "tl", "hi", "zh-TR", "pl", "cs", "nl",
+          "km", "my", "fa", "gu", "ur", "te", "mr", "he", "bn", "ta", "uk",
+          "bo", "kk", "mn", "ug", "yue",
+          "el", "ro", "hu", "bg", "sr", "hr", "sk", "sl", "sq", "mk", "be",
+          "lt", "lv", "et", "fi", "sv", "da", "nb", "nn", "is", "ga", "gd",
+          "cy", "ca", "gl", "eu", "af", "lb", "mt", "eo", "yi", "hy", "ka",
+          "az", "uz", "ky", "tk", "tg", "tt", "ba", "ku", "ckb", "ps", "ne",
+          "si", "pa", "sd", "as", "or", "kn", "ml", "sa", "lo", "jv", "su",
+          "ceb", "war", "sw", "am", "so", "mg", "ht", "kk-Cyrl", "mn-Cyrl"
+        ]
+      },
+      "styles": {
+        "supported": true,
+        "presets": [
+          {
+            "id": "default",
+            "titleEn": "Standard",
+            "titleRu": "Стандартный",
+            "prompt": ""
+          },
+          {
+            "id": "formal",
+            "titleEn": "Formal / Technical",
+            "titleRu": "Формальный / технический",
+            "prompt": "Use a formal, precise technical register.\n"
+          },
+          {
+            "id": "casual",
+            "titleEn": "Conversational",
+            "titleRu": "Разговорный",
+            "prompt": "Use a natural, conversational tone.\n"
+          },
+          {
+            "id": "preserve_markup",
+            "titleEn": "Preserve tags & code",
+            "titleRu": "Сохранять теги и код",
+            "prompt": "Never translate or alter Markdown syntax, HTML tags, code blocks, keys, or placeholders.\n"
+          }
+        ]
+      },
+      "glossary": {
+        "supported": true,
+        "header": "Reference the following translations:\n",
+        "entryTemplate": "{source} translates to {target}",
+        "separator": "\n",
+        "footer": "\n\n"
+      },
+      "prompts": {
+        "system": "",
+        "user": "{glossary_block}{style_block}Translate the following text into {target_lang}. Note that you should only output the translated result without any additional explanation:\n\n{source_text}",
+        "userWithSource": "{glossary_block}{style_block}Translate the following {source_lang} text into {target_lang}. Note that you should only output the translated result without any additional explanation:\n\n{source_text}"
+      },
+      "launch": [
+        {
+          "order": 1,
+          "name": "ctx-size",
+          "value": 8192
+        },
+        {
+          "order": 2,
+          "name": "parallel",
+          "value": 1
+        }
+      ],
+      "request": [
+        {
+          "order": 1,
+          "name": "temperature",
+          "value": 0.7,
+          "description": "Sampling temperature"
+        },
+        {
+          "order": 2,
+          "name": "top_p",
+          "value": 0.6,
+          "description": "Nucleus sampling threshold"
+        },
+        {
+          "order": 3,
+          "name": "top_k",
+          "value": 20,
+          "description": "Top-k sampling limit"
+        },
+        {
+          "order": 4,
+          "name": "repeat_penalty",
+          "value": 1.05,
+          "description": "Repetition penalty"
+        }
+      ]
+    }
+  }
+}

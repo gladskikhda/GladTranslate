@@ -21,6 +21,15 @@ target_link_libraries(test_glossary PRIVATE Qt6::Test gladtranslate_core)
 add_test(NAME test_glossary COMMAND test_glossary)
 
 qt_add_executable(test_model_profiles test_model_profiles.cpp)
+file(GLOB TEST_MODEL_PROFILE_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/resources/profiles/models/*.json")
+qt_add_resources(test_model_profiles "test_model_profiles_res"
+    PREFIX "/profiles/models"
+    BASE "${CMAKE_SOURCE_DIR}/resources/profiles/models"
+    FILES ${TEST_MODEL_PROFILE_FILES}
+)
+target_compile_definitions(test_model_profiles PRIVATE
+    GLADTRANSLATE_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
+)
 target_link_libraries(test_model_profiles PRIVATE Qt6::Test gladtranslate_core)
 add_test(NAME test_model_profiles COMMAND test_model_profiles)
 

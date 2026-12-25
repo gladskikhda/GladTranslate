@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "id": "external-universal",
   "title": "External OpenAI-compatible",
   "externalOnly": true,
@@ -8,8 +9,12 @@
       "default": false,
       "defaultRank": 100,
       "wireProtocol": "chat",
+      "endpoint": "/v1/chat/completions",
       "maxOutput": 4096,
       "maxContextTokens": 16384,
+      "vision": {
+        "supported": false
+      },
       "languages": {
         "mode": "list",
         "autoDetectSource": true,
@@ -38,19 +43,19 @@
             "id": "neutral",
             "titleEn": "Neutral",
             "titleRu": "Нейтральный",
-            "prompt": "Use a clear, natural, and neutral tone."
+            "prompt": "Use a clear, natural, and neutral tone.\n"
           },
           {
             "id": "formal",
             "titleEn": "Formal",
             "titleRu": "Официальный",
-            "prompt": "Use a formal, professional tone."
+            "prompt": "Use a formal, professional tone.\n"
           },
           {
             "id": "technical",
             "titleEn": "Technical",
             "titleRu": "Технический",
-            "prompt": "Preserve technical precision, identifiers, and Markdown formatting."
+            "prompt": "Preserve technical precision, identifiers, and Markdown formatting.\n"
           }
         ]
       },
@@ -63,8 +68,8 @@
       },
       "prompts": {
         "system": "You are a professional translator. Output only the translation and preserve all Markdown formatting, code blocks, links, and line breaks.",
-        "user": "{glossary}{style}Translate the following text into {target}:\n\n{text}",
-        "userWithSource": "{glossary}{style}Translate the following text from {source} into {target}:\n\n{text}"
+        "user": "{glossary_block}{style_block}Translate the following text into {target_lang}:\n\n{source_text}",
+        "userWithSource": "{glossary_block}{style_block}Translate the following text from {source_lang} into {target_lang}:\n\n{source_text}"
       },
       "request": [
         {

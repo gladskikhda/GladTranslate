@@ -2,6 +2,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QRegularExpression>
 #include <QTemporaryDir>
 
 #include "core/LanguageCatalog.h"
@@ -211,6 +212,89 @@ private slots:
         const ModelProfiles::Profile *hy = ModelProfiles::find(profiles, QStringLiteral("hy-mt3-7b"));
         QVERIFY(hy != nullptr);
         QCOMPARE(hy->title, QStringLiteral("Hy-MT3-7B Custom"));
+    }
+
+    void builtInProfilesAndYandexTemplateAreValid()
+    {
+        QString error;
+        const QList<ModelProfiles::Profile> builtIn = ModelProfiles::loadBuiltIn(error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+
+        const QRegularExpression sha256Re(QStringLiteral("^[0-9a-f]{64}$"));
+        const QRegularExpression revisionRe(QStringLiteral("^[0-9a-f]{40}$"));
+
+        auto verifyPinnedHyMt3 = [&](const QString &id, bool expectDefault, int expectRank) {
+            const ModelProfiles::Profile *profile = ModelProfiles::find(builtIn, id);
+            QVERIFY2(profile != nullptr, qPrintable(QStringLiteral("Missing built-in profile: %1").arg(id)));
+            QVERIFY(!profile->externalOnly);
+            QVERIFY(profile->memory.valid);
+            QVERIFY(!profile->files.repo.isEmpty());
+            QVERIFY2(revisionRe.match(profile->files.revision).hasMatch(), qPrintable(profile->files.revision));
+            QVERIFY(!profile->files.quants.isEmpty());
+            for (const ModelProfiles::Quant &quant : profile->files.quants) {
+                QVERIFY(!quant.id.isEmpty());
+                QVERIFY(!quant.file.isEmpty());
+                QVERIFY2(sha256Re.match(quant.sha256).hasMatch(), qPrintable(quant.sha256));
+                QVERIFY(quant.sizeBytes > 0);
+            }
+            const ModelProfiles::TranslateRole *role = ModelProfiles::translateRole(*profile);
+            QVERIFY(role != nullptr);
+            QCOMPARE(role->isDefault, expectDefault);
+            QCOMPARE(role->defaultRank, expectRank);
+            QCOMPARE(role->wireProtocol, QStringLiteral("chat"));
+            QCOMPARE(role->endpoint, QStringLiteral("/v1/chat/completions"));
+            QVERIFY(role->autoDetectSource);
+            QVERIFY(role->stylesSupported);
+            QVERIFY(role->glossarySupported);
+            QCOMPARE(role->languageCodes.size(), 102);
+            for (const QString &code : role->languageCodes) {
+                QVERIFY2(LanguageCatalog::find(code) != nullptr, qPrintable(QStringLiteral("Language code missing from LanguageCatalog: %1").arg(code)));
+            }
+        };
+
+        verifyPinnedHyMt3(QStringLiteral("hy-mt3-7b"), true, 1);
+        verifyPinnedHyMt3(QStringLiteral("hy-mt3-1.8b"), false, 2);
+
+        const ModelProfiles::Profile *external = ModelProfiles::find(builtIn, QStringLiteral("external-universal"));
+        QVERIFY(external != nullptr);
+        QVERIFY(external->externalOnly);
+        QVERIFY(ModelProfiles::translateRole(*external) != nullptr);
+
+        QVERIFY2(ModelProfiles::find(builtIn, QStringLiteral("yandex-8b-wmt26")) == nullptr, "yandex-8b-wmt26 must remain a template until real GGUF hashes are published");
+
+        const QString templatePath = QStringLiteral(GLADTRANSLATE_SOURCE_DIR "/docs/profiles/yandex-8b-wmt26.template.json");
+        QFile templateFile(templatePath);
+        QVERIFY2(templateFile.open(QIODevice::ReadOnly), qPrintable(templatePath));
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        QVERIFY(writeFile(tempDir.filePath(QStringLiteral("yandex-8b-wmt26.json")), templateFile.readAll()));
+
+        QString templateError;
+        const QList<ModelProfiles::Profile> templates = ModelProfiles::loadFrom(tempDir.path(), templateError);
+        QVERIFY2(templateError.isEmpty(), qPrintable(templateError));
+        QCOMPARE(templates.size(), 1);
+        const ModelProfiles::Profile &yandex = templates.first();
+        QCOMPARE(yandex.id, QStringLiteral("yandex-8b-wmt26"));
+        QVERIFY(ModelProfiles::provenanceLine(yandex).contains(QStringLiteral("yandex/Yandex-8B-WMT26")));
+        const ModelProfiles::TranslateRole *yandexRole = ModelProfiles::translateRole(yandex);
+        QVERIFY(yandexRole != nullptr);
+        QCOMPARE(yandexRole->wireProtocol, QStringLiteral("completion"));
+        QCOMPARE(yandexRole->endpoint, QStringLiteral("/v1/completions"));
+        QVERIFY(!yandexRole->autoDetectSource);
+        QVERIFY(!yandexRole->glossarySupported);
+        QVERIFY(!yandexRole->visionSupported);
+        QCOMPARE(yandexRole->languageMode, QStringLiteral("pairs"));
+        QCOMPARE(ModelProfiles::sourceLanguagesFor(*yandexRole), (QStringList{QStringLiteral("en")}));
+        QCOMPARE(ModelProfiles::targetLanguagesFor(*yandexRole, QStringLiteral("en")), (QStringList{QStringLiteral("ru"), QStringLiteral("be"), QStringLiteral("kk"), QStringLiteral("hy")}));
+        QVERIFY(yandexRole->targetHeaders.contains(QStringLiteral("ru")));
+        QVERIFY(yandexRole->targetHeaders.contains(QStringLiteral("be")));
+        QVERIFY(yandexRole->targetHeaders.contains(QStringLiteral("kk")));
+        QVERIFY(yandexRole->targetHeaders.contains(QStringLiteral("hy")));
+        QVERIFY(yandexRole->stylesSupported);
+        QStringList styleIds;
+        for (const ModelProfiles::StylePreset &preset : yandexRole->styles)
+            styleIds.append(preset.id);
+        QCOMPARE(styleIds, (QStringList{QStringLiteral("default"), QStringLiteral("news"), QStringLiteral("social"), QStringLiteral("speech"), QStringLiteral("software")}));
     }
 };
 
