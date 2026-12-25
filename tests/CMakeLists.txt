@@ -24,8 +24,17 @@ qt_add_executable(test_model_profiles test_model_profiles.cpp)
 target_link_libraries(test_model_profiles PRIVATE Qt6::Test gladtranslate_core)
 add_test(NAME test_model_profiles COMMAND test_model_profiles)
 
+qt_add_executable(test_settings_store test_settings_store.cpp)
+target_link_libraries(test_settings_store PRIVATE Qt6::Test gladtranslate_config)
+target_compile_definitions(test_settings_store PRIVATE GLADTRANSLATE_TEST_ISOLATE_SECRETS)
+add_test(NAME test_settings_store COMMAND test_settings_store)
+
+qt_add_executable(test_glossary_store test_glossary_store.cpp)
+target_link_libraries(test_glossary_store PRIVATE Qt6::Test gladtranslate_config)
+add_test(NAME test_glossary_store COMMAND test_glossary_store)
+
 if(WIN32 AND _gladtranslate_zlib_dll)
-    foreach(_gladtranslate_test_target test_smoke test_text_chunker test_glossary test_model_profiles)
+    foreach(_gladtranslate_test_target test_smoke test_text_chunker test_glossary test_model_profiles test_settings_store test_glossary_store)
         add_custom_command(TARGET ${_gladtranslate_test_target} POST_BUILD
             COMMAND "${CMAKE_COMMAND}" -E copy_if_different
                 "${_gladtranslate_zlib_dll}" "$<TARGET_FILE_DIR:${_gladtranslate_test_target}>"
