@@ -1,0 +1,10 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "gladtranslate",
+  "version": "0.1.0",
+  "description": "Cross-platform desktop text translation powered by local LLMs",
+  "builtin-baseline": "794de0fc4752561d5a17c34f83195b3192e9764f",
+  "dependencies": [
+    "zlib"
+  ]
+}
