@@ -57,3 +57,14 @@ else()
     target_sources(gladtranslate_config PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/config/SecretStore_linux.cpp")
     target_link_libraries(gladtranslate_config PRIVATE Qt6::DBus)
 endif()
+
+add_library(gladtranslate_models STATIC
+    models/TranslationModel.h
+    models/TranslationModel.cpp
+    models/ChatTranslationModel.h
+    models/ChatTranslationModel.cpp
+    models/CompletionTranslationModel.h
+    models/CompletionTranslationModel.cpp
+)
+target_include_directories(gladtranslate_models PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(gladtranslate_models PUBLIC gladtranslate_config)

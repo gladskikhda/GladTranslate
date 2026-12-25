@@ -1,0 +1,436 @@
+#include <QtTest>
+
+#include <QEventLoop>
+#include <QFutureWatcher>
+#include <QHostAddress>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <QTimer>
+
+#include "core/ModelProfiles.h"
+#include "core/TranslationRequest.h"
+#include "core/TranslationResult.h"
+#include "gladllm/ConnectionConfig.h"
+#include "models/ChatTranslationModel.h"
+#include "models/CompletionTranslationModel.h"
+#include "models/TranslationModel.h"
+
+using gladllm::ConnectionConfig;
+using gladtranslate::GlossaryEntry;
+using gladtranslate::ModelProfiles;
+using gladtranslate::RequestParameter;
+using gladtranslate::RequestValueKind;
+using gladtranslate::TranslationModel;
+using gladtranslate::TranslationRequest;
+using gladtranslate::TranslationResult;
+
+namespace {
+
+ModelProfiles::Profile makeHyMt3Profile()
+{
+    ModelProfiles::Profile profile;
+    profile.id = QStringLiteral("hy-mt3");
+    profile.title = QStringLiteral("HY-MT3");
+
+    ModelProfiles::TranslateRole role;
+    role.alias = QStringLiteral("hy-mt3");
+    role.wireProtocol = QStringLiteral("chat");
+    role.endpoint = QStringLiteral("/v1/chat/completions");
+    role.autoDetectSource = true;
+    role.languageMode = QStringLiteral("list");
+    role.languageCodes = {QStringLiteral("en"), QStringLiteral("ru"), QStringLiteral("zh")};
+
+    role.glossarySupported = true;
+    role.glossaryHeader = QStringLiteral("Refer to the following translation:\n");
+    role.glossaryEntryTemplate = QStringLiteral("{source} translated into {target}");
+    role.glossarySeparator = QStringLiteral("\n");
+    role.glossaryFooter = QStringLiteral("\n\n");
+
+    role.stylesSupported = true;
+    role.styles.append({QStringLiteral("default"), QStringLiteral("Default"), QStringLiteral("По умолчанию"), QString()});
+    role.styles.append({QStringLiteral("formal"), QStringLiteral("Formal"), QStringLiteral("Официальный"), QStringLiteral("Use a formal register.\n")});
+
+    role.systemPrompt = QString();
+    role.userPrompt = QStringLiteral("{glossary_block}{style_block}Translate the following text into {target_lang}, and output only the translated text.\n\n{source_text}");
+    role.userPromptWithSource =
+        QStringLiteral("{glossary_block}{style_block}Translate the following text from {source_lang} into {target_lang}, and output only the translated text.\n\n{source_text}");
+
+    RequestParameter temp;
+    temp.name = QStringLiteral("temperature");
+    temp.order = 1;
+    temp.kind = RequestValueKind::Number;
+    temp.value = 0.7;
+    role.request.append(temp);
+
+    RequestParameter topP;
+    topP.name = QStringLiteral("top_p");
+    topP.order = 2;
+    topP.kind = RequestValueKind::Number;
+    topP.value = 0.6;
+    role.request.append(topP);
+
+    profile.roles.insert(QLatin1String(ModelProfiles::kTranslateRole), role);
+    return profile;
+}
+
+ModelProfiles::Profile makeYandexWmt26Profile()
+{
+    ModelProfiles::Profile profile;
+    profile.id = QStringLiteral("yandex-8b-wmt26");
+    profile.title = QStringLiteral("Yandex 8B WMT26");
+
+    ModelProfiles::TranslateRole role;
+    role.alias = QStringLiteral("yandex-8b-wmt26");
+    role.wireProtocol = QStringLiteral("completion");
+    role.endpoint = QStringLiteral("/v1/completions");
+    role.languageMode = QStringLiteral("pairs");
+    role.languagePairs = {{QStringLiteral("en"), QStringLiteral("ru")}, {QStringLiteral("ru"), QStringLiteral("en")}};
+    role.targetHeaders.insert(QStringLiteral("ru"), QStringLiteral("Текст для перевода на русский:"));
+    role.targetHeaders.insert(QStringLiteral("en"), QStringLiteral("Text to translate into English:"));
+
+    role.stylesSupported = true;
+    role.styles.append({QStringLiteral("software"), QStringLiteral("Software"), QStringLiteral("ПО"), QStringLiteral("Translate as software UI text.")});
+
+    role.completionPrompt = QStringLiteral("{style_block}\n{target_header}\n{source_text}");
+
+    RequestParameter temp;
+    temp.name = QStringLiteral("temperature");
+    temp.order = 1;
+    temp.kind = RequestValueKind::Number;
+    temp.value = 0.0;
+    role.request.append(temp);
+
+    profile.roles.insert(QLatin1String(ModelProfiles::kTranslateRole), role);
+    return profile;
+}
+
+class LocalSseServer : public QObject
+{
+    Q_OBJECT
+
+public:
+    explicit LocalSseServer(QObject *parent = nullptr) : QObject(parent)
+    {
+        connect(&m_server, &QTcpServer::newConnection, this, [this]() {
+            QTcpSocket *socket = m_server.nextPendingConnection();
+            connect(socket, &QTcpSocket::readyRead, socket, [this, socket]() {
+                m_buffer += socket->readAll();
+                const qsizetype headerEnd = m_buffer.indexOf("\r\n\r\n");
+                if (headerEnd < 0)
+                    return;
+                const QByteArray head = m_buffer.left(headerEnd);
+                const qsizetype firstLineEnd = head.indexOf("\r\n");
+                const QByteArray requestLine = firstLineEnd >= 0 ? head.left(firstLineEnd) : head;
+                const QList<QByteArray> parts = requestLine.split(' ');
+                if (parts.size() >= 2)
+                    m_lastPath = QString::fromUtf8(parts[1]);
+
+                qsizetype contentLength = 0;
+                for (const QByteArray &line : head.split('\n')) {
+                    if (line.trimmed().toLower().startsWith("content-length:"))
+                        contentLength = line.mid(line.indexOf(':') + 1).trimmed().toLongLong();
+                }
+                if (m_buffer.size() < headerEnd + 4 + contentLength)
+                    return;
+                m_lastBody = m_buffer.mid(headerEnd + 4, contentLength);
+                m_buffer.clear();
+
+                if (m_handler)
+                    m_handler(socket);
+            });
+        });
+    }
+
+    bool listen() { return m_server.listen(QHostAddress::LocalHost, 0); }
+    QString baseUrl() const { return QStringLiteral("http://127.0.0.1:%1").arg(m_server.serverPort()); }
+    QString lastPath() const { return m_lastPath; }
+    QByteArray lastBody() const { return m_lastBody; }
+    void setHandler(std::function<void(QTcpSocket *)> handler) { m_handler = std::move(handler); }
+
+private:
+    QTcpServer m_server;
+    QByteArray m_buffer;
+    QString m_lastPath;
+    QByteArray m_lastBody;
+    std::function<void(QTcpSocket *)> m_handler;
+};
+
+}  // namespace
+
+class TestTranslationModels : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void chatModelRendersHyMt3PromptWithGlossaryAndStyle()
+    {
+        auto model = TranslationModel::create(makeHyMt3Profile());
+        QVERIFY(model != nullptr);
+        QCOMPARE(model->endpointPath(), QStringLiteral("/v1/chat/completions"));
+
+        TranslationRequest req;
+        req.sourceText = QStringLiteral("Open the dashboard.");
+        req.targetLang = QStringLiteral("ru");
+        req.styleId = QStringLiteral("formal");
+        req.matchedGlossary = {GlossaryEntry{QStringLiteral("dashboard"), QStringLiteral("панель управления"), QString()}};
+        RequestParameter overrideTemp;
+        overrideTemp.name = QStringLiteral("temperature");
+        overrideTemp.kind = RequestValueKind::Number;
+        overrideTemp.value = 0.2;
+        req.parameters = {overrideTemp};
+
+        const QByteArray payload = model->buildRequestBody(req, true);
+        QJsonParseError err{};
+        const QJsonDocument doc = QJsonDocument::fromJson(payload, &err);
+        QCOMPARE(err.error, QJsonParseError::NoError);
+        QVERIFY(doc.isObject());
+
+        const QJsonObject obj = doc.object();
+        QCOMPARE(obj.value(QStringLiteral("stream")).toBool(), true);
+        QCOMPARE(obj.value(QStringLiteral("temperature")).toDouble(), 0.2);
+        QCOMPARE(obj.value(QStringLiteral("top_p")).toDouble(), 0.6);
+
+        const QJsonArray messages = obj.value(QStringLiteral("messages")).toArray();
+        QCOMPARE(messages.size(), 1);
+        QCOMPARE(messages[0].toObject().value(QStringLiteral("role")).toString(), QStringLiteral("user"));
+
+        const QString content = messages[0].toObject().value(QStringLiteral("content")).toString();
+        QVERIFY(content.contains(QStringLiteral("Refer to the following translation:\ndashboard translated into панель управления")));
+        QVERIFY(content.contains(QStringLiteral("Use a formal register.")));
+        QVERIFY(content.contains(QStringLiteral("Translate the following text into Russian")));
+        QVERIFY(content.endsWith(QStringLiteral("Open the dashboard.")));
+    }
+
+    void chatModelStreamsDeltasAndStripsThinkTags()
+    {
+        LocalSseServer server;
+        QVERIFY(server.listen());
+
+        server.setHandler([](QTcpSocket *socket) {
+            socket->write("HTTP/1.1 200 OK\r\n"
+                          "Content-Type: text/event-stream\r\n"
+                          "Cache-Control: no-cache\r\n"
+                          "Connection: close\r\n\r\n");
+            const QStringList chunks = {
+                QStringLiteral("<th"),
+                QStringLiteral("ink>pl"),
+                QStringLiteral("an</th"),
+                QStringLiteral("ink>Привет, "),
+                QStringLiteral("мир!"),
+            };
+            for (const QString &piece : chunks) {
+                QJsonObject delta;
+                delta.insert(QStringLiteral("content"), piece);
+                QJsonObject choice;
+                choice.insert(QStringLiteral("delta"), delta);
+                QJsonObject root;
+                root.insert(QStringLiteral("choices"), QJsonArray{choice});
+                socket->write("data: " + QJsonDocument(root).toJson(QJsonDocument::Compact) + "\n\n");
+            }
+            socket->write("data: [DONE]\n\n");
+            socket->flush();
+            socket->disconnectFromHost();
+        });
+
+        auto model = TranslationModel::create(makeHyMt3Profile());
+        QVERIFY(model != nullptr);
+
+        ConnectionConfig conn;
+        conn.baseUrl = server.baseUrl();
+        conn.modelId = QStringLiteral("hy-mt3");
+        conn.connectionTimeoutMs = 2000;
+        conn.responseTimeoutMs = 5000;
+
+        TranslationRequest req;
+        req.sourceText = QStringLiteral("Hello, world!");
+        req.targetLang = QStringLiteral("ru");
+
+        QString streamed;
+        QFuture<TranslationResult> future = model->translateStream(req, conn, [&streamed](const QString &delta) { streamed += delta; });
+
+        QEventLoop loop;
+        QFutureWatcher<TranslationResult> watcher;
+        connect(&watcher, &QFutureWatcher<TranslationResult>::finished, &loop, &QEventLoop::quit);
+        watcher.setFuture(future);
+        loop.exec();
+
+        const TranslationResult result = future.result();
+        QVERIFY2(result.ok, qPrintable(result.error));
+        QCOMPARE(result.cancelled, false);
+        QCOMPARE(server.lastPath(), QStringLiteral("/v1/chat/completions"));
+        QCOMPARE(streamed, QStringLiteral("Привет, мир!"));
+        QCOMPARE(result.text, QStringLiteral("Привет, мир!"));
+        QVERIFY(!result.text.contains(QStringLiteral("<think>")));
+        QVERIFY(!result.text.contains(QStringLiteral("</think>")));
+    }
+
+    void chatModelHandlesUnclosedThinkAndFalseTagPrefix()
+    {
+        LocalSseServer server;
+        QVERIFY(server.listen());
+
+        server.setHandler([](QTcpSocket *socket) {
+            socket->write("HTTP/1.1 200 OK\r\n"
+                          "Content-Type: text/event-stream\r\n"
+                          "Connection: close\r\n\r\n");
+            const QStringList chunks = {
+                QStringLiteral("a <thi"),
+                QStringLiteral("s <think>hidden"),
+                QStringLiteral(" reasoning"),
+            };
+            for (const QString &piece : chunks) {
+                QJsonObject delta;
+                delta.insert(QStringLiteral("content"), piece);
+                QJsonObject choice;
+                choice.insert(QStringLiteral("delta"), delta);
+                QJsonObject root;
+                root.insert(QStringLiteral("choices"), QJsonArray{choice});
+                socket->write("data: " + QJsonDocument(root).toJson(QJsonDocument::Compact) + "\n\n");
+            }
+            socket->write("data: [DONE]\n\n");
+            socket->flush();
+            socket->disconnectFromHost();
+        });
+
+        auto model = TranslationModel::create(makeHyMt3Profile());
+        ConnectionConfig conn;
+        conn.baseUrl = server.baseUrl();
+        conn.modelId = QStringLiteral("hy-mt3");
+
+        TranslationRequest req;
+        req.sourceText = QStringLiteral("test");
+        req.targetLang = QStringLiteral("ru");
+
+        QString streamed;
+        QFuture<TranslationResult> future = model->translateStream(req, conn, [&streamed](const QString &delta) { streamed += delta; });
+
+        QEventLoop loop;
+        QFutureWatcher<TranslationResult> watcher;
+        connect(&watcher, &QFutureWatcher<TranslationResult>::finished, &loop, &QEventLoop::quit);
+        watcher.setFuture(future);
+        loop.exec();
+
+        const TranslationResult result = future.result();
+        QVERIFY2(result.ok, qPrintable(result.error));
+        QCOMPARE(streamed, QStringLiteral("a <this "));
+        QCOMPARE(result.text, QStringLiteral("a <this "));
+    }
+
+    void completionModelRendersYandexWmt26PromptAndStreams()
+    {
+        LocalSseServer server;
+        QVERIFY(server.listen());
+
+        server.setHandler([](QTcpSocket *socket) {
+            socket->write("HTTP/1.1 200 OK\r\n"
+                          "Content-Type: text/event-stream\r\n"
+                          "Connection: close\r\n\r\n");
+            for (const QString &piece : {QStringLiteral("Сохранить "), QStringLiteral("файл")}) {
+                QJsonObject choice;
+                choice.insert(QStringLiteral("text"), piece);
+                QJsonObject root;
+                root.insert(QStringLiteral("choices"), QJsonArray{choice});
+                socket->write("data: " + QJsonDocument(root).toJson(QJsonDocument::Compact) + "\n\n");
+            }
+            socket->write("data: [DONE]\n\n");
+            socket->flush();
+            socket->disconnectFromHost();
+        });
+
+        auto model = TranslationModel::create(makeYandexWmt26Profile());
+        QVERIFY(model != nullptr);
+        QCOMPARE(model->endpointPath(), QStringLiteral("/v1/completions"));
+
+        TranslationRequest req;
+        req.sourceText = QStringLiteral("Save file");
+        req.sourceLang = QStringLiteral("en");
+        req.targetLang = QStringLiteral("ru");
+        req.styleId = QStringLiteral("software");
+
+        const QByteArray payload = model->buildRequestBody(req, true);
+        const QJsonObject obj = QJsonDocument::fromJson(payload).object();
+        QCOMPARE(obj.value(QStringLiteral("stream")).toBool(), true);
+        QVERIFY(!obj.contains(QStringLiteral("messages")));
+        QCOMPARE(obj.value(QStringLiteral("prompt")).toString(), QStringLiteral("Translate as software UI text.\nТекст для перевода на русский:\nSave file"));
+
+        ConnectionConfig conn;
+        conn.baseUrl = server.baseUrl();
+        conn.modelId = QStringLiteral("yandex-8b-wmt26");
+
+        QString streamed;
+        QFuture<TranslationResult> future = model->translateStream(req, conn, [&streamed](const QString &delta) { streamed += delta; });
+
+        QEventLoop loop;
+        QFutureWatcher<TranslationResult> watcher;
+        connect(&watcher, &QFutureWatcher<TranslationResult>::finished, &loop, &QEventLoop::quit);
+        watcher.setFuture(future);
+        loop.exec();
+
+        const TranslationResult result = future.result();
+        QVERIFY2(result.ok, qPrintable(result.error));
+        QCOMPARE(server.lastPath(), QStringLiteral("/v1/completions"));
+        QCOMPARE(streamed, QStringLiteral("Сохранить файл"));
+        QCOMPARE(result.text, QStringLiteral("Сохранить файл"));
+    }
+
+    void abortCancelsActiveStreamCleanly()
+    {
+        LocalSseServer server;
+        QVERIFY(server.listen());
+
+        QTcpSocket *heldSocket = nullptr;
+        server.setHandler([&heldSocket](QTcpSocket *socket) {
+            heldSocket = socket;
+            socket->write("HTTP/1.1 200 OK\r\n"
+                          "Content-Type: text/event-stream\r\n"
+                          "Connection: keep-alive\r\n\r\n");
+            QJsonObject delta;
+            delta.insert(QStringLiteral("content"), QStringLiteral("Начало"));
+            QJsonObject choice;
+            choice.insert(QStringLiteral("delta"), delta);
+            QJsonObject root;
+            root.insert(QStringLiteral("choices"), QJsonArray{choice});
+            socket->write("data: " + QJsonDocument(root).toJson(QJsonDocument::Compact) + "\n\n");
+            socket->flush();
+        });
+
+        auto model = TranslationModel::create(makeHyMt3Profile());
+        ConnectionConfig conn;
+        conn.baseUrl = server.baseUrl();
+        conn.modelId = QStringLiteral("hy-mt3");
+        conn.connectionTimeoutMs = 2000;
+        conn.responseTimeoutMs = 10000;
+
+        TranslationRequest req;
+        req.sourceText = QStringLiteral("Long text");
+        req.targetLang = QStringLiteral("ru");
+
+        QString streamed;
+        QFuture<TranslationResult> future = model->translateStream(req, conn, [&streamed, &model](const QString &delta) {
+            streamed += delta;
+            model->abort();
+        });
+
+        QEventLoop loop;
+        QFutureWatcher<TranslationResult> watcher;
+        connect(&watcher, &QFutureWatcher<TranslationResult>::finished, &loop, &QEventLoop::quit);
+        watcher.setFuture(future);
+        QTimer::singleShot(3000, &loop, &QEventLoop::quit);
+        loop.exec();
+
+        QVERIFY(future.isFinished());
+        const TranslationResult result = future.result();
+        QCOMPARE(result.ok, false);
+        QCOMPARE(result.cancelled, true);
+        QCOMPARE(streamed, QStringLiteral("Начало"));
+
+        if (heldSocket)
+            heldSocket->disconnectFromHost();
+    }
+};
+
+QTEST_MAIN(TestTranslationModels)
+#include "test_translation_models.moc"
