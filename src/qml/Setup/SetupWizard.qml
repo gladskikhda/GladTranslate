@@ -55,6 +55,8 @@ Dialog {
     }
 
     function finishWizard() {
+        if (wizard.currentStep === stepExternal)
+            stepExternal.saveValues()
         wizard.completed = true
         Settings.setupVersion = 1
         Settings.setupDismissed = false

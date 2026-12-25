@@ -740,7 +740,7 @@
     <name>RuntimeNoteWarning</name>
     <message>
         <source>The managed runtime cannot run this model. %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Управляемая среда выполнения не может запустить эту модель. %1</translation>
     </message>
 </context>
 <context>

@@ -16,6 +16,8 @@ Item {
 
     function takeApplySnapshot() {
         root.applySnapshot = {
+            connectionMode: Settings.connectionMode,
+            channel: RuntimeInstaller.channel,
             backend: RuntimeInstaller.backend,
             selectedRelease: RuntimeInstaller.selectedRelease
         }
@@ -24,8 +26,11 @@ Item {
     function restoreApplySnapshot() {
         if (!root.applySnapshot)
             return
+        Settings.setRuntimeModeForAllRoles(root.applySnapshot.connectionMode)
+        RuntimeInstaller.channel = root.applySnapshot.channel
         RuntimeInstaller.backend = root.applySnapshot.backend
         RuntimeInstaller.selectedRelease = root.applySnapshot.selectedRelease
+        rtTab.syncControls()
     }
 
     function beginSession() {

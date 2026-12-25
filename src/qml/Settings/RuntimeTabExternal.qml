@@ -47,7 +47,10 @@ ColumnLayout {
     }
 
     function checkServer() {
-        ConnectionProbe.probe(baseUrlField.text, sharedKey.plainText(sharedKey.text))
+        const key = (!sharedKey.edited && sharedKey.keySet)
+                    ? ""
+                    : sharedKey.plainText(sharedKey.text)
+        ConnectionProbe.probe(baseUrlField.text, key)
     }
 
     function checkStatusText() {

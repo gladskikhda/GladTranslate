@@ -12,10 +12,17 @@ Item {
     id: root
 
     property string currentGlossaryId: ""
-    property var entries: []
     property bool syncing: false
 
     readonly property bool hasGlossary: root.currentGlossaryId.length > 0
+
+    ListModel {
+        id: entriesModel
+    }
+
+    function flushActiveEdit() {
+        root.forceActiveFocus()
+    }
 
     function loadValues() {
         syncGlossarySelection(root.currentGlossaryId.length > 0 ? root.currentGlossaryId : Settings.glossaryId)
@@ -48,61 +55,56 @@ Item {
     }
 
     function loadEntriesForCurrent() {
-        if (!root.hasGlossary) {
-            root.entries = []
+        entriesModel.clear()
+        if (!root.hasGlossary)
             return
-        }
         const raw = Glossaries.entriesVariant(root.currentGlossaryId)
-        const copy = []
         for (let i = 0; i < raw.length; ++i) {
-            copy.push({
+            entriesModel.append({
                 source: raw[i].source || "",
                 target: raw[i].target || "",
                 note: raw[i].note || ""
             })
         }
-        root.entries = copy
     }
 
-    function persistEntries() {
+    function saveEntries() {
         if (!root.hasGlossary)
             return
-        Glossaries.updateEntriesVariant(root.currentGlossaryId, root.entries)
+        const list = []
+        for (let i = 0; i < entriesModel.count; ++i) {
+            const row = entriesModel.get(i)
+            list.push({
+                source: row.source || "",
+                target: row.target || "",
+                note: row.note || ""
+            })
+        }
+        Glossaries.updateEntriesVariant(root.currentGlossaryId, list)
     }
 
     function updateEntryField(index, field, value) {
-        if (index < 0 || index >= root.entries.length)
+        if (index < 0 || index >= entriesModel.count)
             return
-        if (root.entries[index][field] === value)
+        const current = entriesModel.get(index)
+        if (current[field] === value)
             return
-        const next = root.entries.slice()
-        const row = {
-            source: next[index].source,
-            target: next[index].target,
-            note: next[index].note
-        }
-        row[field] = value
-        next[index] = row
-        root.entries = next
-        persistEntries()
+        entriesModel.setProperty(index, field, value)
+        saveEntries()
     }
 
     function addEmptyRow() {
         if (!root.hasGlossary)
             return
-        const next = root.entries.slice()
-        next.push({ source: "", target: "", note: "" })
-        root.entries = next
-        persistEntries()
+        entriesModel.append({ source: "", target: "", note: "" })
+        saveEntries()
     }
 
     function removeRow(index) {
-        if (index < 0 || index >= root.entries.length)
+        if (index < 0 || index >= entriesModel.count)
             return
-        const next = root.entries.slice()
-        next.splice(index, 1)
-        root.entries = next
-        persistEntries()
+        entriesModel.remove(index)
+        saveEntries()
     }
 
     function currentGlossaryName() {
@@ -139,6 +141,7 @@ Item {
                 enabled: Glossaries.listModel.count > 0
                 onActivated: (idx) => {
                     if (idx >= 0) {
+                        root.flushActiveEdit()
                         const id = Glossaries.listModel.data(Glossaries.listModel.index(idx, 0), 256 + 1) || ""
                         root.currentGlossaryId = id
                         root.loadEntriesForCurrent()
@@ -169,7 +172,10 @@ Item {
             LLOButton {
                 text: qsTr("Export")
                 enabled: root.hasGlossary
-                onClicked: exportDialog.open()
+                onClicked: {
+                    root.flushActiveEdit()
+                    exportDialog.open()
+                }
             }
             LLOButton {
                 text: qsTr("Delete")
@@ -238,14 +244,16 @@ Item {
                     visible: root.hasGlossary
                     clip: true
                     spacing: Theme.spacingSmall
-                    model: root.entries
+                    model: entriesModel
                     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
                     delegate: RowLayout {
                         id: entryRow
 
                         required property int index
-                        required property var modelData
+                        required property string source
+                        required property string target
+                        required property string note
 
                         width: entriesList.width
                         spacing: Theme.spacingSmall
@@ -257,7 +265,7 @@ Item {
                             font.pixelSize: Theme.bodySmallSize
                             selectByMouse: true
                             placeholderText: qsTr("Source")
-                            text: entryRow.modelData.source || ""
+                            text: entryRow.source
                             onEditingFinished: root.updateEntryField(entryRow.index, "source", text)
                         }
 
@@ -268,7 +276,7 @@ Item {
                             font.pixelSize: Theme.bodySmallSize
                             selectByMouse: true
                             placeholderText: qsTr("Target")
-                            text: entryRow.modelData.target || ""
+                            text: entryRow.target
                             onEditingFinished: root.updateEntryField(entryRow.index, "target", text)
                         }
 
@@ -279,7 +287,7 @@ Item {
                             font.pixelSize: Theme.bodySmallSize
                             selectByMouse: true
                             placeholderText: qsTr("Optional note")
-                            text: entryRow.modelData.note || ""
+                            text: entryRow.note
                             onEditingFinished: root.updateEntryField(entryRow.index, "note", text)
                         }
 
@@ -320,7 +328,7 @@ Item {
                     LLOLabel {
                         font.pixelSize: Theme.footnoteSize
                         color: Theme.textMuted
-                        text: qsTr("%1 entries").arg(root.entries.length)
+                        text: qsTr("%1 entries").arg(entriesModel.count)
                     }
                 }
 

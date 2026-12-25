@@ -14,6 +14,13 @@ Item {
     property bool complete: rtExternal.baseUrlText.trim().length > 0
     property bool valuesLoaded: false
 
+    function saveValues() {
+        if (!valuesLoaded)
+            return
+        rtExternal.saveValues()
+        valuesLoaded = false
+    }
+
     function revertValues() {
         valuesLoaded = false
         rtExternal.loadValues()
@@ -23,9 +30,6 @@ Item {
         if (visible) {
             rtExternal.loadValues()
             valuesLoaded = true
-        } else if (valuesLoaded) {
-            valuesLoaded = false
-            rtExternal.saveValues()
         }
     }
 

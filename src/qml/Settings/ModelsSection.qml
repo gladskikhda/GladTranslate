@@ -281,12 +281,21 @@ Item {
                                             }
                                             return labels
                                         }
-                                        currentIndex: {
+                                        function syncIndex() {
                                             for (let i = 0; i < root.quantOptions.length; ++i) {
-                                                if (root.quantOptions[i].id === root.selectedQuantId)
-                                                    return i
+                                                if (root.quantOptions[i].id === root.selectedQuantId) {
+                                                    currentIndex = i
+                                                    return
+                                                }
                                             }
-                                            return 0
+                                            currentIndex = root.quantOptions.length > 0 ? 0 : -1
+                                        }
+                                        Component.onCompleted: syncIndex()
+                                        onModelChanged: syncIndex()
+                                        Connections {
+                                            target: root
+                                            function onSelectedQuantIdChanged() { quantCombo.syncIndex() }
+                                            function onQuantOptionsChanged() { quantCombo.syncIndex() }
                                         }
                                         onActivated: (idx) => {
                                             const q = root.quantOptions[idx]

@@ -38,6 +38,12 @@ ColumnLayout {
         modeSwitch.currentIndex = Settings.connectionMode === "external" ? 1 : 0
     }
 
+    function syncControls() {
+        syncModeSwitch()
+        rtInternal.syncChannelBox()
+        rtInternal.syncBackendBox()
+    }
+
     function timeoutSummary() {
         return qsTr("connect %1 · answer %2")
             .arg(formatDuration(connectionTimeoutField.text))
@@ -70,7 +76,7 @@ ColumnLayout {
                 { label: qsTr("Managed local"), icon: "server" },
                 { label: qsTr("External server"), icon: "zap" }
             ]
-            currentIndex: Settings.connectionMode === "external" ? 1 : 0
+            Component.onCompleted: runtimeLayout.syncModeSwitch()
             onActivated: (idx) => {
                 Settings.setRuntimeModeForAllRoles(idx === 1 ? "external" : "managed")
                 runtimeLayout.edited()
