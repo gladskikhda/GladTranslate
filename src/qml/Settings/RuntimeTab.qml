@@ -79,7 +79,12 @@ ColumnLayout {
             Component.onCompleted: runtimeLayout.syncModeSwitch()
             onActivated: (idx) => {
                 Settings.setRuntimeModeForAllRoles(idx === 1 ? "external" : "managed")
+                runtimeLayout.syncModeSwitch()
                 runtimeLayout.edited()
+            }
+            Connections {
+                target: Settings
+                function onConnectionModeChanged() { runtimeLayout.syncModeSwitch() }
             }
         }
 
