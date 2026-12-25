@@ -156,3 +156,12 @@ qt_add_qml_module(gladtranslate
     VERSION 1.0
     QML_FILES ${GLADTRANSLATE_QML_FILES}
 )
+
+# Without QM_FILES_OUTPUT_VARIABLE, qt_add_translations embeds the compiled
+# .qm catalogs at ":/i18n/gladtranslate_<lang>.qm", matching I18n::install().
+qt_add_translations(gladtranslate
+    TS_FILES
+        "${CMAKE_SOURCE_DIR}/resources/i18n/gladtranslate_en.ts"
+        "${CMAKE_SOURCE_DIR}/resources/i18n/gladtranslate_ru.ts"
+    RESOURCE_PREFIX "/i18n"
+)

@@ -1,0 +1,1493 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="ru_RU">
+<context>
+    <name>AppController</name>
+    <message>
+        <source>Auto-detect</source>
+        <translation>Автоопределение</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Готово</translation>
+    </message>
+    <message>
+        <source>Enter text to translate</source>
+        <translation>Введите текст для перевода</translation>
+    </message>
+    <message>
+        <source>Failed</source>
+        <translation>Ошибка</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>Сохранено в %1</translation>
+    </message>
+    <message>
+        <source>Starting translation…</source>
+        <translation>Запуск перевода…</translation>
+    </message>
+    <message>
+        <source>Stopped</source>
+        <translation>Остановлено</translation>
+    </message>
+    <message>
+        <source>Translating chunk %1 of %2…</source>
+        <translation>Перевод фрагмента %1 из %2…</translation>
+    </message>
+    <message>
+        <source>Translating…</source>
+        <translation>Перевод…</translation>
+    </message>
+    <message>
+        <source>Translation failed</source>
+        <translation>Ошибка перевода</translation>
+    </message>
+    <message>
+        <source>Unable to open %1: %2</source>
+        <translation>Не удалось открыть %1: %2</translation>
+    </message>
+    <message>
+        <source>Unable to save %1: %2</source>
+        <translation>Не удалось сохранить %1: %2</translation>
+    </message>
+    <message>
+        <source>Unsupported file type: .%1. Only .txt and .md files are supported.</source>
+        <translation>Неподдерживаемый тип файла: .%1. Поддерживаются только файлы .txt и .md.</translation>
+    </message>
+</context>
+<context>
+    <name>Footer</name>
+    <message>
+        <source>Dismiss</source>
+        <translation>Скрыть</translation>
+    </message>
+    <message>
+        <source>External API</source>
+        <translation>Внешний API</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Скрыть</translation>
+    </message>
+    <message>
+        <source>Launch settings changed — restart the server to apply them.</source>
+        <translation>Параметры запуска изменились — перезапустите сервер, чтобы применить их.</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation>Перезапустить</translation>
+    </message>
+    <message>
+        <source>Runtime: failed</source>
+        <translation>Сервер: ошибка</translation>
+    </message>
+    <message>
+        <source>Runtime: not configured</source>
+        <translation>Сервер: не настроен</translation>
+    </message>
+    <message>
+        <source>Runtime: ready</source>
+        <translation>Сервер: готов</translation>
+    </message>
+    <message>
+        <source>Runtime: starting…</source>
+        <translation>Сервер: запуск…</translation>
+    </message>
+    <message>
+        <source>Runtime: stopped</source>
+        <translation>Сервер: остановлен</translation>
+    </message>
+    <message>
+        <source>Runtime: stopping…</source>
+        <translation>Сервер: остановка…</translation>
+    </message>
+    <message>
+        <source>Runtime: unknown</source>
+        <translation>Сервер: неизвестно</translation>
+    </message>
+    <message>
+        <source>Server Log</source>
+        <translation>Журнал сервера</translation>
+    </message>
+    <message>
+        <source>Start server</source>
+        <translation>Запустить сервер</translation>
+    </message>
+    <message>
+        <source>Stop it</source>
+        <translation>Остановить</translation>
+    </message>
+    <message>
+        <source>Stop server</source>
+        <translation>Остановить сервер</translation>
+    </message>
+    <message>
+        <source>VRAM %1</source>
+        <translation>VRAM %1</translation>
+    </message>
+</context>
+<context>
+    <name>GlossariesSection</name>
+    <message>
+        <source>%1 entries</source>
+        <translation>Записей: %1</translation>
+    </message>
+    <message>
+        <source>+ Add row</source>
+        <translation>+ Добавить строку</translation>
+    </message>
+    <message>
+        <source>+ New</source>
+        <translation>+ Новый</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Все файлы (*)</translation>
+    </message>
+    <message>
+        <source>CSV files (*.csv)</source>
+        <translation>Файлы CSV (*.csv)</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Changes to glossaries are saved immediately. Select an active glossary from the main window header.</source>
+        <translation>Изменения в глоссариях сохраняются сразу. Активный глоссарий выбирается в верхней панели главного окна.</translation>
+    </message>
+    <message>
+        <source>Create</source>
+        <translation>Создать</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>Delete "%1" and all its entries? This cannot be undone.</source>
+        <translation>Удалить «%1» и все его записи? Это действие необратимо.</translation>
+    </message>
+    <message>
+        <source>Delete glossary?</source>
+        <translation>Удалить глоссарий?</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>Экспорт</translation>
+    </message>
+    <message>
+        <source>Export glossary</source>
+        <translation>Экспорт глоссария</translation>
+    </message>
+    <message>
+        <source>Glossary name</source>
+        <translation>Название глоссария</translation>
+    </message>
+    <message>
+        <source>Import TSV/CSV</source>
+        <translation>Импорт TSV/CSV</translation>
+    </message>
+    <message>
+        <source>Import glossary entries</source>
+        <translation>Импорт записей глоссария</translation>
+    </message>
+    <message>
+        <source>New glossary</source>
+        <translation>Новый глоссарий</translation>
+    </message>
+    <message>
+        <source>No glossaries yet. Click "+ New" to create one.</source>
+        <translation>Глоссариев пока нет. Нажмите «+ Новый», чтобы создать первый.</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>Примечание</translation>
+    </message>
+    <message>
+        <source>Optional note</source>
+        <translation>Необязательное примечание</translation>
+    </message>
+    <message>
+        <source>Remove row</source>
+        <translation>Удалить строку</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>Переименовать</translation>
+    </message>
+    <message>
+        <source>Rename glossary</source>
+        <translation>Переименовать глоссарий</translation>
+    </message>
+    <message>
+        <source>Source</source>
+        <translation>Исходный термин</translation>
+    </message>
+    <message>
+        <source>Source term</source>
+        <translation>Исходный термин</translation>
+    </message>
+    <message>
+        <source>TSV and CSV files (*.tsv *.csv)</source>
+        <translation>Файлы TSV и CSV (*.tsv *.csv)</translation>
+    </message>
+    <message>
+        <source>TSV files (*.tsv)</source>
+        <translation>Файлы TSV (*.tsv)</translation>
+    </message>
+    <message>
+        <source>Target</source>
+        <translation>Перевод</translation>
+    </message>
+    <message>
+        <source>Target term</source>
+        <translation>Перевод термина</translation>
+    </message>
+</context>
+<context>
+    <name>GlossaryStore</name>
+    <message>
+        <source>Could not create glossary directory: %1</source>
+        <translation>Не удалось создать каталог глоссариев: %1</translation>
+    </message>
+    <message>
+        <source>Could not remove glossary file: %1</source>
+        <translation>Не удалось удалить файл глоссария: %1</translation>
+    </message>
+    <message>
+        <source>Glossary name cannot be empty</source>
+        <translation>Название глоссария не может быть пустым</translation>
+    </message>
+</context>
+<context>
+    <name>Header</name>
+    <message>
+        <source>File</source>
+        <translation>Файл</translation>
+    </message>
+    <message>
+        <source>Model</source>
+        <translation>Модель</translation>
+    </message>
+    <message>
+        <source>No glossary</source>
+        <translation>Без глоссария</translation>
+    </message>
+    <message>
+        <source>No model selected</source>
+        <translation>Модель не выбрана</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Открыть</translation>
+    </message>
+    <message>
+        <source>Open Settings</source>
+        <translation>Открыть настройки</translation>
+    </message>
+    <message>
+        <source>Open a .txt or .md file</source>
+        <translation>Открыть файл .txt или .md</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Сохранить</translation>
+    </message>
+    <message>
+        <source>Save translation to a file</source>
+        <translation>Сохранить перевод в файл</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Настройки</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Стоп</translation>
+    </message>
+    <message>
+        <source>Stop translation</source>
+        <translation>Остановить перевод</translation>
+    </message>
+    <message>
+        <source>Translate</source>
+        <translation>Перевести</translation>
+    </message>
+    <message>
+        <source>Translate text (%1)</source>
+        <translation>Перевести текст (%1)</translation>
+    </message>
+</context>
+<context>
+    <name>InstallerProgressRow</name>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+</context>
+<context>
+    <name>InterfaceSection</name>
+    <message>
+        <source>Run Setup Wizard</source>
+        <translation>Запустить мастер настройки</translation>
+    </message>
+    <message>
+        <source>Run the initial setup wizard to pick between the managed local server and an external OpenAI-compatible endpoint.</source>
+        <translation>Запустите мастер первоначальной настройки, чтобы выбрать между локальным сервером и внешним OpenAI-совместимым сервером.</translation>
+    </message>
+    <message>
+        <source>Setup wizard</source>
+        <translation>Мастер настройки</translation>
+    </message>
+</context>
+<context>
+    <name>InterfaceSettings</name>
+    <message>
+        <source>Dark</source>
+        <translation>Тёмная</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>Язык</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Светлая</translation>
+    </message>
+    <message>
+        <source>System</source>
+        <translation>Системная</translation>
+    </message>
+    <message>
+        <source>Theme</source>
+        <translation>Тема</translation>
+    </message>
+</context>
+<context>
+    <name>InterruptConfirmDialog</name>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+</context>
+<context>
+    <name>LaunchTab</name>
+    <message>
+        <source>(flag)</source>
+        <translation>(флаг)</translation>
+    </message>
+    <message>
+        <source>Machine parameters: GPU layers, flash attention, and context window. Model-specific settings come from the active model profile.</source>
+        <translation>Параметры машины: слои на GPU, flash attention и размер контекста. Параметры самой модели задаются в её профиле.</translation>
+    </message>
+    <message>
+        <source>Not enough RAM for partial offload: the model needs %1, this machine has %2.</source>
+        <translation>Недостаточно ОЗУ для частичной выгрузки: модели нужно %1, на компьютере %2.</translation>
+    </message>
+    <message>
+        <source>Partial offload: the card holds %1 of the weights, %2 stay in RAM — RAM &gt;= %3 of %4 on this machine.</source>
+        <translation>Частичная выгрузка: на видеокарте %1 весов, %2 остаётся в ОЗУ — требуется ОЗУ ≥ %3 из %4.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Сохранить</translation>
+    </message>
+    <message>
+        <source>Save the value anyway?</source>
+        <translation>Всё равно сохранить значение?</translation>
+    </message>
+    <message>
+        <source>The model does not fit in this card's video memory. Lower the number of GPU layers or the context window, or pick a smaller quantization.</source>
+        <translation>Модель не помещается в видеопамять. Уменьшите число слоёв GPU или размер контекста либо выберите более лёгкую квантизацию.</translation>
+    </message>
+    <message>
+        <source>The model is managed by the external server. Local launch parameters are not used in this mode.</source>
+        <translation>Моделью управляет внешний сервер. Локальные параметры запуска в этом режиме не используются.</translation>
+    </message>
+    <message>
+        <source>The value will be stored as plain text in the launch profile.</source>
+        <translation>Значение будет сохранено открытым текстом в профиле запуска.</translation>
+    </message>
+    <message>
+        <source>Video memory for this model: %1 of %2 on this card — weights %3, KV cache %4, working set %5, overhead %6.</source>
+        <translation>Видеопамять для этой модели: %1 из %2 на этой карте — веса %3, KV-кэш %4, рабочее множество %5, накладные расходы %6.</translation>
+    </message>
+</context>
+<context>
+    <name>Main</name>
+    <message>
+        <source>All files (*)</source>
+        <translation>Все файлы (*)</translation>
+    </message>
+    <message>
+        <source>Drop .txt or .md file to open</source>
+        <translation>Перетащите файл .txt или .md, чтобы открыть</translation>
+    </message>
+    <message>
+        <source>GladTranslate</source>
+        <translation>GladTranslate</translation>
+    </message>
+    <message>
+        <source>GladTranslate — %1</source>
+        <translation>GladTranslate — %1</translation>
+    </message>
+    <message>
+        <source>Markdown (*.md)</source>
+        <translation>Markdown (*.md)</translation>
+    </message>
+    <message>
+        <source>Open text file</source>
+        <translation>Открыть текстовый файл</translation>
+    </message>
+    <message>
+        <source>Plain text (*.txt)</source>
+        <translation>Обычный текст (*.txt)</translation>
+    </message>
+    <message>
+        <source>Save translation</source>
+        <translation>Сохранить перевод</translation>
+    </message>
+    <message>
+        <source>Text and Markdown (*.txt *.md)</source>
+        <translation>Текст и Markdown (*.txt *.md)</translation>
+    </message>
+</context>
+<context>
+    <name>ModelProfiles</name>
+    <message>
+        <source>%1 is malformed: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A model profile has an empty id</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Duplicate model profile id: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Model profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Model profile %1 has a malformed language pair</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Model profile %1 has a module without a file name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Model profile %1 has a quantization without an id or a file name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Model profile %1 has a style preset without an id</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Model profile %1 has files without a repo</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Model profile %1 has no quantizations</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Model profile directory not found: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Model profile request</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unable to read %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>converted by the project: %1 %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ModelsSection</name>
+    <message>
+        <source>%1 is currently selected for translation. Delete it from disk anyway?</source>
+        <translation>%1 сейчас выбрана для перевода. Всё равно удалить её с диска?</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Применить</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Configure runtime</source>
+        <translation>Настроить сервер</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>Delete %1 from disk?</source>
+        <translation>Удалить %1 с диска?</translation>
+    </message>
+    <message>
+        <source>Delete model file</source>
+        <translation>Удалить файл модели</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>Скачать</translation>
+    </message>
+    <message>
+        <source>Download model</source>
+        <translation>Скачать модель</translation>
+    </message>
+    <message>
+        <source>Downloaded models</source>
+        <translation>Скачанные модели</translation>
+    </message>
+    <message>
+        <source>Downloaded models will appear here once downloaded.</source>
+        <translation>Здесь появятся скачанные модели.</translation>
+    </message>
+    <message>
+        <source>External server mode is active. Local model downloads apply when you switch back to Managed local mode.</source>
+        <translation>Активен режим внешнего сервера. Загрузка локальных моделей применяется после переключения на локальный сервер.</translation>
+    </message>
+    <message>
+        <source>Hugging Face token (optional)</source>
+        <translation>Токен Hugging Face (необязательно)</translation>
+    </message>
+    <message>
+        <source>No translation model profiles found.</source>
+        <translation>Профили моделей перевода не найдены.</translation>
+    </message>
+    <message>
+        <source>Open folder</source>
+        <translation>Открыть папку</translation>
+    </message>
+    <message>
+        <source>Quantization</source>
+        <translation>Квантизация</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Показать</translation>
+    </message>
+    <message>
+        <source>Translation model</source>
+        <translation>Модель перевода</translation>
+    </message>
+    <message>
+        <source>Use selected</source>
+        <translation>Использовать выбранную</translation>
+    </message>
+    <message>
+        <source>active</source>
+        <translation>активна</translation>
+    </message>
+    <message>
+        <source>installed</source>
+        <translation>установлена</translation>
+    </message>
+    <message>
+        <source>optional token for gated repositories</source>
+        <translation>необязательный токен для закрытых репозиториев</translation>
+    </message>
+</context>
+<context>
+    <name>ParamsTableEditor</name>
+    <message>
+        <source>Description</source>
+        <translation>Описание</translation>
+    </message>
+    <message>
+        <source>Parameter</source>
+        <translation>Параметр</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Значение</translation>
+    </message>
+    <message>
+        <source>value</source>
+        <translation>значение</translation>
+    </message>
+</context>
+<context>
+    <name>RequestProfile</name>
+    <message>
+        <source>%1 has a duplicate parameter: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 parameter %2 has a choice with an unsupported value</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 parameter %2 has a choice without a label</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 parameter %2 has a malformed choice</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 parameter %2 has an invalid order</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 parameter %2 has an unsupported value</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 parameter has an empty name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 parameter is not an object</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Request profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Request profile file has a duplicate profile: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Request profile file has neither profiles nor parameters</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Request profile has an empty id</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Request profile has no parameters array</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Request profile is not an object</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>RequestTab</name>
+    <message>
+        <source>No editable request parameters are defined for the active profile.</source>
+        <translation>Для активного профиля нет редактируемых параметров запроса.</translation>
+    </message>
+    <message>
+        <source>Restore profile defaults</source>
+        <translation>Сбросить к параметрам профиля</translation>
+    </message>
+    <message>
+        <source>Sampling parameters sent with each translation request. Profile: %1</source>
+        <translation>Параметры сэмплирования для каждого запроса перевода. Профиль: %1</translation>
+    </message>
+</context>
+<context>
+    <name>RuntimeBuildsList</name>
+    <message>
+        <source>%1 will be deleted from disk.</source>
+        <translation>%1 будет удалена с диска.</translation>
+    </message>
+    <message>
+        <source>%1 — binary missing</source>
+        <translation>%1 — бинарный файл отсутствует</translation>
+    </message>
+    <message>
+        <source>Activate</source>
+        <translation>Активировать</translation>
+    </message>
+    <message>
+        <source>Active</source>
+        <translation>Активна</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>Delete build</source>
+        <translation>Удалить сборку</translation>
+    </message>
+    <message>
+        <source>Open folder</source>
+        <translation>Открыть папку</translation>
+    </message>
+</context>
+<context>
+    <name>RuntimeNoteWarning</name>
+    <message>
+        <source>The managed runtime cannot run this model. %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>RuntimeSection</name>
+    <message>
+        <source>Launch parameters</source>
+        <translation>Параметры запуска</translation>
+    </message>
+    <message>
+        <source>Runtime</source>
+        <translation>Сервер</translation>
+    </message>
+</context>
+<context>
+    <name>RuntimeTab</name>
+    <message>
+        <source>%1 min</source>
+        <translation>%1 мин</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation>%1 с</translation>
+    </message>
+    <message>
+        <source>Connection timeout (ms)</source>
+        <translation>Таймаут подключения (мс)</translation>
+    </message>
+    <message>
+        <source>External server</source>
+        <translation>Внешний сервер</translation>
+    </message>
+    <message>
+        <source>Managed local</source>
+        <translation>Локальный сервер</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>Режим</translation>
+    </message>
+    <message>
+        <source>Request timeout (ms)</source>
+        <translation>Таймаут запроса (мс)</translation>
+    </message>
+    <message>
+        <source>The connection timeout is how long to wait for the server to accept a connection; the request timeout is how long to wait for the model's response. Raise the request timeout if long translations are cut off.</source>
+        <translation>Таймаут подключения задаёт ожидание ответа сервера при соединении; таймаут запроса — ожидание ответа модели. Увеличьте таймаут запроса, если длинные переводы обрываются.</translation>
+    </message>
+    <message>
+        <source>Timeouts</source>
+        <translation>Таймауты</translation>
+    </message>
+    <message>
+        <source>connect %1 · answer %2</source>
+        <translation>подключение %1 · ответ %2</translation>
+    </message>
+</context>
+<context>
+    <name>RuntimeTabExternal</name>
+    <message>
+        <source>%1 models</source>
+        <translation>моделей: %1</translation>
+    </message>
+    <message>
+        <source>API key</source>
+        <translation>API-ключ</translation>
+    </message>
+    <message>
+        <source>Check</source>
+        <translation>Проверить</translation>
+    </message>
+    <message>
+        <source>Checking the server…</source>
+        <translation>Проверка сервера…</translation>
+    </message>
+    <message>
+        <source>Connected · %1 ms</source>
+        <translation>Подключено · %1 мс</translation>
+    </message>
+    <message>
+        <source>Endpoint base URL</source>
+        <translation>Базовый URL сервера</translation>
+    </message>
+    <message>
+        <source>External server</source>
+        <translation>Внешний сервер</translation>
+    </message>
+    <message>
+        <source>Leave empty to use the server's default model</source>
+        <translation>Оставьте пустым, чтобы использовать модель сервера по умолчанию</translation>
+    </message>
+    <message>
+        <source>Model name (optional)</source>
+        <translation>Имя модели (необязательно)</translation>
+    </message>
+    <message>
+        <source>No answer: %1</source>
+        <translation>Нет ответа: %1</translation>
+    </message>
+    <message>
+        <source>No system secret store</source>
+        <translation>Нет системного хранилища ключей</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>Повторить</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Показать</translation>
+    </message>
+    <message>
+        <source>The key will be sent in plain text (http outside the local machine).</source>
+        <translation>Ключ будет передаваться открытым текстом (http за пределами локального компьютера).</translation>
+    </message>
+    <message>
+        <source>The system store did not answer</source>
+        <translation>Системное хранилище не ответило</translation>
+    </message>
+    <message>
+        <source>The system store refused the key</source>
+        <translation>Системное хранилище отклонило ключ</translation>
+    </message>
+    <message>
+        <source>Used when the translation mode is set to External server.</source>
+        <translation>Используется, когда выбран режим «Внешний сервер».</translation>
+    </message>
+    <message>
+        <source>optional API key</source>
+        <translation>необязательный API-ключ</translation>
+    </message>
+</context>
+<context>
+    <name>RuntimeTabInternal</name>
+    <message>
+        <source>Activate</source>
+        <translation>Активировать</translation>
+    </message>
+    <message>
+        <source>Active %1 — this is the latest build.</source>
+        <translation>Активна %1 — это последняя сборка.</translation>
+    </message>
+    <message>
+        <source>Available</source>
+        <translation>Доступна</translation>
+    </message>
+    <message>
+        <source>Backend</source>
+        <translation>Бэкенд</translation>
+    </message>
+    <message>
+        <source>Beta</source>
+        <translation>Бета</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Changes</source>
+        <translation>Изменения</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>Канал</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>Проверить обновления</translation>
+    </message>
+    <message>
+        <source>Checked at %1</source>
+        <translation>Проверено в %1</translation>
+    </message>
+    <message>
+        <source>Clean up unused builds</source>
+        <translation>Удалить неиспользуемые сборки</translation>
+    </message>
+    <message>
+        <source>Could not check</source>
+        <translation>Не удалось проверить</translation>
+    </message>
+    <message>
+        <source>Could not install</source>
+        <translation>Не удалось установить</translation>
+    </message>
+    <message>
+        <source>Downloading %1…</source>
+        <translation>Загрузка %1…</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>Установлена</translation>
+    </message>
+    <message>
+        <source>Installing %1…</source>
+        <translation>Установка %1…</translation>
+    </message>
+    <message>
+        <source>No runtime installed yet</source>
+        <translation>Сервер ещё не установлен</translation>
+    </message>
+    <message>
+        <source>Platform: %1 · recommended backend: %2</source>
+        <translation>Платформа: %1 · рекомендуемый бэкенд: %2</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>Повторить</translation>
+    </message>
+    <message>
+        <source>Stable</source>
+        <translation>Стабильный</translation>
+    </message>
+    <message>
+        <source>The installation runs in the background — you can keep working.</source>
+        <translation>Установка выполняется в фоне — можно продолжать работу.</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Обновить</translation>
+    </message>
+    <message>
+        <source>Updates</source>
+        <translation>Обновления</translation>
+    </message>
+    <message>
+        <source>llama.cpp builds</source>
+        <translation>Сборки llama.cpp</translation>
+    </message>
+</context>
+<context>
+    <name>SecretKeyField</name>
+    <message>
+        <source>the shared key</source>
+        <translation>общий ключ</translation>
+    </message>
+</context>
+<context>
+    <name>SelfTestController</name>
+    <message>
+        <source>No response</source>
+        <translation>Нет ответа</translation>
+    </message>
+    <message>
+        <source>No translation model profile is available</source>
+        <translation>Профиль модели перевода недоступен</translation>
+    </message>
+    <message>
+        <source>Running self-test…</source>
+        <translation>Выполняется самопроверка…</translation>
+    </message>
+    <message>
+        <source>Server not available</source>
+        <translation>Сервер недоступен</translation>
+    </message>
+    <message>
+        <source>Translation failed</source>
+        <translation>Ошибка перевода</translation>
+    </message>
+    <message>
+        <source>Translation model profile cannot be initialized: %1</source>
+        <translation>Не удалось инициализировать профиль модели перевода: %1</translation>
+    </message>
+</context>
+<context>
+    <name>ServerLogWindow</name>
+    <message>
+        <source>Clear view</source>
+        <translation>Очистить вид</translation>
+    </message>
+    <message>
+        <source>Copy log</source>
+        <translation>Копировать журнал</translation>
+    </message>
+    <message>
+        <source>No log output yet.</source>
+        <translation>Вывода журнала пока нет.</translation>
+    </message>
+    <message>
+        <source>No requests yet.</source>
+        <translation>Запросов пока нет.</translation>
+    </message>
+    <message>
+        <source>Open directory</source>
+        <translation>Открыть папку</translation>
+    </message>
+    <message>
+        <source>Request journal</source>
+        <translation>Журнал запросов</translation>
+    </message>
+    <message>
+        <source>Runtime log</source>
+        <translation>Журнал сервера</translation>
+    </message>
+    <message>
+        <source>Server output</source>
+        <translation>Вывод сервера</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsWindow</name>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+    <message>
+        <source>Discard changes?</source>
+        <translation>Отменить изменения?</translation>
+    </message>
+    <message>
+        <source>Every setting goes back to its default. The installed runtime, downloaded models, glossaries, and keys in the system store stay.</source>
+        <translation>Все настройки будут сброшены к значениям по умолчанию. Установленный сервер, скачанные модели, глоссарии и ключи в системном хранилище сохранятся.</translation>
+    </message>
+    <message>
+        <source>Glossaries</source>
+        <translation>Глоссарии</translation>
+    </message>
+    <message>
+        <source>Go back</source>
+        <translation>Вернуться</translation>
+    </message>
+    <message>
+        <source>Interface</source>
+        <translation>Интерфейс</translation>
+    </message>
+    <message>
+        <source>Models</source>
+        <translation>Модели</translation>
+    </message>
+    <message>
+        <source>Request Parameters</source>
+        <translation>Параметры запроса</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Сбросить</translation>
+    </message>
+    <message>
+        <source>Reset all settings</source>
+        <translation>Сбросить все настройки</translation>
+    </message>
+    <message>
+        <source>Reset all settings?</source>
+        <translation>Сбросить все настройки?</translation>
+    </message>
+    <message>
+        <source>Runtime</source>
+        <translation>Сервер</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Сохранить</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Настройки</translation>
+    </message>
+    <message>
+        <source>Setup wizard</source>
+        <translation>Мастер настройки</translation>
+    </message>
+    <message>
+        <source>There are unsaved changes. Close without saving?</source>
+        <translation>Есть несохранённые изменения. Закрыть без сохранения?</translation>
+    </message>
+    <message>
+        <source>There are unsaved changes. They will be lost, and the setup wizard will start.</source>
+        <translation>Есть несохранённые изменения. Они будут потеряны, и запустится мастер настройки.</translation>
+    </message>
+</context>
+<context>
+    <name>SetupWizard</name>
+    <message>
+        <source>Back</source>
+        <translation>Назад</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>Готово</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Далее</translation>
+    </message>
+    <message>
+        <source>Setup</source>
+        <translation>Настройка</translation>
+    </message>
+    <message>
+        <source>Skip</source>
+        <translation>Пропустить</translation>
+    </message>
+    <message>
+        <source>Step %1 of %2</source>
+        <translation>Шаг %1 из %2</translation>
+    </message>
+</context>
+<context>
+    <name>SourcePane</name>
+    <message>
+        <source>%1 chars · ~%2 tokens</source>
+        <translation>%1 симв. · ~%2 токенов</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Очистить</translation>
+    </message>
+    <message>
+        <source>Clear source text</source>
+        <translation>Очистить исходный текст</translation>
+    </message>
+    <message>
+        <source>From:</source>
+        <translation>С:</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Вставить</translation>
+    </message>
+    <message>
+        <source>Paste from clipboard</source>
+        <translation>Вставить из буфера обмена</translation>
+    </message>
+    <message>
+        <source>Paste or type text, or drop a .txt / .md file here…</source>
+        <translation>Вставьте или введите текст либо перетащите файл .txt / .md сюда…</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>Предпросмотр</translation>
+    </message>
+    <message>
+        <source>Text (MD)</source>
+        <translation>Текст (MD)</translation>
+    </message>
+    <message>
+        <source>Untitled</source>
+        <translation>Без названия</translation>
+    </message>
+</context>
+<context>
+    <name>StepCheck</name>
+    <message>
+        <source>Check</source>
+        <translation>Проверить</translation>
+    </message>
+    <message>
+        <source>Check and launch</source>
+        <translation>Проверка и запуск</translation>
+    </message>
+    <message>
+        <source>Check failed</source>
+        <translation>Проверка не пройдена</translation>
+    </message>
+    <message>
+        <source>Check passed</source>
+        <translation>Проверка пройдена</translation>
+    </message>
+    <message>
+        <source>Check your internet connection and free disk space, then press the button above again.</source>
+        <translation>Проверьте подключение к интернету и свободное место на диске, затем снова нажмите кнопку выше.</translation>
+    </message>
+    <message>
+        <source>Checking…</source>
+        <translation>Проверка…</translation>
+    </message>
+    <message>
+        <source>Download and check</source>
+        <translation>Скачать и проверить</translation>
+    </message>
+    <message>
+        <source>Download anything that is still missing — the runtime and model — then run a quick end-to-end translation check.</source>
+        <translation>Скачайте недостающие компоненты — сервер и модель — и выполните быструю проверку перевода.</translation>
+    </message>
+    <message>
+        <source>Downloading the model…</source>
+        <translation>Загрузка модели…</translation>
+    </message>
+    <message>
+        <source>Downloading the runtime…</source>
+        <translation>Загрузка сервера…</translation>
+    </message>
+    <message>
+        <source>Everything is already installed — only the check remains.</source>
+        <translation>Всё уже установлено — осталась только проверка.</translation>
+    </message>
+    <message>
+        <source>Free the port or enable automatic port selection in Settings → Runtime, then retry.</source>
+        <translation>Освободите порт или включите автоматический выбор порта в Настройки → Сервер и повторите.</translation>
+    </message>
+    <message>
+        <source>Model total: %1</source>
+        <translation>Размер модели: %1</translation>
+    </message>
+    <message>
+        <source>Pick a lighter quantization in Settings → Models, or lower the context size in launch parameters.</source>
+        <translation>Выберите более лёгкую квантизацию в Настройки → Модели или уменьшите размер контекста в параметрах запуска.</translation>
+    </message>
+    <message>
+        <source>Pick another backend on the Hardware step or in Settings → Runtime.</source>
+        <translation>Выберите другой бэкенд на шаге «Оборудование» или в Настройки → Сервер.</translation>
+    </message>
+    <message>
+        <source>Pick another model in Settings → Models, or press the button above to download it.</source>
+        <translation>Выберите другую модель в Настройки → Модели или нажмите кнопку выше, чтобы скачать её.</translation>
+    </message>
+    <message>
+        <source>Press the button above again. If it keeps failing, look at the server log in the main window.</source>
+        <translation>Нажмите кнопку выше ещё раз. Если ошибка повторяется, посмотрите журнал сервера в главном окне.</translation>
+    </message>
+    <message>
+        <source>Press the button above to download the runtime, or pick an installed build in Settings → Runtime.</source>
+        <translation>Нажмите кнопку выше, чтобы скачать сервер, или выберите установленную сборку в Настройки → Сервер.</translation>
+    </message>
+    <message>
+        <source>The check could not be completed.</source>
+        <translation>Не удалось завершить проверку.</translation>
+    </message>
+    <message>
+        <source>The check has not run yet</source>
+        <translation>Проверка ещё не выполнялась</translation>
+    </message>
+    <message>
+        <source>The llama.cpp runtime is not installed — its file is missing.</source>
+        <translation>Сервер llama.cpp не установлен — файл отсутствует.</translation>
+    </message>
+    <message>
+        <source>The model could not be downloaded.</source>
+        <translation>Не удалось скачать модель.</translation>
+    </message>
+    <message>
+        <source>The model did not fit into the memory of this machine.</source>
+        <translation>Модель не поместилась в память этого компьютера.</translation>
+    </message>
+    <message>
+        <source>The model may still be loading — retry or check the server log in the main window.</source>
+        <translation>Модель, возможно, ещё загружается — повторите попытку или проверьте журнал сервера.</translation>
+    </message>
+    <message>
+        <source>The runtime could not be downloaded.</source>
+        <translation>Не удалось скачать сервер.</translation>
+    </message>
+    <message>
+        <source>The selected backend cannot run on this computer.</source>
+        <translation>Выбранный бэкенд не может работать на этом компьютере.</translation>
+    </message>
+    <message>
+        <source>The server could not start because its port is taken by another program.</source>
+        <translation>Сервер не смог запуститься, так как его порт занят другой программой.</translation>
+    </message>
+    <message>
+        <source>The server is running but did not answer the test request in time.</source>
+        <translation>Сервер запущен, но не успел ответить на тестовый запрос.</translation>
+    </message>
+    <message>
+        <source>The translation model is not installed — its file is missing.</source>
+        <translation>Модель перевода не установлена — файл отсутствует.</translation>
+    </message>
+    <message>
+        <source>To download</source>
+        <translation>К загрузке</translation>
+    </message>
+    <message>
+        <source>What to do</source>
+        <translation>Что делать</translation>
+    </message>
+    <message>
+        <source>What went wrong</source>
+        <translation>Что пошло не так</translation>
+    </message>
+    <message>
+        <source>llama.cpp runtime — %1 backend</source>
+        <translation>Сервер llama.cpp — бэкенд %1</translation>
+    </message>
+</context>
+<context>
+    <name>StepExternal</name>
+    <message>
+        <source>Configure the connection to your OpenAI-compatible server.</source>
+        <translation>Настройте подключение к вашему OpenAI-совместимому серверу.</translation>
+    </message>
+    <message>
+        <source>External server</source>
+        <translation>Внешний сервер</translation>
+    </message>
+</context>
+<context>
+    <name>StepHardware</name>
+    <message>
+        <source>Auto-selected based on your available memory.</source>
+        <translation>Выбрано автоматически с учётом доступной памяти.</translation>
+    </message>
+    <message>
+        <source>CPU (no GPU detected)</source>
+        <translation>ЦП (GPU не обнаружен)</translation>
+    </message>
+    <message>
+        <source>Detected hardware</source>
+        <translation>Обнаруженное оборудование</translation>
+    </message>
+    <message>
+        <source>GladTranslate detected your hardware and picked the best translation model that fits in memory.</source>
+        <translation>GladTranslate определил оборудование и подобрал лучшую модель перевода, подходящую по памяти.</translation>
+    </message>
+    <message>
+        <source>Hardware and model</source>
+        <translation>Оборудование и модель</translation>
+    </message>
+    <message>
+        <source>RAM</source>
+        <translation>ОЗУ</translation>
+    </message>
+    <message>
+        <source>Runtime backend</source>
+        <translation>Бэкенд сервера</translation>
+    </message>
+    <message>
+        <source>Translation model</source>
+        <translation>Модель перевода</translation>
+    </message>
+    <message>
+        <source>VRAM</source>
+        <translation>Видеопамять</translation>
+    </message>
+    <message>
+        <source>installed</source>
+        <translation>установлена</translation>
+    </message>
+    <message>
+        <source>recommended</source>
+        <translation>рекомендуется</translation>
+    </message>
+</context>
+<context>
+    <name>StepWelcome</name>
+    <message>
+        <source>A prebuilt llama.cpp and a translation model are downloaded and managed by the app.</source>
+        <translation>Приложение само скачает и обновит готовую сборку llama.cpp и модель перевода.</translation>
+    </message>
+    <message>
+        <source>Choose your interface settings and how you want to run the translation LLM.</source>
+        <translation>Выберите параметры интерфейса и способ запуска языковой модели для перевода.</translation>
+    </message>
+    <message>
+        <source>Connect to an existing server you run yourself.</source>
+        <translation>Подключение к уже запущенному вами серверу.</translation>
+    </message>
+    <message>
+        <source>External OpenAI-compatible server</source>
+        <translation>Внешний OpenAI-совместимый сервер</translation>
+    </message>
+    <message>
+        <source>Managed local server (GladTranslate downloads llama.cpp)</source>
+        <translation>Локальный сервер (GladTranslate скачает llama.cpp)</translation>
+    </message>
+    <message>
+        <source>Server mode</source>
+        <translation>Режим сервера</translation>
+    </message>
+    <message>
+        <source>Welcome to GladTranslate</source>
+        <translation>Добро пожаловать в GladTranslate</translation>
+    </message>
+</context>
+<context>
+    <name>TargetPane</name>
+    <message>
+        <source>%1 s</source>
+        <translation>%1 с</translation>
+    </message>
+    <message>
+        <source>Chunk %1 / %2</source>
+        <translation>Фрагмент %1 / %2</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Копировать</translation>
+    </message>
+    <message>
+        <source>Copy translation to clipboard</source>
+        <translation>Копировать перевод в буфер обмена</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>Предпросмотр</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Сохранить</translation>
+    </message>
+    <message>
+        <source>Save translation to a file</source>
+        <translation>Сохранить перевод в файл</translation>
+    </message>
+    <message>
+        <source>Swap languages</source>
+        <translation>Поменять языки местами</translation>
+    </message>
+    <message>
+        <source>Text (MD)</source>
+        <translation>Текст (MD)</translation>
+    </message>
+    <message>
+        <source>To:</source>
+        <translation>На:</translation>
+    </message>
+    <message>
+        <source>Translation will appear here…</source>
+        <translation>Здесь появится перевод…</translation>
+    </message>
+</context>
+<context>
+    <name>TranslationController</name>
+    <message>
+        <source>Model profile does not support translation: %1</source>
+        <translation>Профиль модели не поддерживает перевод: %1</translation>
+    </message>
+    <message>
+        <source>Model profile not found: %1</source>
+        <translation>Профиль модели не найден: %1</translation>
+    </message>
+    <message>
+        <source>No response</source>
+        <translation>Нет ответа</translation>
+    </message>
+    <message>
+        <source>Server not available</source>
+        <translation>Сервер недоступен</translation>
+    </message>
+    <message>
+        <source>Translation failed</source>
+        <translation>Ошибка перевода</translation>
+    </message>
+    <message>
+        <source>Translation model cannot be initialized: %1</source>
+        <translation>Не удалось инициализировать модель перевода: %1</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateVersionMenu</name>
+    <message>
+        <source>· active</source>
+        <translation>· активна</translation>
+    </message>
+</context>
+</TS>

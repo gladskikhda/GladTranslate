@@ -1,0 +1,99 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+import GladTranslate
+import "../Common"
+
+Item {
+    id: root
+
+    signal edited()
+
+    property var applySnapshot: null
+
+    function takeApplySnapshot() {
+        root.applySnapshot = {
+            backend: RuntimeInstaller.backend,
+            selectedRelease: RuntimeInstaller.selectedRelease
+        }
+    }
+
+    function restoreApplySnapshot() {
+        if (!root.applySnapshot)
+            return
+        RuntimeInstaller.backend = root.applySnapshot.backend
+        RuntimeInstaller.selectedRelease = root.applySnapshot.selectedRelease
+    }
+
+    function beginSession() {
+        root.takeApplySnapshot()
+    }
+
+    function loadValues() {
+        rtTab.loadValues()
+        launchTab.loadValues()
+        Runtime.refreshSingleInstanceLock()
+    }
+
+    function saveValues() {
+        if (!launchTab.saveValues())
+            return false
+        rtTab.saveValues()
+        return true
+    }
+
+    function cancelValues() {
+        root.restoreApplySnapshot()
+        rtTab.loadValues()
+        launchTab.loadValues()
+    }
+
+    function resetValues() {
+        Settings.resetRuntimeDefaults()
+        LaunchProfiles.resetToDefaults()
+        rtTab.loadValues()
+        launchTab.resetValues()
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: Theme.spacing
+
+        SettingsTabBar {
+            id: tabBar
+            Layout.fillWidth: true
+            titles: [qsTr("Runtime"), qsTr("Launch parameters")]
+        }
+
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            ScrollView {
+                anchors.fill: parent
+                visible: tabBar.currentIndex === 0
+                contentWidth: availableWidth
+                contentHeight: rtTab.implicitHeight
+                ScrollBar.vertical.policy: ScrollBar.AsNeeded
+                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+
+                RuntimeTab {
+                    id: rtTab
+                    width: parent.width
+                    onEdited: root.edited()
+                }
+            }
+
+            LaunchTab {
+                id: launchTab
+                anchors.fill: parent
+                visible: tabBar.currentIndex === 1
+                mode: Settings.connectionMode
+                onEdited: root.edited()
+            }
+        }
+    }
+}

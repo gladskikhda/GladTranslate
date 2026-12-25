@@ -1,0 +1,489 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import QtQuick.Dialogs
+
+import GladTranslate
+import "../Common"
+
+Item {
+    id: root
+
+    property string currentGlossaryId: ""
+    property var entries: []
+    property bool syncing: false
+
+    readonly property bool hasGlossary: root.currentGlossaryId.length > 0
+
+    function loadValues() {
+        syncGlossarySelection(root.currentGlossaryId.length > 0 ? root.currentGlossaryId : Settings.glossaryId)
+    }
+
+    function cancelValues() {
+        loadEntriesForCurrent()
+    }
+
+    function syncGlossarySelection(preferredId) {
+        root.syncing = true
+        const list = Glossaries.listModel
+        let targetRow = -1
+        if (preferredId && preferredId.length > 0)
+            targetRow = list.rowOfId(preferredId)
+        if (targetRow < 0 && list.count > 0)
+            targetRow = 0
+
+        if (targetRow >= 0) {
+            glossaryCombo.currentIndex = targetRow
+            const idRole = list.index(targetRow, 0)
+            const id = list.data(idRole, 256 + 1) || ""
+            root.currentGlossaryId = id
+        } else {
+            glossaryCombo.currentIndex = -1
+            root.currentGlossaryId = ""
+        }
+        loadEntriesForCurrent()
+        root.syncing = false
+    }
+
+    function loadEntriesForCurrent() {
+        if (!root.hasGlossary) {
+            root.entries = []
+            return
+        }
+        const raw = Glossaries.entriesVariant(root.currentGlossaryId)
+        const copy = []
+        for (let i = 0; i < raw.length; ++i) {
+            copy.push({
+                source: raw[i].source || "",
+                target: raw[i].target || "",
+                note: raw[i].note || ""
+            })
+        }
+        root.entries = copy
+    }
+
+    function persistEntries() {
+        if (!root.hasGlossary)
+            return
+        Glossaries.updateEntriesVariant(root.currentGlossaryId, root.entries)
+    }
+
+    function updateEntryField(index, field, value) {
+        if (index < 0 || index >= root.entries.length)
+            return
+        if (root.entries[index][field] === value)
+            return
+        const next = root.entries.slice()
+        const row = {
+            source: next[index].source,
+            target: next[index].target,
+            note: next[index].note
+        }
+        row[field] = value
+        next[index] = row
+        root.entries = next
+        persistEntries()
+    }
+
+    function addEmptyRow() {
+        if (!root.hasGlossary)
+            return
+        const next = root.entries.slice()
+        next.push({ source: "", target: "", note: "" })
+        root.entries = next
+        persistEntries()
+    }
+
+    function removeRow(index) {
+        if (index < 0 || index >= root.entries.length)
+            return
+        const next = root.entries.slice()
+        next.splice(index, 1)
+        root.entries = next
+        persistEntries()
+    }
+
+    function currentGlossaryName() {
+        const list = Glossaries.listModel
+        const row = list.rowOfId(root.currentGlossaryId)
+        if (row < 0)
+            return ""
+        return list.data(list.index(row, 0), 256 + 2) || ""
+    }
+
+    Connections {
+        target: Glossaries
+        function onGlossariesChanged() {
+            if (!root.syncing)
+                root.syncGlossarySelection(root.currentGlossaryId)
+        }
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: Theme.spacing
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacingSmall
+
+            LLOComboBox {
+                id: glossaryCombo
+                Layout.fillWidth: true
+                Layout.minimumWidth: 160
+                model: Glossaries.listModel
+                textRole: "name"
+                valueRole: "id"
+                enabled: Glossaries.listModel.count > 0
+                onActivated: (idx) => {
+                    if (idx >= 0) {
+                        const id = Glossaries.listModel.data(Glossaries.listModel.index(idx, 0), 256 + 1) || ""
+                        root.currentGlossaryId = id
+                        root.loadEntriesForCurrent()
+                    }
+                }
+            }
+
+            LLOButton {
+                text: qsTr("+ New")
+                onClicked: {
+                    newGlossaryField.text = ""
+                    newGlossaryDialog.open()
+                }
+            }
+            LLOButton {
+                text: qsTr("Rename")
+                enabled: root.hasGlossary
+                onClicked: {
+                    renameGlossaryField.text = root.currentGlossaryName()
+                    renameGlossaryDialog.open()
+                }
+            }
+            LLOButton {
+                text: qsTr("Import TSV/CSV")
+                enabled: root.hasGlossary
+                onClicked: importDialog.open()
+            }
+            LLOButton {
+                text: qsTr("Export")
+                enabled: root.hasGlossary
+                onClicked: exportDialog.open()
+            }
+            LLOButton {
+                text: qsTr("Delete")
+                enabled: root.hasGlossary
+                onClicked: deleteGlossaryDialog.open()
+            }
+        }
+
+        LLOLabel {
+            Layout.fillWidth: true
+            visible: Glossaries.lastError.length > 0
+            wrapMode: Text.WordWrap
+            font.pixelSize: Theme.footnoteSize
+            color: Theme.error
+            text: Glossaries.lastError
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            color: Theme.surfaceAlt
+            border.color: Theme.border
+            border.width: 1
+            radius: Theme.controlRadius + 2
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: Theme.spacing
+                spacing: Theme.spacingSmall
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: root.hasGlossary
+                    spacing: Theme.spacingSmall
+
+                    LLOLabel {
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        font.pixelSize: Theme.footnoteSize
+                        color: Theme.textMuted
+                        text: qsTr("Source term")
+                    }
+                    LLOLabel {
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        font.pixelSize: Theme.footnoteSize
+                        color: Theme.textMuted
+                        text: qsTr("Target term")
+                    }
+                    LLOLabel {
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        font.pixelSize: Theme.footnoteSize
+                        color: Theme.textMuted
+                        text: qsTr("Note")
+                    }
+                    Item {
+                        Layout.preferredWidth: Theme.controlHeight
+                    }
+                }
+
+                ListView {
+                    id: entriesList
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: root.hasGlossary
+                    clip: true
+                    spacing: Theme.spacingSmall
+                    model: root.entries
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+                    delegate: RowLayout {
+                        id: entryRow
+
+                        required property int index
+                        required property var modelData
+
+                        width: entriesList.width
+                        spacing: Theme.spacingSmall
+
+                        TextField {
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1
+                            implicitHeight: Theme.controlHeight
+                            font.pixelSize: Theme.bodySmallSize
+                            selectByMouse: true
+                            placeholderText: qsTr("Source")
+                            text: entryRow.modelData.source || ""
+                            onEditingFinished: root.updateEntryField(entryRow.index, "source", text)
+                        }
+
+                        TextField {
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1
+                            implicitHeight: Theme.controlHeight
+                            font.pixelSize: Theme.bodySmallSize
+                            selectByMouse: true
+                            placeholderText: qsTr("Target")
+                            text: entryRow.modelData.target || ""
+                            onEditingFinished: root.updateEntryField(entryRow.index, "target", text)
+                        }
+
+                        TextField {
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1
+                            implicitHeight: Theme.controlHeight
+                            font.pixelSize: Theme.bodySmallSize
+                            selectByMouse: true
+                            placeholderText: qsTr("Optional note")
+                            text: entryRow.modelData.note || ""
+                            onEditingFinished: root.updateEntryField(entryRow.index, "note", text)
+                        }
+
+                        ToolButton {
+                            implicitWidth: Theme.controlHeight
+                            implicitHeight: Theme.controlHeight
+                            onClicked: root.removeRow(entryRow.index)
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("Remove row")
+
+                            contentItem: Item {
+                                implicitWidth: removeIcon.size
+                                implicitHeight: removeIcon.size
+                                Icon {
+                                    id: removeIcon
+                                    anchors.centerIn: parent
+                                    name: "trash-2"
+                                    size: Theme.iconSizeMedium
+                                    color: Theme.textSecondary
+                                }
+                            }
+                        }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: root.hasGlossary
+                    spacing: Theme.spacing
+
+                    LLOButton {
+                        text: qsTr("+ Add row")
+                        onClicked: root.addEmptyRow()
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    LLOLabel {
+                        font.pixelSize: Theme.footnoteSize
+                        color: Theme.textMuted
+                        text: qsTr("%1 entries").arg(root.entries.length)
+                    }
+                }
+
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: !root.hasGlossary
+
+                    LLOLabel {
+                        anchors.centerIn: parent
+                        wrapMode: Text.WordWrap
+                        horizontalAlignment: Text.AlignHCenter
+                        font.pixelSize: Theme.bodySmallSize
+                        color: Theme.textMuted
+                        text: qsTr("No glossaries yet. Click \"+ New\" to create one.")
+                    }
+                }
+            }
+        }
+
+        LLOLabel {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            font.pixelSize: Theme.footnoteSize
+            color: Theme.helpColor
+            text: qsTr("Changes to glossaries are saved immediately. Select an active glossary from the main window header.")
+        }
+    }
+
+    Dialog {
+        id: newGlossaryDialog
+        parent: Overlay.overlay
+        modal: true
+        anchors.centerIn: parent
+        width: 380
+        title: qsTr("New glossary")
+        standardButtons: Dialog.NoButton
+
+        onOpened: newGlossaryField.forceActiveFocus()
+
+        contentItem: TextField {
+            id: newGlossaryField
+            implicitHeight: Theme.controlHeight
+            font.pixelSize: Theme.bodySize
+            placeholderText: qsTr("Glossary name")
+            selectByMouse: true
+            onAccepted: if (text.trim().length > 0) newGlossaryDialog.accept()
+        }
+
+        footer: DialogButtons {
+            cancelText: qsTr("Cancel")
+            acceptText: qsTr("Create")
+            acceptEnabled: newGlossaryField.text.trim().length > 0
+            onAccepted: newGlossaryDialog.accept()
+            onRejected: newGlossaryDialog.reject()
+        }
+
+        onAccepted: {
+            const id = Glossaries.createGlossary(newGlossaryField.text.trim())
+            if (id.length > 0) {
+                root.currentGlossaryId = id
+                root.syncGlossarySelection(id)
+            }
+        }
+    }
+
+    Dialog {
+        id: renameGlossaryDialog
+        parent: Overlay.overlay
+        modal: true
+        anchors.centerIn: parent
+        width: 380
+        title: qsTr("Rename glossary")
+        standardButtons: Dialog.NoButton
+
+        onOpened: renameGlossaryField.forceActiveFocus()
+
+        contentItem: TextField {
+            id: renameGlossaryField
+            implicitHeight: Theme.controlHeight
+            font.pixelSize: Theme.bodySize
+            placeholderText: qsTr("Glossary name")
+            selectByMouse: true
+            onAccepted: if (text.trim().length > 0) renameGlossaryDialog.accept()
+        }
+
+        footer: DialogButtons {
+            cancelText: qsTr("Cancel")
+            acceptText: qsTr("Rename")
+            acceptEnabled: renameGlossaryField.text.trim().length > 0
+            onAccepted: renameGlossaryDialog.accept()
+            onRejected: renameGlossaryDialog.reject()
+        }
+
+        onAccepted: {
+            if (root.hasGlossary)
+                Glossaries.renameGlossary(root.currentGlossaryId, renameGlossaryField.text.trim())
+        }
+    }
+
+    Dialog {
+        id: deleteGlossaryDialog
+        parent: Overlay.overlay
+        modal: true
+        anchors.centerIn: parent
+        width: 400
+        title: qsTr("Delete glossary?")
+        standardButtons: Dialog.NoButton
+
+        contentItem: LLOLabel {
+            width: deleteGlossaryDialog.availableWidth
+            wrapMode: Text.WordWrap
+            color: Theme.textPrimary
+            text: qsTr("Delete \"%1\" and all its entries? This cannot be undone.").arg(root.currentGlossaryName())
+        }
+
+        footer: DialogButtons {
+            cancelText: qsTr("Cancel")
+            acceptText: qsTr("Delete")
+            onAccepted: deleteGlossaryDialog.accept()
+            onRejected: deleteGlossaryDialog.reject()
+        }
+
+        onAccepted: {
+            if (!root.hasGlossary)
+                return
+            const deletedId = root.currentGlossaryId
+            if (Glossaries.deleteGlossary(deletedId)) {
+                if (Settings.glossaryId === deletedId)
+                    Settings.glossaryId = ""
+                root.currentGlossaryId = ""
+                root.syncGlossarySelection("")
+            }
+        }
+    }
+
+    FileDialog {
+        id: importDialog
+        title: qsTr("Import glossary entries")
+        fileMode: FileDialog.OpenFile
+        nameFilters: [
+            qsTr("TSV and CSV files (*.tsv *.csv)"),
+            qsTr("All files (*)")
+        ]
+        onAccepted: {
+            if (root.hasGlossary && Glossaries.importFile(root.currentGlossaryId, selectedFile))
+                root.loadEntriesForCurrent()
+        }
+    }
+
+    FileDialog {
+        id: exportDialog
+        title: qsTr("Export glossary")
+        fileMode: FileDialog.SaveFile
+        defaultSuffix: "tsv"
+        nameFilters: [
+            qsTr("TSV files (*.tsv)"),
+            qsTr("CSV files (*.csv)"),
+            qsTr("All files (*)")
+        ]
+        onAccepted: {
+            if (root.hasGlossary)
+                Glossaries.exportFile(root.currentGlossaryId, selectedFile)
+        }
+    }
+}

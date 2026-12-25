@@ -157,6 +157,14 @@ ApplicationWindow {
         source: "qrc:/qt/qml/GladTranslate/Settings/SettingsWindow.qml"
     }
 
+    Connections {
+        target: settingsLoader.item
+        ignoreUnknownSignals: true
+        function onWizardRequested() {
+            mainWindow.openSetupWizard()
+        }
+    }
+
     Loader {
         id: serverLogLoader
         active: false
