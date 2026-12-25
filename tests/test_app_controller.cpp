@@ -221,6 +221,12 @@ private slots:
         QCOMPARE(controller.glossaryId(), QStringLiteral("g1"));
         QCOMPARE(controller.canSwapLanguages(), false);
 
+        controller.setTargetLang(QStringLiteral("ru"));
+        controller.setSourceLang(QStringLiteral("ru"));
+        QCOMPARE(controller.sourceLang(), QStringLiteral("ru"));
+        QVERIFY(controller.targetLang() != QStringLiteral("ru"));
+        QCOMPARE(controller.targetLang(), QStringLiteral("en"));
+
         settings.setModelId(QStringLiteral("yandex-8b-wmt26"));
 
         QCOMPARE(controller.activeModelId(), QStringLiteral("yandex-8b-wmt26"));

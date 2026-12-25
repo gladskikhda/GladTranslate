@@ -49,9 +49,9 @@ QString pickSourceLang(const QString &current, const QStringList &codes, bool au
 
 QString pickTargetLang(const QString &current, const QString &sourceLang, const QStringList &codes)
 {
-    if (codes.contains(current))
+    if (codes.contains(current) && current != sourceLang)
         return current;
-    if (codes.contains(QStringLiteral("ru")))
+    if (codes.contains(QStringLiteral("ru")) && sourceLang != QLatin1String("ru"))
         return QStringLiteral("ru");
     for (const QString &code : codes) {
         if (code != sourceLang)

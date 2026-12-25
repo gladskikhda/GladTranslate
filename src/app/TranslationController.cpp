@@ -3,7 +3,6 @@
 #include <QFutureWatcher>
 #include <QMetaObject>
 #include <QPointer>
-#include <QThread>
 
 #include "config/GlossaryStore.h"
 #include "config/RequestProfileStore.h"
@@ -67,7 +66,7 @@ void TranslationController::start(const Job &job)
         return;
     }
 
-    m_model = TranslationModel::create(*profile);
+    m_model = std::shared_ptr<TranslationModel>(TranslationModel::create(*profile));
     if (!m_model) {
         emit finished(false, false, tr("Translation model cannot be initialized: %1").arg(profile->id));
         return;
@@ -131,7 +130,9 @@ void TranslationController::startNextChunk(quint64 runId)
         req.matchedGlossary = m_glossary->matchForText(chunk.text);
 
     auto *watch = new QFutureWatcher<TranslationResult>(this);
-    connect(watch, &QFutureWatcher<TranslationResult>::finished, this, [this, watch, runId, trailing = chunk.trailingSeparator]() {
+    const std::shared_ptr<TranslationModel> model = m_model;
+    connect(watch, &QFutureWatcher<TranslationResult>::finished, this, [this, watch, model, runId, trailing = chunk.trailingSeparator]() {
+        Q_UNUSED(model);
         const TranslationResult res = watch->future().resultCount() > 0 ? watch->result() : TranslationResult{false, false, {}, tr("No response")};
         watch->deleteLater();
 
@@ -159,13 +160,12 @@ void TranslationController::startNextChunk(quint64 runId)
                 return;
             emit self->deltaReceived(delta);
         };
-        if (QThread::currentThread() == self->thread())
-            deliver();
-        else
-            QMetaObject::invokeMethod(self.data(), deliver, Qt::QueuedConnection);
+        // Always queue delivery so stop() invoked from a UI slot never re-enters
+        // LlamaClient's readyRead callback mid-stream.
+        QMetaObject::invokeMethod(self.data(), deliver, Qt::QueuedConnection);
     };
 
-    watch->setFuture(m_model->translateStream(req, m_conn, onDelta));
+    watch->setFuture(model->translateStream(req, m_conn, onDelta));
 }
 
 void TranslationController::finishRun(bool ok, bool cancelled, const QString &error)

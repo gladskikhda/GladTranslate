@@ -66,7 +66,7 @@ private:
     std::optional<Glossary> m_glossary;
     QList<RequestParameter> m_requestParams;
     gladllm::ConnectionConfig m_conn;
-    std::unique_ptr<TranslationModel> m_model;
+    std::shared_ptr<TranslationModel> m_model;
     bool m_running = false;
     bool m_cancelled = false;
     quint64 m_runId = 0;
