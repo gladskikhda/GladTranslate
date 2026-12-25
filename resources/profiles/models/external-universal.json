@@ -1,0 +1,91 @@
+{
+  "id": "external-universal",
+  "title": "External OpenAI-compatible",
+  "externalOnly": true,
+  "roles": {
+    "translate": {
+      "alias": "external-universal",
+      "default": false,
+      "defaultRank": 100,
+      "wireProtocol": "chat",
+      "maxOutput": 4096,
+      "maxContextTokens": 16384,
+      "languages": {
+        "mode": "list",
+        "autoDetectSource": true,
+        "codes": [
+          "en",
+          "ru",
+          "de",
+          "fr",
+          "es",
+          "it",
+          "pt",
+          "zh",
+          "ja",
+          "ko",
+          "uk",
+          "pl",
+          "nl",
+          "tr",
+          "ar"
+        ]
+      },
+      "styles": {
+        "supported": true,
+        "presets": [
+          {
+            "id": "neutral",
+            "titleEn": "Neutral",
+            "titleRu": "Нейтральный",
+            "prompt": "Use a clear, natural, and neutral tone."
+          },
+          {
+            "id": "formal",
+            "titleEn": "Formal",
+            "titleRu": "Официальный",
+            "prompt": "Use a formal, professional tone."
+          },
+          {
+            "id": "technical",
+            "titleEn": "Technical",
+            "titleRu": "Технический",
+            "prompt": "Preserve technical precision, identifiers, and Markdown formatting."
+          }
+        ]
+      },
+      "glossary": {
+        "supported": true,
+        "header": "Use the following glossary terms consistently:\n",
+        "entryTemplate": "- {source} -> {target}",
+        "separator": "\n",
+        "footer": "\n\n"
+      },
+      "prompts": {
+        "system": "You are a professional translator. Output only the translation and preserve all Markdown formatting, code blocks, links, and line breaks.",
+        "user": "{glossary}{style}Translate the following text into {target}:\n\n{text}",
+        "userWithSource": "{glossary}{style}Translate the following text from {source} into {target}:\n\n{text}"
+      },
+      "request": [
+        {
+          "name": "temperature",
+          "order": 1,
+          "value": 0.2,
+          "description": "Sampling temperature"
+        },
+        {
+          "name": "top_p",
+          "order": 2,
+          "value": 0.9,
+          "description": "Nucleus sampling threshold"
+        },
+        {
+          "name": "max_tokens",
+          "order": 3,
+          "value": 4096,
+          "description": "Maximum tokens per chunk"
+        }
+      ]
+    }
+  }
+}

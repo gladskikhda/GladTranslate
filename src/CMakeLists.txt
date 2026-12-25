@@ -84,7 +84,7 @@ add_library(gladtranslate_runtime STATIC
     runtime/LogDocumentSync.cpp
 )
 target_include_directories(gladtranslate_runtime PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(gladtranslate_runtime PUBLIC gladtranslate_models gladtranslate_config gladllm Qt6::Core Qt6::Gui Qt6::Network Qt6::Concurrent)
+target_link_libraries(gladtranslate_runtime PUBLIC gladtranslate_models gladtranslate_config gladllm Qt6::Core Qt6::Gui Qt6::Network Qt6::Concurrent PRIVATE Qt6::Quick)
 
 add_library(gladtranslate_app STATIC
     app/I18n.h
@@ -100,3 +100,59 @@ add_library(gladtranslate_app STATIC
 )
 target_include_directories(gladtranslate_app PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(gladtranslate_app PUBLIC gladtranslate_runtime Qt6::Gui)
+
+qt_add_executable(gladtranslate
+    main.cpp
+    "${CMAKE_SOURCE_DIR}/resources/resources.qrc"
+)
+
+target_link_libraries(gladtranslate PRIVATE
+    gladtranslate_app
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Widgets
+    Qt6::Network
+    Qt6::Concurrent
+    Qt6::Qml
+    Qt6::Quick
+    Qt6::QuickControls2
+)
+
+file(GLOB MODEL_PROFILE_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/resources/profiles/models/*.json")
+qt_add_resources(gladtranslate "app_model_profiles"
+    PREFIX "/profiles/models"
+    BASE "${CMAKE_SOURCE_DIR}/resources/profiles/models"
+    FILES ${MODEL_PROFILE_FILES}
+)
+
+file(GLOB REQUEST_PROFILE_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/resources/profiles/requests/*.json")
+qt_add_resources(gladtranslate "app_request_profiles"
+    PREFIX "/profiles/requests"
+    BASE "${CMAKE_SOURCE_DIR}/resources/profiles/requests"
+    FILES ${REQUEST_PROFILE_FILES}
+)
+
+file(GLOB UI_ICON_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/resources/icons/ui/*.svg")
+qt_add_resources(gladtranslate "ui_icons"
+    PREFIX "/icons/ui"
+    BASE "${CMAKE_SOURCE_DIR}/resources/icons/ui"
+    FILES ${UI_ICON_FILES}
+)
+
+target_include_directories(gladtranslate PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+
+file(GLOB_RECURSE GLADTRANSLATE_QML_FILES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/qml/*.qml")
+foreach(_qml IN LISTS GLADTRANSLATE_QML_FILES)
+    file(RELATIVE_PATH _alias "${CMAKE_CURRENT_SOURCE_DIR}/qml" "${_qml}")
+    set_source_files_properties("${_qml}" PROPERTIES QT_RESOURCE_ALIAS "${_alias}")
+endforeach()
+
+set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/qml/Theme.qml"
+    PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+
+qt_add_qml_module(gladtranslate
+    URI GladTranslate
+    VERSION 1.0
+    QML_FILES ${GLADTRANSLATE_QML_FILES}
+)

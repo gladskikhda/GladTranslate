@@ -1,0 +1,276 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+import GladTranslate
+
+import "../Common"
+
+Item {
+    id: root
+    implicitHeight: column.implicitHeight
+    width: parent ? parent.width : 0
+
+    property bool bannerDismissed: false
+    property bool errorDismissed: false
+    property var logWindow: null
+
+    readonly property bool serverActive: Runtime.state === Runtime.Starting || Runtime.state === Runtime.Ready
+    readonly property bool isManaged: Settings.isManagedRole("translate")
+
+    Connections {
+        target: Controller
+        function onErrorMessageChanged() {
+            if (Controller.errorMessage.length > 0)
+                root.errorDismissed = false
+        }
+    }
+
+    function dotColor(state) {
+        if (!root.isManaged)
+            return Theme.success
+        switch (state) {
+        case Runtime.Starting:  return Theme.warning
+        case Runtime.Ready:     return Theme.success
+        case Runtime.Failed:    return Theme.error
+        default:                return Theme.nothing
+        }
+    }
+
+    function stateText() {
+        if (!root.isManaged)
+            return qsTr("External API")
+        const why = Runtime.statusMessage
+        switch (Runtime.state) {
+        case Runtime.NotConfigured: return qsTr("Runtime: not configured")
+        case Runtime.Stopped:       return why.length ? why : qsTr("Runtime: stopped")
+        case Runtime.Starting:      return why.length ? why : qsTr("Runtime: starting…")
+        case Runtime.Ready:         return qsTr("Runtime: ready")
+        case Runtime.Stopping:      return qsTr("Runtime: stopping…")
+        case Runtime.Failed:        return why.length ? why : qsTr("Runtime: failed")
+        default:                    return qsTr("Runtime: unknown")
+        }
+    }
+
+    ColumnLayout {
+        id: column
+        width: parent.width
+        spacing: 0
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: visible ? restartBannerRow.implicitHeight + Theme.spacingMedium : 0
+            visible: root.isManaged && Runtime.state === Runtime.Ready && Runtime.launchConfigDirty && !root.bannerDismissed
+            color: Theme.surfaceAlt
+            border.color: Theme.border
+            border.width: 1
+
+            RowLayout {
+                id: restartBannerRow
+                anchors.fill: parent
+                anchors.leftMargin: Theme.spacingLarge
+                anchors.rightMargin: Theme.spacing
+                spacing: Theme.spacing
+
+                LLOLabel {
+                    Layout.fillWidth: true
+                    color: Theme.textPrimary
+                    font: Theme.bodySmall
+                    text: qsTr("Launch settings changed — restart the server to apply them.")
+                }
+                LLOButton {
+                    text: qsTr("Restart")
+                    enabled: !Runtime.lockedOut
+                    onClicked: {
+                        Runtime.restartServer()
+                        root.bannerDismissed = false
+                    }
+                }
+                LLOButton {
+                    text: qsTr("Hide")
+                    subtle: true
+                    onClicked: root.bannerDismissed = true
+                }
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: visible ? orphanBannerRow.implicitHeight + Theme.spacingMedium : 0
+            visible: Runtime.orphanDetected
+            color: Theme.surfaceAlt
+            border.color: Theme.warning
+            border.width: 1
+
+            RowLayout {
+                id: orphanBannerRow
+                anchors.fill: parent
+                anchors.leftMargin: Theme.spacingLarge
+                anchors.rightMargin: Theme.spacing
+                spacing: Theme.spacing
+
+                LLOLabel {
+                    Layout.fillWidth: true
+                    color: Theme.textPrimary
+                    font: Theme.bodySmall
+                    text: Runtime.orphanInfo
+                    wrapMode: Text.Wrap
+                }
+                LLOButton {
+                    text: qsTr("Stop it")
+                    onClicked: Runtime.terminateOrphan()
+                }
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: visible ? errorBannerRow.implicitHeight + Theme.spacingMedium : 0
+            visible: Controller.errorMessage.length > 0 && !root.errorDismissed
+            color: Theme.errorBg
+            border.color: Theme.error
+            border.width: 1
+
+            RowLayout {
+                id: errorBannerRow
+                anchors.fill: parent
+                anchors.leftMargin: Theme.spacingLarge
+                anchors.rightMargin: Theme.spacing
+                spacing: Theme.spacing
+
+                Rectangle {
+                    Layout.preferredWidth: Theme.spacing
+                    Layout.preferredHeight: Theme.spacing
+                    radius: width / 2
+                    color: Theme.error
+                }
+
+                LLOLabel {
+                    Layout.fillWidth: true
+                    text: Controller.errorMessage
+                    font: Theme.bodySmall
+                    color: Theme.error
+                    elide: Text.ElideRight
+                    wrapMode: Text.NoWrap
+                }
+
+                ToolButton {
+                    implicitWidth: Theme.controlHeight
+                    implicitHeight: Theme.controlHeight
+                    onClicked: root.errorDismissed = true
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Dismiss")
+
+                    contentItem: Item {
+                        Icon {
+                            anchors.centerIn: parent
+                            name: "x"
+                            size: Theme.iconSizeMedium
+                            color: Theme.error
+                        }
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: Theme.controlHeight + Theme.spacing
+            color: Theme.surface
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                height: 1
+                color: Theme.divider
+            }
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: Theme.spacingLarge
+                anchors.rightMargin: Theme.spacingLarge
+                spacing: Theme.spacing
+
+                MouseArea {
+                    Layout.preferredWidth: badgeRow.implicitWidth
+                    Layout.preferredHeight: Theme.controlHeight
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (root.logWindow)
+                            root.logWindow.bringToFront()
+                    }
+
+                    RowLayout {
+                        id: badgeRow
+                        anchors.fill: parent
+                        spacing: Theme.spacingSmall
+
+                        Rectangle {
+                            Layout.preferredWidth: 10
+                            Layout.preferredHeight: 10
+                            radius: 5
+                            color: root.dotColor(Runtime.state)
+                            border.color: Theme.border
+                            border.width: 1
+                        }
+
+                        LLOLabel {
+                            text: root.stateText()
+                            font: Theme.caption
+                            color: root.isManaged && Runtime.state === Runtime.Failed
+                                   ? Theme.error : Theme.textSecondary
+                        }
+                    }
+                }
+
+                LLOLabel {
+                    visible: Controller.activeModelTitle.length > 0
+                    text: "· " + Controller.activeModelTitle
+                    font: Theme.caption
+                    color: Theme.textMuted
+                    elide: Text.ElideRight
+                }
+
+                Item { Layout.fillWidth: true }
+
+                LLOButton {
+                    visible: root.isManaged
+                    font: Theme.buttonSmall
+                    text: root.serverActive ? qsTr("Stop server") : qsTr("Start server")
+                    enabled: !Runtime.lockedOut
+                             && (root.serverActive
+                                 || (Runtime.configValid && Runtime.state !== Runtime.Stopping))
+                    onClicked: {
+                        if (root.serverActive)
+                            Runtime.stopServer()
+                        else
+                            Runtime.startServer()
+                    }
+                }
+
+                LLOButton {
+                    visible: root.isManaged && Runtime.state === Runtime.Ready
+                    font: Theme.buttonSmall
+                    subtle: true
+                    text: qsTr("Restart")
+                    enabled: !Runtime.lockedOut
+                    onClicked: Runtime.restartServer()
+                }
+
+                LLOButton {
+                    font: Theme.buttonSmall
+                    subtle: true
+                    text: qsTr("Server Log")
+                    onClicked: {
+                        if (root.logWindow)
+                            root.logWindow.bringToFront()
+                    }
+                }
+            }
+        }
+    }
+}

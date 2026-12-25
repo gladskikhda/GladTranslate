@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "profiles": [
+    {
+      "id": "external-universal",
+      "parameters": [
+        {
+          "name": "temperature",
+          "order": 1,
+          "value": 0.2,
+          "description": "Sampling temperature"
+        },
+        {
+          "name": "top_p",
+          "order": 2,
+          "value": 0.9,
+          "description": "Nucleus sampling threshold"
+        },
+        {
+          "name": "max_tokens",
+          "order": 3,
+          "value": 4096,
+          "description": "Maximum tokens per chunk"
+        }
+      ]
+    }
+  ]
+}

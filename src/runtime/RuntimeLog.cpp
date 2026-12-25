@@ -4,6 +4,7 @@
 #include <QDesktopServices>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QQuickTextDocument>
 #include <QTextDocument>
 #include <QUrl>
 
@@ -148,6 +149,16 @@ void RuntimeLog::attachJournalView(QTextDocument *doc)
 {
     m_journalSync.attach(doc);
     flushJournalToView();
+}
+
+void RuntimeLog::attachQuickLogView(QQuickTextDocument *view)
+{
+    attachLogView(view ? view->textDocument() : nullptr);
+}
+
+void RuntimeLog::attachQuickJournalView(QQuickTextDocument *view)
+{
+    attachJournalView(view ? view->textDocument() : nullptr);
 }
 
 void RuntimeLog::setLogViewVisible(bool visible)

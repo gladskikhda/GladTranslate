@@ -7,6 +7,7 @@
 
 #include "runtime/LogDocumentSync.h"
 
+class QQuickTextDocument;
 class QTextDocument;
 
 namespace gladllm {
@@ -40,6 +41,8 @@ public:
     Q_INVOKABLE void openServerLogFolder();
     Q_INVOKABLE void attachLogView(QTextDocument *doc);
     Q_INVOKABLE void attachJournalView(QTextDocument *doc);
+    Q_INVOKABLE void attachQuickLogView(QQuickTextDocument *view);
+    Q_INVOKABLE void attachQuickJournalView(QQuickTextDocument *view);
     Q_INVOKABLE void setLogViewVisible(bool visible);
 
     void setServer(gladllm::LlamaServerProcess *server);

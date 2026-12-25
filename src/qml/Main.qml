@@ -1,0 +1,185 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import QtQuick.Dialogs
+
+import GladTranslate
+
+import "Common"
+import "MainWindow"
+
+ApplicationWindow {
+    id: mainWindow
+    width: 1200
+    height: 760
+    minimumWidth: 880
+    minimumHeight: 520
+    visible: true
+    title: Controller.sourceFileName !== ""
+           ? qsTr("GladTranslate — %1").arg(Controller.sourceFileName)
+           : qsTr("GladTranslate")
+
+    color: Theme.background
+
+    WindowSettings {
+        window: mainWindow
+    }
+
+    onClosing: Qt.quit()
+
+    function callOnLoader(loader, methodName) {
+        if (!loader.active)
+            loader.active = true
+        const target = loader.item
+        if (target && typeof target[methodName] === "function")
+            target[methodName]()
+    }
+
+    function showWindow(loader) {
+        callOnLoader(loader, "bringToFront")
+    }
+
+    function windowProxy(loader) {
+        return { bringToFront: function() { showWindow(loader) } }
+    }
+
+    function openSetupWizard() {
+        callOnLoader(setupWizardLoader, "startWizard")
+    }
+
+    header: Header {
+        onOpenFileRequested: openFileDialog.open()
+        onSaveTranslationRequested: saveFileDialog.open()
+        onOpenSettingsRequested: mainWindow.showWindow(settingsLoader)
+    }
+
+    SplitView {
+        anchors.fill: parent
+        orientation: Qt.Horizontal
+
+        handle: Rectangle {
+            implicitWidth: 5
+            color: SplitHandle.pressed || SplitHandle.hovered
+                   ? Theme.border : Theme.background
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: 1
+                height: parent.height
+                color: Theme.divider
+            }
+        }
+
+        SourcePane {
+            SplitView.preferredWidth: parent.width * 0.5
+            SplitView.minimumWidth: 320
+        }
+
+        TargetPane {
+            SplitView.minimumWidth: 320
+            onSaveRequested: saveFileDialog.open()
+        }
+    }
+
+    DropArea {
+        id: dropArea
+        anchors.fill: parent
+
+        onEntered: (drag) => {
+            if (drag.hasUrls)
+                drag.accept()
+        }
+        onDropped: (drop) => {
+            if (drop.urls.length > 0)
+                Controller.openFile(drop.urls[0])
+            drop.accept()
+        }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        z: 100
+        visible: dropArea.containsDrag
+        color: "transparent"
+        border.color: Theme.accent
+        border.width: 2
+        radius: Theme.radius
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 2
+            radius: Theme.radius - 1
+            color: Theme.accent
+            opacity: 0.08
+        }
+
+        LLOLabel {
+            anchors.centerIn: parent
+            text: qsTr("Drop .txt or .md file to open")
+            font.pixelSize: Theme.headingSize2
+            color: Theme.accent
+        }
+    }
+
+    FileDialog {
+        id: openFileDialog
+        title: qsTr("Open text file")
+        fileMode: FileDialog.OpenFile
+        nameFilters: [
+            qsTr("Text and Markdown (*.txt *.md)"),
+            qsTr("All files (*)")
+        ]
+        onAccepted: Controller.openFile(selectedFile)
+    }
+
+    FileDialog {
+        id: saveFileDialog
+        title: qsTr("Save translation")
+        fileMode: FileDialog.SaveFile
+        defaultSuffix: "md"
+        nameFilters: [
+            qsTr("Markdown (*.md)"),
+            qsTr("Plain text (*.txt)"),
+            qsTr("All files (*)")
+        ]
+        onAccepted: Controller.saveTranslation(selectedFile)
+    }
+
+    footer: Footer {
+        logWindow: mainWindow.windowProxy(serverLogLoader)
+    }
+
+    Loader {
+        id: settingsLoader
+        active: false
+        source: "qrc:/qt/qml/GladTranslate/Settings/SettingsWindow.qml"
+    }
+
+    Loader {
+        id: serverLogLoader
+        active: false
+        sourceComponent: ServerLogWindow {}
+    }
+
+    Loader {
+        id: setupWizardLoader
+        active: false
+        source: "qrc:/qt/qml/GladTranslate/Setup/SetupWizard.qml"
+    }
+
+    Timer {
+        id: setupTrigger
+        interval: 400
+        repeat: false
+        onTriggered: {
+            if (Settings.setupVersion === 0 && !Settings.setupDismissed)
+                mainWindow.openSetupWizard()
+        }
+    }
+
+    Component.onCompleted: {
+        setupTrigger.start()
+    }
+}
