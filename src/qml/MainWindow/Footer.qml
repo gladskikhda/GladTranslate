@@ -18,7 +18,34 @@ Item {
     property var logWindow: null
 
     readonly property bool serverActive: Runtime.state === Runtime.Starting || Runtime.state === Runtime.Ready
-    readonly property bool isManaged: Settings.isManagedRole("translate")
+    property bool isManaged: false
+    property string vramLabel: ""
+
+    function refreshRuntimeInfo() {
+        root.isManaged = Settings.isManagedRole("translate")
+        if (!root.isManaged) {
+            root.vramLabel = ""
+            return
+        }
+        const path = Settings.launchModelPathForRole("translate")
+        if (!path || path.length === 0) {
+            root.vramLabel = ""
+            return
+        }
+        const est = Runtime.estimateModelMemory(path, "translate")
+        root.vramLabel = (est && est.valid && est.requiredVramBytes > 0 && est.requiredLabel)
+                         ? String(est.requiredLabel) : ""
+    }
+
+    Component.onCompleted: root.refreshRuntimeInfo()
+
+    Connections {
+        target: Settings
+        function onTaskRuntimeModesChanged() { root.refreshRuntimeInfo() }
+        function onConnectionModeChanged() { root.refreshRuntimeInfo() }
+        function onModelPathChanged() { root.refreshRuntimeInfo() }
+        function onModelIdChanged() { root.refreshRuntimeInfo() }
+    }
 
     Connections {
         target: Controller
@@ -230,6 +257,14 @@ Item {
                 LLOLabel {
                     visible: Controller.activeModelTitle.length > 0
                     text: "· " + Controller.activeModelTitle
+                    font: Theme.caption
+                    color: Theme.textMuted
+                    elide: Text.ElideRight
+                }
+
+                LLOLabel {
+                    visible: root.isManaged && root.vramLabel.length > 0
+                    text: "· " + qsTr("VRAM %1").arg(root.vramLabel)
                     font: Theme.caption
                     color: Theme.textMuted
                     elide: Text.ElideRight

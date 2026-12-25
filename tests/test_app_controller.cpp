@@ -342,6 +342,34 @@ private slots:
         QCOMPARE(controller.currentChunk(), 2);
         QCOMPARE(controller.busy(), false);
     }
+
+    void editedTargetTextIsSaved()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        SettingsStore settings;
+        const QList<ModelProfiles::Profile> profiles = {makeWideProfile()};
+        RuntimeHost runtime(settings, profiles);
+        RequestProfileStore requestProfiles(settings);
+        requestProfiles.setModelProfiles(profiles);
+        GlossaryStore glossaryStore(dir.filePath(QStringLiteral("glossaries")));
+        UiController ui(settings);
+        AppController controller(settings, runtime, requestProfiles, glossaryStore, ui);
+
+        QSignalSpy spy(&controller, &AppController::targetTextChanged);
+        controller.setTargetText(QStringLiteral("Edited translation"));
+        QCOMPARE(controller.targetText(), QStringLiteral("Edited translation"));
+        QCOMPARE(spy.count(), 1);
+        controller.setTargetText(QStringLiteral("Edited translation"));
+        QCOMPARE(spy.count(), 1);
+
+        const QString outPath = dir.filePath(QStringLiteral("out.md"));
+        controller.saveTranslation(QUrl::fromLocalFile(outPath));
+        QFile file(outPath);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(QString::fromUtf8(file.readAll()), QStringLiteral("Edited translation"));
+    }
 };
 
 QTEST_MAIN(TestAppController)

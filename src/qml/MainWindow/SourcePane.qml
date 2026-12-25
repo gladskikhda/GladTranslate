@@ -49,12 +49,22 @@ Rectangle {
                     model: Controller.sourceLanguages
                     textRole: "label"
                     valueRole: "code"
-                    currentIndex: root.indexOfCode(Controller.sourceLanguages, Controller.sourceLang)
                     enabled: Controller.sourceLanguages.length > 1 && !Controller.busy
+                    function syncIndex() {
+                        currentIndex = root.indexOfCode(Controller.sourceLanguages, Controller.sourceLang)
+                    }
+                    Component.onCompleted: syncIndex()
+                    onModelChanged: syncIndex()
                     onActivated: (index) => {
                         if (index >= 0 && index < Controller.sourceLanguages.length)
                             Controller.sourceLang = Controller.sourceLanguages[index].code
                     }
+                }
+
+                Connections {
+                    target: Controller
+                    function onSourceLangChanged() { sourceLangCombo.syncIndex() }
+                    function onModelCapabilitiesChanged() { sourceLangCombo.syncIndex() }
                 }
 
                 Item { Layout.fillWidth: true }
@@ -116,10 +126,18 @@ Rectangle {
                     placeholderTextColor: Theme.textMuted
                     padding: Theme.spacingMedium
                     readOnly: Controller.busy
-                    text: Controller.sourceText
+                    Component.onCompleted: text = Controller.sourceText
                     onTextChanged: {
                         if (Controller.sourceText !== text)
                             Controller.sourceText = text
+                    }
+
+                    Connections {
+                        target: Controller
+                        function onSourceTextChanged() {
+                            if (sourceEditor.text !== Controller.sourceText)
+                                sourceEditor.text = Controller.sourceText
+                        }
                     }
 
                     background: Rectangle {

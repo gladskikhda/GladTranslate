@@ -65,12 +65,22 @@ Rectangle {
                     model: Controller.targetLanguages
                     textRole: "label"
                     valueRole: "code"
-                    currentIndex: root.indexOfCode(Controller.targetLanguages, Controller.targetLang)
                     enabled: Controller.targetLanguages.length > 0 && !Controller.busy
+                    function syncIndex() {
+                        currentIndex = root.indexOfCode(Controller.targetLanguages, Controller.targetLang)
+                    }
+                    Component.onCompleted: syncIndex()
+                    onModelChanged: syncIndex()
                     onActivated: (index) => {
                         if (index >= 0 && index < Controller.targetLanguages.length)
                             Controller.targetLang = Controller.targetLanguages[index].code
                     }
+                }
+
+                Connections {
+                    target: Controller
+                    function onTargetLangChanged() { targetLangCombo.syncIndex() }
+                    function onModelCapabilitiesChanged() { targetLangCombo.syncIndex() }
                 }
 
                 Item { Layout.fillWidth: true }
@@ -78,24 +88,16 @@ Rectangle {
                 IconToolButton {
                     iconName: "clipboard-copy"
                     text: qsTr("Copy")
-                    enabled: targetEditor.text.length > 0
+                    enabled: Controller.targetText.length > 0
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("Copy translation to clipboard")
-                    onClicked: {
-                        if (targetEditor.text === Controller.targetText) {
-                            Controller.copyTranslation()
-                        } else {
-                            targetEditor.selectAll()
-                            targetEditor.copy()
-                            targetEditor.deselect()
-                        }
-                    }
+                    onClicked: Controller.copyTranslation()
                 }
 
                 IconToolButton {
                     iconName: "upload"
                     text: qsTr("Save")
-                    enabled: targetEditor.text.length > 0 && !Controller.busy
+                    enabled: Controller.targetText.length > 0 && !Controller.busy
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("Save translation to a file")
                     onClicked: root.saveRequested()
@@ -140,12 +142,17 @@ Rectangle {
                     placeholderTextColor: Theme.textMuted
                     padding: Theme.spacingMedium
                     readOnly: Controller.busy
-                    text: Controller.targetText
+                    Component.onCompleted: text = Controller.targetText
+                    onTextChanged: {
+                        if (!Controller.busy && Controller.targetText !== text)
+                            Controller.targetText = text
+                    }
 
                     Connections {
                         target: Controller
                         function onTargetTextChanged() {
-                            targetEditor.text = Controller.targetText
+                            if (targetEditor.text !== Controller.targetText)
+                                targetEditor.text = Controller.targetText
                         }
                     }
 
@@ -168,7 +175,7 @@ Rectangle {
                     font: Theme.body
                     color: Theme.textPrimary
                     padding: Theme.spacingMedium
-                    text: targetEditor.text
+                    text: Controller.targetText
 
                     background: Rectangle {
                         color: Theme.surfaceAlt

@@ -154,8 +154,12 @@ ToolBar {
                     model: Controller.styles
                     textRole: "label"
                     valueRole: "id"
-                    currentIndex: headerRoot.indexOfField(Controller.styles, "id", Controller.styleId)
                     enabled: !Controller.busy
+                    function syncIndex() {
+                        currentIndex = headerRoot.indexOfField(Controller.styles, "id", Controller.styleId)
+                    }
+                    Component.onCompleted: syncIndex()
+                    onModelChanged: syncIndex()
                     onActivated: (index) => {
                         if (index >= 0 && index < Controller.styles.length)
                             Controller.styleId = Controller.styles[index].id
@@ -169,11 +173,25 @@ ToolBar {
                     model: headerRoot.glossaryModel
                     textRole: "label"
                     valueRole: "id"
-                    currentIndex: headerRoot.indexOfField(headerRoot.glossaryModel, "id", Controller.glossaryId)
                     enabled: !Controller.busy
+                    function syncIndex() {
+                        currentIndex = headerRoot.indexOfField(headerRoot.glossaryModel, "id", Controller.glossaryId)
+                    }
+                    Component.onCompleted: syncIndex()
+                    onModelChanged: syncIndex()
                     onActivated: (index) => {
                         if (index >= 0 && index < headerRoot.glossaryModel.length)
                             Controller.glossaryId = headerRoot.glossaryModel[index].id
+                    }
+                }
+
+                Connections {
+                    target: Controller
+                    function onStyleIdChanged() { styleCombo.syncIndex() }
+                    function onGlossaryIdChanged() { glossaryCombo.syncIndex() }
+                    function onModelCapabilitiesChanged() {
+                        styleCombo.syncIndex()
+                        glossaryCombo.syncIndex()
                     }
                 }
             }

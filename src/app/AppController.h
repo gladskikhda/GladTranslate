@@ -22,7 +22,7 @@ class AppController : public QObject
     Q_OBJECT
 
     Q_PROPERTY(QString sourceText READ sourceText WRITE setSourceText NOTIFY sourceTextChanged)
-    Q_PROPERTY(QString targetText READ targetText NOTIFY targetTextChanged)
+    Q_PROPERTY(QString targetText READ targetText WRITE setTargetText NOTIFY targetTextChanged)
     Q_PROPERTY(QString sourceFileName READ sourceFileName NOTIFY sourceFileNameChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(int currentChunk READ currentChunk NOTIFY progressChanged)
@@ -54,6 +54,7 @@ public:
     QString sourceText() const { return m_sourceText; }
     void setSourceText(const QString &text);
     QString targetText() const { return m_targetText; }
+    void setTargetText(const QString &text);
     QString sourceFileName() const { return m_sourceFileName; }
     bool busy() const { return m_busy; }
     int currentChunk() const { return m_currentChunk; }

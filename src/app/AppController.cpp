@@ -135,6 +135,14 @@ void AppController::setSourceText(const QString &text)
     emit sourceTextChanged();
 }
 
+void AppController::setTargetText(const QString &text)
+{
+    if (m_targetText == text)
+        return;
+    m_targetText = text;
+    emit targetTextChanged();
+}
+
 int AppController::sourceEstimatedTokens() const
 {
     return TextChunker::estimateTokens(m_sourceText);
