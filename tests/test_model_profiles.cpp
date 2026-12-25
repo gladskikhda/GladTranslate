@@ -296,6 +296,34 @@ private slots:
             styleIds.append(preset.id);
         QCOMPARE(styleIds, (QStringList{QStringLiteral("default"), QStringLiteral("news"), QStringLiteral("social"), QStringLiteral("speech"), QStringLiteral("software")}));
     }
+
+    void loadInstanceMergesUserProfilesAndResets()
+    {
+        QTemporaryDir userDir;
+        QVERIFY(userDir.isValid());
+        QVERIFY(writeFile(userDir.filePath(QStringLiteral("broken.json")), "{ not valid json"));
+        QByteArray customJson = completionPairsProfileJson();
+        customJson.replace("yandex-8b-wmt26", "custom-user-model");
+        QVERIFY(writeFile(userDir.filePath(QStringLiteral("custom-user-model.json")), customJson));
+
+        QStringList warnings;
+        const QList<ModelProfiles::Profile> merged = ModelProfiles::loadInstance(userDir.path(), &warnings);
+        QVERIFY2(!warnings.isEmpty(), "Expected a warning for corrupt user profile");
+        QVERIFY(ModelProfiles::find(merged, QStringLiteral("hy-mt3-7b")) != nullptr);
+        QVERIFY(ModelProfiles::find(merged, QStringLiteral("external-universal")) != nullptr);
+        QVERIFY(ModelProfiles::find(ModelProfiles::instance(), QStringLiteral("custom-user-model")) != nullptr);
+        QVERIFY(ModelProfiles::translateRole(QStringLiteral("custom-user-model")) != nullptr);
+
+        QCOMPARE(ModelProfiles::defaultExternalIdForRole(merged), QStringLiteral("external-universal"));
+        QCOMPARE(ModelProfiles::defaultIdForRole(merged), QStringLiteral("hy-mt3-7b"));
+        QCOMPARE(ModelProfiles::resolveForMode(merged, QStringLiteral("hy-mt3-7b"), false)->id, QStringLiteral("external-universal"));
+        QCOMPARE(ModelProfiles::resolveForMode(merged, QStringLiteral("external-universal"), true)->id, QStringLiteral("hy-mt3-7b"));
+
+        ModelProfiles::resetInstance();
+        QVERIFY(ModelProfiles::find(ModelProfiles::instance(), QStringLiteral("custom-user-model")) == nullptr);
+        QVERIFY(ModelProfiles::find(ModelProfiles::instance(), QStringLiteral("hy-mt3-7b")) != nullptr);
+        QVERIFY(ModelProfiles::find(ModelProfiles::instance(), QStringLiteral("external-universal")) != nullptr);
+    }
 };
 
 QTEST_MAIN(TestModelProfiles)

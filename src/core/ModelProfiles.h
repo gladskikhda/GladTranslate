@@ -134,16 +134,20 @@ public:
     static QList<Profile> loadFrom(const QString &directory, QString &error);
     static QList<Profile> loadMerged(const QString &builtInDir, const QString &userDir, QStringList &warnings);
     static QList<Profile> loadBuiltIn(QString &error);
+    static QList<Profile> loadInstance(const QString &userDir, QStringList *warnings = nullptr);
+    static void resetInstance();
     static const QList<Profile> &instance();
 
     static const Profile *find(const QList<Profile> &profiles, const QString &id);
     static const Profile *findBuiltIn(const QString &id);
+    static const Profile *resolveForMode(const QList<Profile> &profiles, const QString &requestedId, bool managed);
     static const TranslateRole *translateRole(const Profile &profile);
     static const TranslateRole *translateRole(const QString &modelId);
 
     static QString idForRepo(const QList<Profile> &profiles, const QString &repo);
     static QString quantIdForFile(const QString &repo, const QString &fileName);
     static QString defaultIdForRole(const QList<Profile> &profiles);
+    static QString defaultExternalIdForRole(const QList<Profile> &profiles);
     static QString provenanceLine(const Profile &profile);
 
     static QStringList sourceLanguagesFor(const TranslateRole &role);

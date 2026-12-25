@@ -94,6 +94,44 @@ ModelProfiles::Profile makeNarrowProfile()
     return profile;
 }
 
+ModelProfiles::Profile makeExternalProfile()
+{
+    ModelProfiles::Profile profile;
+    profile.id = QStringLiteral("external-universal");
+    profile.title = QStringLiteral("External OpenAI-compatible");
+    profile.externalOnly = true;
+
+    ModelProfiles::TranslateRole role;
+    role.alias = profile.id;
+    role.defaultRank = 100;
+    role.wireProtocol = QStringLiteral("chat");
+    role.endpoint = QStringLiteral("/v1/chat/completions");
+    role.autoDetectSource = true;
+    role.languageMode = QStringLiteral("list");
+    role.languageCodes = {QStringLiteral("en"), QStringLiteral("ru"), QStringLiteral("es")};
+    role.stylesSupported = true;
+    role.styles = {
+        {QStringLiteral("neutral"), QStringLiteral("Neutral"), QStringLiteral("Нейтральный"), QString()},
+    };
+    role.glossarySupported = true;
+    role.glossaryHeader = QStringLiteral("Glossary:");
+    role.glossaryEntryTemplate = QStringLiteral("{source} -> {target}");
+    role.glossarySeparator = QStringLiteral("\n");
+    role.systemPrompt = QStringLiteral("Translate.");
+    role.userPrompt = QStringLiteral("{source_text}");
+    role.userPromptWithSource = QStringLiteral("{source_text}");
+
+    RequestParameter temp;
+    temp.name = QStringLiteral("temperature");
+    temp.order = 1;
+    temp.kind = RequestValueKind::Number;
+    temp.value = 0.2;
+    role.request.append(temp);
+
+    profile.roles.insert(QStringLiteral("translate"), role);
+    return profile;
+}
+
 class MockServerGuard
 {
 public:
@@ -369,6 +407,48 @@ private slots:
         QFile file(outPath);
         QVERIFY(file.open(QIODevice::ReadOnly));
         QCOMPARE(QString::fromUtf8(file.readAll()), QStringLiteral("Edited translation"));
+    }
+
+    void externalAndManagedModesSwitchActiveProfile()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        SettingsStore settings;
+        const QList<ModelProfiles::Profile> profiles = {makeExternalProfile(), makeWideProfile()};
+        RuntimeHost runtime(settings, profiles);
+        RequestProfileStore requestProfiles(settings);
+        requestProfiles.setModelProfiles(profiles);
+        GlossaryStore glossaryStore(dir.filePath(QStringLiteral("glossaries")));
+        UiController ui(settings);
+        AppController controller(settings, runtime, requestProfiles, glossaryStore, ui);
+
+        QCOMPARE(settings.connectionMode(), QStringLiteral("external"));
+        QCOMPARE(controller.activeModelId(), QStringLiteral("external-universal"));
+        QCOMPARE(requestProfiles.activeProfileId(), QStringLiteral("external-universal"));
+        QCOMPARE(requestProfiles.draftProfileId(), QStringLiteral("external-universal"));
+        QCOMPARE(controller.styleId(), QStringLiteral("neutral"));
+
+        QSignalSpy capsSpy(&controller, &AppController::modelCapabilitiesChanged);
+        QSignalSpy draftSpy(&requestProfiles, &RequestProfileStore::draftProfileChanged);
+
+        settings.setRuntimeModeForAllRoles(QStringLiteral("managed"));
+        QCOMPARE(controller.activeModelId(), QStringLiteral("hy-mt3-7b"));
+        QCOMPARE(requestProfiles.activeProfileId(), QStringLiteral("hy-mt3-7b"));
+        QCOMPARE(requestProfiles.draftProfileId(), QStringLiteral("hy-mt3-7b"));
+        QVERIFY(capsSpy.count() >= 1);
+        QVERIFY(draftSpy.count() >= 1);
+
+        settings.setModelId(QStringLiteral("hy-mt3-7b"));
+        settings.setRequestProfileId(QStringLiteral("hy-mt3-7b"));
+        settings.setRuntimeModeForAllRoles(QStringLiteral("external"));
+        QCOMPARE(controller.activeModelId(), QStringLiteral("external-universal"));
+        QCOMPARE(requestProfiles.activeProfileId(), QStringLiteral("external-universal"));
+        QCOMPARE(requestProfiles.draftProfileId(), QStringLiteral("external-universal"));
+
+        settings.setRuntimeModeForAllRoles(QStringLiteral("managed"));
+        QCOMPARE(controller.activeModelId(), QStringLiteral("hy-mt3-7b"));
+        QCOMPARE(requestProfiles.activeProfileId(), QStringLiteral("hy-mt3-7b"));
     }
 };
 

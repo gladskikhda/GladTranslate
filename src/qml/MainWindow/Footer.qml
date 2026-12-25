@@ -45,6 +45,7 @@ Item {
         function onConnectionModeChanged() { root.refreshRuntimeInfo() }
         function onModelPathChanged() { root.refreshRuntimeInfo() }
         function onModelIdChanged() { root.refreshRuntimeInfo() }
+        function onLaunchProfileIdChanged() { root.refreshRuntimeInfo() }
     }
 
     Connections {

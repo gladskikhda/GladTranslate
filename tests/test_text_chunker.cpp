@@ -78,6 +78,19 @@ private slots:
         QVERIFY(!unclosedChunks.isEmpty());
         QCOMPARE(reconstruct(unclosedChunks), unclosed);
     }
+
+    void neverSplitsSurrogatePair()
+    {
+        const QString emoji = QString::fromUcs4(U"\U0001F600", 1);
+        const QString input = QStringLiteral("a") + emoji + QStringLiteral("b") + emoji + QStringLiteral("c");
+        const QList<TextChunk> chunks = TextChunker::split(input, 2);
+        QCOMPARE(reconstruct(chunks), input);
+        for (const TextChunk &chunk : chunks) {
+            QVERIFY(!chunk.text.isEmpty());
+            QVERIFY2(!chunk.text.back().isHighSurrogate(), "Chunk ended on a dangling high surrogate");
+            QVERIFY2(!chunk.text.front().isLowSurrogate(), "Chunk started on a dangling low surrogate");
+        }
+    }
 };
 
 QTEST_MAIN(TestTextChunker)

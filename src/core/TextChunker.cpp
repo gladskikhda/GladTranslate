@@ -215,7 +215,9 @@ QList<TextChunk> splitOversizedText(const QString &text, const QString &finalSep
 
         if (splitEnd < 0) {
             splitEnd = limit;
-            nextPos = limit;
+            if (splitEnd > pos + 1 && text.at(splitEnd - 1).isHighSurrogate())
+                --splitEnd;
+            nextPos = splitEnd;
         }
 
         const QString chunkText = text.mid(pos, splitEnd - pos);

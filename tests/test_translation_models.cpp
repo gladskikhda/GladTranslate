@@ -430,6 +430,24 @@ private slots:
         if (heldSocket)
             heldSocket->disconnectFromHost();
     }
+
+    void glossaryFormattingDoesNotDoubleExpandTokens()
+    {
+        ModelProfiles::Profile profile = makeHyMt3Profile();
+        profile.roles[QLatin1String(ModelProfiles::kTranslateRole)].glossaryEntryTemplate = QStringLiteral("{source} => {target} ({note})");
+        auto model = TranslationModel::create(profile);
+        QVERIFY(model != nullptr);
+
+        TranslationRequest req;
+        req.sourceText = QStringLiteral("Token {target}");
+        req.targetLang = QStringLiteral("ru");
+        req.matchedGlossary = {GlossaryEntry{QStringLiteral("{target}"), QStringLiteral("{note}"), QStringLiteral("literal")}};
+
+        const QByteArray payload = model->buildRequestBody(req, false);
+        const QJsonObject obj = QJsonDocument::fromJson(payload).object();
+        const QString content = obj.value(QStringLiteral("messages")).toArray().at(0).toObject().value(QStringLiteral("content")).toString();
+        QVERIFY2(content.contains(QStringLiteral("{target} => {note} (literal)")), qPrintable(content));
+    }
 };
 
 QTEST_MAIN(TestTranslationModels)

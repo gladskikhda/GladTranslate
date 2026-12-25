@@ -23,6 +23,8 @@ RequestProfileStore::RequestProfileStore(SettingsStore &settings, QObject *paren
     setModelProfiles(ModelProfiles::instance());
 
     connect(&m_settings, &SettingsStore::requestProfileIdChanged, this, [this] { followActiveProfile(); });
+    connect(&m_settings, &SettingsStore::connectionModeChanged, this, [this] { followActiveProfile(); });
+    connect(&m_settings, &SettingsStore::taskRuntimeModesChanged, this, [this] { followActiveProfile(); });
 }
 
 void RequestProfileStore::setModelProfiles(const QList<ModelProfiles::Profile> &profiles)
@@ -56,17 +58,12 @@ bool RequestProfileStore::hasUserProfile() const
 
 QString RequestProfileStore::activeProfileId() const
 {
-    QString id = m_settings.requestProfileId();
-    if (m_profiles.isKnown(id)) {
-        const ModelProfiles::Profile *picked = ModelProfiles::find(m_modelProfiles, id);
-        if (picked && picked->externalOnly && m_settings.isManagedRole(QString::fromLatin1(SettingsStore::kTaskTranslate)))
-            id = ModelProfiles::defaultIdForRole(m_modelProfiles);
-        else
-            return id;
-    }
+    const bool managed = m_settings.isManagedRole(QString::fromLatin1(SettingsStore::kTaskTranslate));
+    if (const ModelProfiles::Profile *resolved = ModelProfiles::resolveForMode(m_modelProfiles, m_settings.requestProfileId(), managed))
+        return resolved->id;
     if (!m_profiles.builtIn().isEmpty())
         return m_profiles.builtIn().constFirst().id;
-    return id;
+    return m_settings.requestProfileId();
 }
 
 RequestProfile RequestProfileStore::activeProfile() const

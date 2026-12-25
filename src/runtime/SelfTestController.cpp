@@ -1,5 +1,6 @@
 #include "runtime/SelfTestController.h"
 
+#include <QDebug>
 #include <QElapsedTimer>
 #include <QFutureWatcher>
 
@@ -23,16 +24,9 @@ SelfTestController::SelfTestController(SettingsStore &settings, RuntimeControlle
 
 const ModelProfiles::Profile *SelfTestController::resolveProfile() const
 {
-    const QString activeId = m_settings.modelId();
-    if (!activeId.isEmpty()) {
-        if (const ModelProfiles::Profile *match = ModelProfiles::find(m_profiles, activeId))
-            return match;
-    }
-    const QString defaultId = ModelProfiles::defaultIdForRole(m_profiles);
-    if (!defaultId.isEmpty()) {
-        if (const ModelProfiles::Profile *match = ModelProfiles::find(m_profiles, defaultId))
-            return match;
-    }
+    const bool managed = m_settings.isManagedRole(QString::fromLatin1(SettingsStore::kTaskTranslate));
+    if (const ModelProfiles::Profile *match = ModelProfiles::resolveForMode(m_profiles, m_settings.modelId(), managed))
+        return match;
     return m_profiles.isEmpty() ? nullptr : &m_profiles.first();
 }
 

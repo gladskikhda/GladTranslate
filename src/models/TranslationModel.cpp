@@ -95,6 +95,22 @@ struct StreamContext {
     std::shared_ptr<bool> cancelled = std::make_shared<bool>(false);
 };
 
+QString replaceTokens(const QString &tmpl, const QRegularExpression &pattern, const QHash<QString, QString> &values, qsizetype extraReserve = 0)
+{
+    QString out;
+    out.reserve(tmpl.size() + extraReserve);
+    qsizetype pos = 0;
+    auto it = pattern.globalMatch(tmpl);
+    while (it.hasNext()) {
+        const QRegularExpressionMatch match = it.next();
+        out += QStringView(tmpl).mid(pos, match.capturedStart() - pos);
+        out += values.value(match.captured(1));
+        pos = match.capturedEnd();
+    }
+    out += QStringView(tmpl).mid(pos);
+    return out;
+}
+
 }  // namespace
 
 TranslationModel::TranslationModel(const ModelProfiles::Profile &profile) : m_profile(profile)
@@ -193,14 +209,16 @@ QString TranslationModel::formatGlossaryBlock(const QList<GlossaryEntry> &entrie
     if (!m_role.glossarySupported || entries.isEmpty() || m_role.glossaryEntryTemplate.isEmpty())
         return {};
 
+    static const QRegularExpression kGlossaryTokenPattern(QStringLiteral(R"(\{(source|target|note)\})"));
     QStringList formatted;
     formatted.reserve(entries.size());
     for (const GlossaryEntry &entry : entries) {
-        QString line = m_role.glossaryEntryTemplate;
-        line.replace(QStringLiteral("{source}"), entry.source);
-        line.replace(QStringLiteral("{target}"), entry.target);
-        line.replace(QStringLiteral("{note}"), entry.note);
-        formatted.append(std::move(line));
+        const QHash<QString, QString> values = {
+            {QStringLiteral("source"), entry.source},
+            {QStringLiteral("target"), entry.target},
+            {QStringLiteral("note"), entry.note},
+        };
+        formatted.append(replaceTokens(m_role.glossaryEntryTemplate, kGlossaryTokenPattern, values));
     }
 
     const QString separator = m_role.glossarySeparator.isEmpty() ? QStringLiteral("\n") : m_role.glossarySeparator;
@@ -239,18 +257,7 @@ QString TranslationModel::renderTemplate(const QString &tmpl, const TranslationR
 
     // Single-pass substitution prevents source text containing brace tokens from being expanded.
     static const QRegularExpression kTokenPattern(QStringLiteral(R"(\{(glossary_block|style_block|source_lang|target_lang|target_header|source_text)\})"));
-    QString out;
-    out.reserve(tmpl.size() + req.sourceText.size());
-    qsizetype pos = 0;
-    auto it = kTokenPattern.globalMatch(tmpl);
-    while (it.hasNext()) {
-        const QRegularExpressionMatch match = it.next();
-        out += QStringView(tmpl).mid(pos, match.capturedStart() - pos);
-        out += values.value(match.captured(1));
-        pos = match.capturedEnd();
-    }
-    out += QStringView(tmpl).mid(pos);
-    return out;
+    return replaceTokens(tmpl, kTokenPattern, values, req.sourceText.size());
 }
 
 void TranslationModel::mergeParameters(QJsonObject &body, const QList<RequestParameter> &overrides) const

@@ -19,7 +19,7 @@ QString g_secretNamespace;
 
 QString defaultTranslateProfileId()
 {
-    return ModelProfiles::defaultIdForRole(ModelProfiles::instance());
+    return ModelProfiles::defaultExternalIdForRole(ModelProfiles::instance());
 }
 
 }  // namespace

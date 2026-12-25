@@ -53,12 +53,17 @@ Item {
                 break
             }
         }
-        if (activeKey.length === 0 && Settings.modelId.length > 0)
-            activeKey = Settings.modelId
-        if (activeKey.length === 0 && root.translateModel.count > 0) {
-            const firstRow = root.translateModel.rowFor(root.translateModel.data(root.translateModel.index(0, 0), 256 + 1))
-            activeKey = firstRow.key || ""
+        if (activeKey.length === 0 && Settings.modelId.length > 0) {
+            for (let i = 0; i < root.translateModel.count; ++i) {
+                const key = root.translateModel.data(root.translateModel.index(i, 0), 256 + 1) || ""
+                if (key === Settings.modelId) {
+                    activeKey = key
+                    break
+                }
+            }
         }
+        if (activeKey.length === 0 && root.translateModel.count > 0)
+            activeKey = root.translateModel.data(root.translateModel.index(0, 0), 256 + 1) || ""
 
         root.selectedKey = activeKey
         updateQuantsForKey(activeKey, activeQuant)
@@ -117,6 +122,18 @@ Item {
 
     function resetValues() {
         root.loadValues()
+    }
+
+    Connections {
+        target: Settings
+        function onConnectionModeChanged() {
+            if (!root.loading)
+                root.syncFromInstaller()
+        }
+        function onTaskRuntimeModesChanged() {
+            if (!root.loading)
+                root.syncFromInstaller()
+        }
     }
 
     ScrollView {

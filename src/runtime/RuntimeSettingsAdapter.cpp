@@ -3,8 +3,23 @@
 #include <QMetaMethod>
 
 #include "config/SettingsStore.h"
+#include "core/ModelProfiles.h"
 
 namespace gladtranslate {
+
+namespace {
+
+QString effectiveManagedProfileId(const QString &id)
+{
+    if (const ModelProfiles::Profile *found = ModelProfiles::find(ModelProfiles::instance(), id); found && found->externalOnly) {
+        const QString fallback = ModelProfiles::defaultIdForRole(ModelProfiles::instance());
+        if (!fallback.isEmpty())
+            return fallback;
+    }
+    return id;
+}
+
+}  // namespace
 
 RuntimeSettingsAdapter::RuntimeSettingsAdapter(SettingsStore &settings, QObject *parent) : gladllm::RuntimeSettings(parent), m_settings(settings)
 {
@@ -154,12 +169,18 @@ bool RuntimeSettingsAdapter::isManagedTask(const QString &task) const
 
 QString RuntimeSettingsAdapter::modelRecipeId() const
 {
-    return m_settings.modelId();
+    const QString id = m_settings.modelId();
+    if (m_settings.isManagedRole(QString::fromLatin1(SettingsStore::kTaskTranslate)))
+        return effectiveManagedProfileId(id);
+    return id;
 }
 
 QString RuntimeSettingsAdapter::modelIdForTask(const QString &task) const
 {
-    return m_settings.requestProfileIdForRole(task);
+    const QString id = m_settings.requestProfileIdForRole(task);
+    if (m_settings.isManagedRole(task))
+        return effectiveManagedProfileId(id);
+    return id;
 }
 
 QString RuntimeSettingsAdapter::modelNameForTask(const QString &task) const

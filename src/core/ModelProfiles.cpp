@@ -255,25 +255,39 @@ bool readProfileFile(const QString &path, ModelProfiles::Profile &out, QString &
     return true;
 }
 
-struct BuiltInProfiles {
+struct ProfileRegistry {
     QList<ModelProfiles::Profile> profiles;
     QHash<QString, const ModelProfiles::Profile *> byId;
+    bool loaded = false;
 };
 
-const BuiltInProfiles &builtInProfiles()
+ProfileRegistry &rawRegistry()
 {
-    static const BuiltInProfiles data = [] {
-        BuiltInProfiles built;
+    static ProfileRegistry registry;
+    return registry;
+}
+
+void storeRegistryProfiles(ProfileRegistry &registry, QList<ModelProfiles::Profile> profiles)
+{
+    registry.profiles = std::move(profiles);
+    registry.byId.clear();
+    registry.byId.reserve(registry.profiles.size());
+    for (const ModelProfiles::Profile &profile : registry.profiles)
+        registry.byId.insert(profile.id, &profile);
+    registry.loaded = true;
+}
+
+const ProfileRegistry &profileRegistry()
+{
+    ProfileRegistry &registry = rawRegistry();
+    if (!registry.loaded) {
         QString error;
-        built.profiles = ModelProfiles::loadBuiltIn(error);
+        QList<ModelProfiles::Profile> builtIn = ModelProfiles::loadBuiltIn(error);
         if (!error.isEmpty())
             qWarning("ModelProfiles: %s", qUtf8Printable(error));
-        built.byId.reserve(built.profiles.size());
-        for (const ModelProfiles::Profile &profile : built.profiles)
-            built.byId.insert(profile.id, &profile);
-        return built;
-    }();
-    return data;
+        storeRegistryProfiles(registry, std::move(builtIn));
+    }
+    return registry;
 }
 
 }  // namespace
@@ -346,16 +360,62 @@ QList<ModelProfiles::Profile> ModelProfiles::loadBuiltIn(QString &error)
     return loadFrom(QString::fromUtf8(kResourceDir), error);
 }
 
+QList<ModelProfiles::Profile> ModelProfiles::loadInstance(const QString &userDir, QStringList *warnings)
+{
+    QStringList localWarnings;
+    QList<Profile> merged = loadMerged(QString::fromUtf8(kResourceDir), userDir, localWarnings);
+    for (const QString &warning : localWarnings)
+        qWarning("ModelProfiles: %s", qUtf8Printable(warning));
+    if (warnings)
+        *warnings = localWarnings;
+    ProfileRegistry &registry = rawRegistry();
+    storeRegistryProfiles(registry, std::move(merged));
+    return registry.profiles;
+}
+
+void ModelProfiles::resetInstance()
+{
+    rawRegistry() = ProfileRegistry{};
+}
+
 const QList<ModelProfiles::Profile> &ModelProfiles::instance()
 {
-    return builtInProfiles().profiles;
+    return profileRegistry().profiles;
 }
 
 const ModelProfiles::Profile *ModelProfiles::findBuiltIn(const QString &id)
 {
-    const BuiltInProfiles &built = builtInProfiles();
-    const auto it = built.byId.constFind(id);
-    return it == built.byId.constEnd() ? nullptr : it.value();
+    const ProfileRegistry &registry = profileRegistry();
+    const auto it = registry.byId.constFind(id);
+    return it == registry.byId.constEnd() ? nullptr : it.value();
+}
+
+const ModelProfiles::Profile *ModelProfiles::resolveForMode(const QList<Profile> &profiles, const QString &requestedId, bool managed)
+{
+    if (managed) {
+        if (!requestedId.isEmpty()) {
+            if (const Profile *found = find(profiles, requestedId); found && !found->externalOnly && translateRole(*found))
+                return found;
+        }
+        const QString defaultId = defaultIdForRole(profiles);
+        return defaultId.isEmpty() ? nullptr : find(profiles, defaultId);
+    }
+
+    if (!requestedId.isEmpty()) {
+        if (const Profile *found = find(profiles, requestedId); found && found->externalOnly && translateRole(*found))
+            return found;
+    }
+    const QString externalId = defaultExternalIdForRole(profiles);
+    if (!externalId.isEmpty()) {
+        if (const Profile *found = find(profiles, externalId); found && found->externalOnly && translateRole(*found))
+            return found;
+    }
+    if (!requestedId.isEmpty()) {
+        if (const Profile *found = find(profiles, requestedId); found && translateRole(*found))
+            return found;
+    }
+    const QString fallbackId = defaultIdForRole(profiles);
+    return fallbackId.isEmpty() ? nullptr : find(profiles, fallbackId);
 }
 
 const ModelProfiles::Profile *ModelProfiles::find(const QList<Profile> &profiles, const QString &id)
@@ -435,6 +495,15 @@ QString ModelProfiles::defaultIdForRole(const QList<Profile> &profiles)
             return profile.id;
     }
     return QString();
+}
+
+QString ModelProfiles::defaultExternalIdForRole(const QList<Profile> &profiles)
+{
+    for (const Profile &profile : profiles) {
+        if (profile.externalOnly && translateRole(profile))
+            return profile.id;
+    }
+    return defaultIdForRole(profiles);
 }
 
 QString ModelProfiles::provenanceLine(const Profile &profile)

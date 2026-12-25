@@ -231,8 +231,17 @@ ToolBar {
     }
 
     Shortcut {
-        sequence: StandardKey.New
-        enabled: false
+        sequence: StandardKey.Open
+        context: Qt.ApplicationShortcut
+        enabled: !Controller.busy
+        onActivated: headerRoot.openFileRequested()
+    }
+
+    Shortcut {
+        sequence: StandardKey.Save
+        context: Qt.ApplicationShortcut
+        enabled: !Controller.busy && Controller.targetText.length > 0
+        onActivated: headerRoot.saveTranslationRequested()
     }
 
     Shortcut {

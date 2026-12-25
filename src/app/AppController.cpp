@@ -74,6 +74,8 @@ AppController::AppController(SettingsStore &settings, RuntimeHost &runtime, Requ
     connect(&m_elapsedTick, &QTimer::timeout, this, &AppController::updateElapsed);
 
     connect(&m_settings, &SettingsStore::modelIdChanged, this, &AppController::recomputeCapabilities);
+    connect(&m_settings, &SettingsStore::connectionModeChanged, this, &AppController::recomputeCapabilities);
+    connect(&m_settings, &SettingsStore::taskRuntimeModesChanged, this, &AppController::recomputeCapabilities);
     connect(&m_settings, &SettingsStore::sourceLangChanged, this, [this]() {
         if (!m_recomputing)
             recomputeCapabilities();
@@ -305,16 +307,9 @@ void AppController::pasteSource()
 const ModelProfiles::Profile *AppController::resolveActiveProfile() const
 {
     const QList<ModelProfiles::Profile> &profiles = m_runtime.profiles();
-    const QString requested = m_settings.modelId();
-    if (!requested.isEmpty()) {
-        if (const ModelProfiles::Profile *found = ModelProfiles::find(profiles, requested))
-            return found;
-    }
-    const QString defaultId = ModelProfiles::defaultIdForRole(profiles);
-    if (!defaultId.isEmpty()) {
-        if (const ModelProfiles::Profile *found = ModelProfiles::find(profiles, defaultId))
-            return found;
-    }
+    const bool managed = m_settings.isManagedRole(QString::fromLatin1(SettingsStore::kTaskTranslate));
+    if (const ModelProfiles::Profile *resolved = ModelProfiles::resolveForMode(profiles, m_settings.modelId(), managed))
+        return resolved;
     for (const ModelProfiles::Profile &profile : profiles) {
         if (ModelProfiles::translateRole(profile))
             return &profile;

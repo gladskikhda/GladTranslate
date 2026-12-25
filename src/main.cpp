@@ -1,9 +1,11 @@
+#include <QDir>
 #include <QFont>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QLibraryInfo>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
+#include <QStandardPaths>
 
 #include "app/AppController.h"
 #include "app/I18n.h"
@@ -12,6 +14,7 @@
 #include "config/GlossaryStore.h"
 #include "config/RequestProfileStore.h"
 #include "config/SettingsStore.h"
+#include "core/ModelProfiles.h"
 #include "gladllm/HardwareInfo.h"
 #include "gladllm/HostInfo.h"
 #include "gladllm/InstallTransaction.h"
@@ -71,6 +74,9 @@ int main(int argc, char *argv[])
     setApplicationIdentity();
     gladllmInitResources();
     applyVisualStyle(app);
+
+    const QString userProfilesDir = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath(QStringLiteral("profiles/models"));
+    gladtranslate::ModelProfiles::loadInstance(userProfilesDir);
 
     gladtranslate::SettingsStore settingsStore;
     qmlRegisterSingletonInstance("GladTranslate", 1, 0, "Settings", &settingsStore);
