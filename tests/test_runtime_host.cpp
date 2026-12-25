@@ -1,0 +1,163 @@
+#include <QProcess>
+#include <QRegularExpression>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QtTest>
+
+#include "config/SettingsStore.h"
+#include "core/ModelProfiles.h"
+#include "runtime/RuntimeHost.h"
+#include "runtime/SelfTestController.h"
+#include "testsettings.h"
+
+using namespace gladtranslate;
+
+namespace {
+
+ModelProfiles::Profile makeFixtureProfile(const QString &id, int defaultRank, const QString &repo, const QString &quantId)
+{
+    ModelProfiles::Profile profile;
+    profile.id = id;
+    profile.title = id;
+    profile.isDefault = defaultRank > 0;
+    profile.files.repo = repo;
+    profile.files.revision = QStringLiteral("main");
+    ModelProfiles::Quant quant;
+    quant.id = quantId;
+    quant.file = quantId + QStringLiteral(".gguf");
+    quant.sizeBytes = 1024;
+    profile.files.quants.append(quant);
+    profile.memory.valid = true;
+    profile.memory.nLayer = 24;
+    profile.memory.nHead = 16;
+    profile.memory.nKvHead = 4;
+    profile.memory.headDim = 128;
+    profile.memory.nEmbd = 2048;
+    profile.memory.nFf = 5504;
+    profile.provenance.sourceRepo = repo;
+    profile.provenance.sourceLicense = QStringLiteral("Apache-2.0");
+
+    ModelProfiles::TranslateRole role;
+    role.alias = id;
+    role.isDefault = defaultRank > 0;
+    role.defaultRank = defaultRank;
+    role.wireProtocol = QStringLiteral("chat");
+    role.endpoint = QStringLiteral("/v1/chat/completions");
+    role.systemPrompt = QStringLiteral("Translate {source_lang} to {target_lang}.");
+    role.userPrompt = QStringLiteral("{source_text}");
+    role.userPromptWithSource = QStringLiteral("{source_text}");
+    profile.roles.insert(QStringLiteral("translate"), role);
+    return profile;
+}
+
+class MockServerGuard
+{
+public:
+    ~MockServerGuard()
+    {
+        if (m_process.state() != QProcess::NotRunning) {
+            m_process.terminate();
+            if (!m_process.waitForFinished(2000)) {
+                m_process.kill();
+                m_process.waitForFinished(2000);
+            }
+        }
+    }
+
+    QString start(const QStringList &extraArgs = {})
+    {
+        m_process.setProgram(QString::fromUtf8(GLADTRANSLATE_MOCK_SERVER));
+        m_process.setArguments(extraArgs);
+        m_process.start();
+        if (!m_process.waitForStarted(5000))
+            return {};
+
+        QByteArray stderrBuf;
+        QElapsedTimer timer;
+        timer.start();
+        static const QRegularExpression kListenRe(QStringLiteral(R"(listening on (http://127\.0\.0\.1:\d+))"));
+        while (timer.elapsed() < 5000) {
+            m_process.waitForReadyRead(100);
+            stderrBuf += m_process.readAllStandardError();
+            const QRegularExpressionMatch match = kListenRe.match(QString::fromUtf8(stderrBuf));
+            if (match.hasMatch())
+                return match.captured(1);
+        }
+        return {};
+    }
+
+private:
+    QProcess m_process;
+};
+
+}  // namespace
+
+class TestRuntimeHost : public QObject
+{
+    Q_OBJECT
+
+private:
+    TestSettingsIsolation m_settingsIsolation;
+
+private slots:
+    void init() { m_settingsIsolation.clearSecrets(); }
+
+    void cleanupTestCase() { m_settingsIsolation.clearSecrets(); }
+
+    void registersSingleTranslateTaskAndMapsDefaultRank()
+    {
+        SettingsStore settings;
+        const QList<ModelProfiles::Profile> profiles = {
+            makeFixtureProfile(QStringLiteral("hy-mt3-1.8b"), 2, QStringLiteral("org/hy-mt3-1.8b"), QStringLiteral("Q4_K_M")),
+            makeFixtureProfile(QStringLiteral("hy-mt3-7b"), 1, QStringLiteral("org/hy-mt3-7b"), QStringLiteral("Q4_K_M")),
+            makeFixtureProfile(QStringLiteral("other-model"), 0, QStringLiteral("org/other"), QStringLiteral("Q4_K_M")),
+        };
+
+        RuntimeHost host(settings, profiles);
+        QCOMPARE(host.tasks().taskIds(), QStringList{QStringLiteral("translate")});
+        QCOMPARE(host.tasks().defaultTask(), QStringLiteral("translate"));
+        QCOMPARE(host.knownModels().defaultIdsForTask(QStringLiteral("translate")), (QStringList{QStringLiteral("hy-mt3-7b"), QStringLiteral("hy-mt3-1.8b")}));
+
+        const gladllm::ModelDescriptor *desc = host.knownModels().find(QStringLiteral("hy-mt3-7b"));
+        QVERIFY(desc != nullptr);
+        QCOMPARE(desc->files.repo, QStringLiteral("org/hy-mt3-7b"));
+        QVERIFY(desc->memory.valid);
+        QVERIFY(!desc->provenance.isEmpty());
+        const gladllm::ModelTaskBinding *binding = host.knownModels().binding(QStringLiteral("hy-mt3-7b"), QStringLiteral("translate"));
+        QVERIFY(binding != nullptr);
+        QCOMPARE(binding->defaultRank, 1);
+    }
+
+    void selfTestSucceedsAgainstMockServer()
+    {
+        MockServerGuard server;
+        const QString baseUrl = server.start({QStringLiteral("--stream-chunks"), QStringLiteral("2")});
+        QVERIFY2(!baseUrl.isEmpty(), "mock_llama_server failed to start");
+
+        SettingsStore settings;
+        settings.setConnectionMode(QStringLiteral("external"));
+        settings.setBaseUrl(baseUrl);
+        settings.setModelName(QStringLiteral("hy-mt3-1.8b"));
+        settings.setModelId(QStringLiteral("hy-mt3-1.8b"));
+
+        const QList<ModelProfiles::Profile> profiles = {
+            makeFixtureProfile(QStringLiteral("hy-mt3-1.8b"), 1, QStringLiteral("org/hy-mt3-1.8b"), QStringLiteral("Q4_K_M")),
+        };
+
+        RuntimeHost host(settings, profiles);
+        SelfTestController selfTest(settings, host.runtime(), profiles);
+        QCOMPARE(selfTest.state(), SelfTestController::State::Idle);
+
+        QSignalSpy finishedSpy(&selfTest, &SelfTestController::selftestFinished);
+        selfTest.run();
+
+        QTRY_VERIFY_WITH_TIMEOUT(selfTest.state() != SelfTestController::State::Idle && selfTest.state() != SelfTestController::State::Running, 10000);
+        QCOMPARE(selfTest.state(), SelfTestController::State::Passed);
+        QVERIFY(selfTest.selftestOk());
+        QVERIFY(!selfTest.selftestMessage().trimmed().isEmpty());
+        QVERIFY(finishedSpy.count() >= 1);
+    }
+};
+
+QTEST_MAIN(TestRuntimeHost)
+#include "test_runtime_host.moc"

@@ -68,3 +68,20 @@ add_library(gladtranslate_models STATIC
 )
 target_include_directories(gladtranslate_models PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(gladtranslate_models PUBLIC gladtranslate_config)
+
+add_library(gladtranslate_runtime STATIC
+    runtime/RuntimeSettingsAdapter.h
+    runtime/RuntimeSettingsAdapter.cpp
+    runtime/ModelDescriptors.h
+    runtime/ModelDescriptors.cpp
+    runtime/RuntimeHost.h
+    runtime/RuntimeHost.cpp
+    runtime/SelfTestController.h
+    runtime/SelfTestController.cpp
+    runtime/RuntimeLog.h
+    runtime/RuntimeLog.cpp
+    runtime/LogDocumentSync.h
+    runtime/LogDocumentSync.cpp
+)
+target_include_directories(gladtranslate_runtime PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(gladtranslate_runtime PUBLIC gladtranslate_models gladtranslate_config gladllm Qt6::Core Qt6::Gui Qt6::Network Qt6::Concurrent)
