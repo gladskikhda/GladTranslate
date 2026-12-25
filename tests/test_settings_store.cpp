@@ -2,9 +2,11 @@
 #include <QSettings>
 #include <QtTest>
 
+#include "config/SecretStore.h"
 #include "config/SettingsStore.h"
 #include "testsettings.h"
 
+using gladtranslate::SecretStore;
 using gladtranslate::SettingsStore;
 
 class TestSettingsStore : public QObject
@@ -53,7 +55,15 @@ private slots:
         settings.setApiKey(secret);
         settings.forceSave();
 
-        QCOMPARE(settings.apiKey(), secret);
+        if (SecretStore::isAvailable()) {
+            QVERIFY2(settings.lastKeyPersisted(), qPrintable(settings.secretError()));
+            QCOMPARE(SecretStore::lastStatus(), SecretStore::Status::Ok);
+            SecretStore::forgetAllCached();
+            QCOMPARE(settings.apiKey(), secret);
+            QCOMPARE(SecretStore::lastStatus(), SecretStore::Status::Ok);
+        } else {
+            QCOMPARE(settings.apiKey(), secret);
+        }
         QVERIFY(settings.apiKeySet());
 
         QSettings probe;

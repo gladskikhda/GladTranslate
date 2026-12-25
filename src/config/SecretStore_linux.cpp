@@ -121,7 +121,7 @@ SecretStore::Status secretStoreBackendExists(const QString &id)
         return SecretStore::Status::Unavailable;
 
     QDBusMessage search = QDBusMessage::createMethodCall(QLatin1String(kServiceName), QLatin1String(kObjectPath), QLatin1String(kServiceInterface), QStringLiteral("SearchItems"));
-    QHash<QString, QVariant> attributes;
+    QHash<QString, QString> attributes;
     attributes.insert(QStringLiteral("service"), QString::fromLatin1(kAppService));
     attributes.insert(QStringLiteral("account"), id);
     search << attributes;

@@ -23,21 +23,37 @@ CFStringRef copyString(const QByteArray &utf8)
     return CFStringCreateWithCString(kCFAllocatorDefault, utf8.constData(), kCFStringEncodingUTF8);
 }
 
-CFDictionaryRef queryFor(const QString &id, bool attributesOnly = false)
+enum class QueryMode {
+    MatchOnly,
+    ReturnAttributes,
+    ReturnData,
+};
+
+CFDictionaryRef queryFor(const QString &id, QueryMode mode = QueryMode::MatchOnly)
 {
     CFStringRef service = copyString(QByteArray(kServiceName));
     CFStringRef account = copyString(id.toUtf8());
-    if (attributesOnly) {
+    CFDictionaryRef query = nullptr;
+    switch (mode) {
+    case QueryMode::MatchOnly: {
+        const void *keys[] = {kSecClass, kSecAttrService, kSecAttrAccount};
+        const void *values[] = {kSecClassGenericPassword, service, account};
+        query = CFDictionaryCreate(kCFAllocatorDefault, keys, values, 3, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+        break;
+    }
+    case QueryMode::ReturnAttributes: {
         const void *keys[] = {kSecClass, kSecAttrService, kSecAttrAccount, kSecReturnAttributes, kSecMatchLimit};
         const void *values[] = {kSecClassGenericPassword, service, account, kCFBooleanTrue, kSecMatchLimitOne};
-        CFDictionaryRef query = CFDictionaryCreate(kCFAllocatorDefault, keys, values, 5, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
-        CFRelease(service);
-        CFRelease(account);
-        return query;
+        query = CFDictionaryCreate(kCFAllocatorDefault, keys, values, 5, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+        break;
     }
-    const void *keys[] = {kSecClass, kSecAttrService, kSecAttrAccount};
-    const void *values[] = {kSecClassGenericPassword, service, account};
-    CFDictionaryRef query = CFDictionaryCreate(kCFAllocatorDefault, keys, values, 3, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+    case QueryMode::ReturnData: {
+        const void *keys[] = {kSecClass, kSecAttrService, kSecAttrAccount, kSecReturnData, kSecMatchLimit};
+        const void *values[] = {kSecClassGenericPassword, service, account, kCFBooleanTrue, kSecMatchLimitOne};
+        query = CFDictionaryCreate(kCFAllocatorDefault, keys, values, 5, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+        break;
+    }
+    }
     CFRelease(service);
     CFRelease(account);
     return query;
@@ -114,7 +130,7 @@ SecretStore::Status secretStoreBackendExists(const QString &id)
     if (!secretStoreBackendAvailable())
         return SecretStore::Status::Unavailable;
 
-    CFDictionaryRef match = queryFor(id, true);
+    CFDictionaryRef match = queryFor(id, QueryMode::ReturnAttributes);
     CFTypeRef result = nullptr;
     const OSStatus status = SecItemCopyMatching(match, &result);
     CFRelease(match);
@@ -130,7 +146,7 @@ SecretStore::Status secretStoreBackendRead(const QString &id, QString *value)
         return SecretStore::Status::Unavailable;
     }
 
-    CFDictionaryRef query = queryFor(id);
+    CFDictionaryRef query = queryFor(id, QueryMode::ReturnData);
     CFTypeRef result = nullptr;
     const OSStatus status = SecItemCopyMatching(query, &result);
     CFRelease(query);

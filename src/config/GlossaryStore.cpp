@@ -2,6 +2,7 @@
 
 #include "config/GlossaryListModel.h"
 
+#include <algorithm>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
