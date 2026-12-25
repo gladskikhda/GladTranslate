@@ -12,12 +12,27 @@ qt_add_executable(test_smoke test_smoke.cpp)
 target_link_libraries(test_smoke PRIVATE Qt6::Test gladllm)
 add_test(NAME test_smoke COMMAND test_smoke)
 
+qt_add_executable(test_text_chunker test_text_chunker.cpp)
+target_link_libraries(test_text_chunker PRIVATE Qt6::Test gladtranslate_core)
+add_test(NAME test_text_chunker COMMAND test_text_chunker)
+
+qt_add_executable(test_glossary test_glossary.cpp)
+target_link_libraries(test_glossary PRIVATE Qt6::Test gladtranslate_core)
+add_test(NAME test_glossary COMMAND test_glossary)
+
+qt_add_executable(test_model_profiles test_model_profiles.cpp)
+target_link_libraries(test_model_profiles PRIVATE Qt6::Test gladtranslate_core)
+add_test(NAME test_model_profiles COMMAND test_model_profiles)
+
 if(WIN32 AND _gladtranslate_zlib_dll)
-    add_custom_command(TARGET test_smoke POST_BUILD
-        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-            "${_gladtranslate_zlib_dll}" "$<TARGET_FILE_DIR:test_smoke>"
-        VERBATIM
-    )
+    foreach(_gladtranslate_test_target test_smoke test_text_chunker test_glossary test_model_profiles)
+        add_custom_command(TARGET ${_gladtranslate_test_target} POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                "${_gladtranslate_zlib_dll}" "$<TARGET_FILE_DIR:${_gladtranslate_test_target}>"
+            VERBATIM
+        )
+    endforeach()
+    unset(_gladtranslate_test_target)
 endif()
 
 # Enforce a default 300 s timeout and headless platform across all tests in
