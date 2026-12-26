@@ -33,7 +33,7 @@ Item {
             return
         }
         const est = Runtime.estimateModelMemory(path, "translate")
-        root.vramLabel = (est && est.valid && est.requiredVramBytes > 0 && est.requiredLabel)
+        root.vramLabel = (est && est.valid && (est.modelBytes || 0) > 0 && est.requiredVramBytes > 0 && est.requiredLabel)
                          ? String(est.requiredLabel) : ""
     }
 
@@ -46,6 +46,16 @@ Item {
         function onModelPathChanged() { root.refreshRuntimeInfo() }
         function onModelIdChanged() { root.refreshRuntimeInfo() }
         function onLaunchProfileIdChanged() { root.refreshRuntimeInfo() }
+    }
+
+    Connections {
+        target: ModelInstaller
+        function onInstalledChanged() { root.refreshRuntimeInfo() }
+    }
+
+    Connections {
+        target: LaunchProfiles
+        function onProfileChanged() { root.refreshRuntimeInfo() }
     }
 
     Connections {

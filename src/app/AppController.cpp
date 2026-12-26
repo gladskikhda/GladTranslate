@@ -304,6 +304,11 @@ void AppController::pasteSource()
         setSourceText(cb->text());
 }
 
+void AppController::retranslate()
+{
+    recomputeCapabilities();
+}
+
 const ModelProfiles::Profile *AppController::resolveActiveProfile() const
 {
     const QList<ModelProfiles::Profile> &profiles = m_runtime.profiles();

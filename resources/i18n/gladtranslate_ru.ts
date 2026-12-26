@@ -524,6 +524,10 @@
         <translation>%1 сейчас выбрана для перевода. Всё равно удалить её с диска?</translation>
     </message>
     <message>
+        <source>Active</source>
+        <translation>Активна</translation>
+    </message>
+    <message>
         <source>Apply</source>
         <translation>Применить</translation>
     </message>
@@ -564,6 +568,10 @@
         <translation>Здесь появятся скачанные модели.</translation>
     </message>
     <message>
+        <source>Downloading…</source>
+        <translation>Скачивание…</translation>
+    </message>
+    <message>
         <source>External server mode is active. Local model downloads apply when you switch back to Managed local mode.</source>
         <translation>Активен режим внешнего сервера. Загрузка локальных моделей применяется после переключения на локальный сервер.</translation>
     </message>
@@ -594,6 +602,10 @@
     <message>
         <source>Use selected</source>
         <translation>Использовать выбранную</translation>
+    </message>
+    <message>
+        <source>Wait for the current download to finish or cancel it before selecting another model to download.</source>
+        <translation>Дождитесь завершения текущего скачивания или отмените его, прежде чем скачивать другую модель.</translation>
     </message>
     <message>
         <source>active</source>
@@ -929,6 +941,10 @@
     <message>
         <source>Downloading %1…</source>
         <translation>Загрузка %1…</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Установить</translation>
     </message>
     <message>
         <source>Installed</source>

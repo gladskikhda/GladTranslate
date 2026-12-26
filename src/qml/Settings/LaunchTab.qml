@@ -22,12 +22,39 @@ Item {
     readonly property real contentHeight: launchColumn.implicitHeight
 
     property var memoryEstimate: ({})
+    readonly property bool hasValidEstimate: root.memoryEstimate.valid === true
+                                             && (root.memoryEstimate.modelBytes || 0) > 0
 
-    function loadValues() {
-        root.profiles.reloadDraft()
+    function refreshMemoryEstimate() {
         root.memoryEstimate = root.externalMode
                 ? ({})
                 : Runtime.estimateModelMemory(Settings.launchModelPathForRole(root.role), root.role)
+    }
+
+    function loadValues() {
+        root.profiles.reloadDraft()
+        root.refreshMemoryEstimate()
+    }
+
+    onVisibleChanged: {
+        if (visible)
+            root.refreshMemoryEstimate()
+    }
+
+    Connections {
+        target: ModelInstaller
+        function onInstalledChanged() { root.refreshMemoryEstimate() }
+    }
+
+    Connections {
+        target: Settings
+        function onModelPathChanged() { root.refreshMemoryEstimate() }
+        function onModelIdChanged() { root.refreshMemoryEstimate() }
+    }
+
+    Connections {
+        target: LaunchProfiles
+        function onProfileChanged() { root.refreshMemoryEstimate() }
     }
 
     function saveValues() {
@@ -81,8 +108,8 @@ Item {
             wrapMode: Text.WordWrap
             font.pixelSize: Theme.footnoteSize
             color: Theme.helpColor
-            visible: root.memoryEstimate.valid === true
-            text: root.memoryEstimate.valid === true
+            visible: root.hasValidEstimate
+            text: root.hasValidEstimate
                   ? qsTr("Video memory for this model: %1 of %2 on this card — weights %3, KV cache %4, working set %5, overhead %6.")
                         .arg(root.memoryEstimate.requiredLabel)
                         .arg(root.memoryEstimate.vramLabel)
@@ -98,7 +125,7 @@ Item {
             wrapMode: Text.WordWrap
             font.pixelSize: Theme.footnoteSize
             color: Theme.helpColor
-            visible: root.memoryEstimate.cpuOffload === true && root.memoryEstimate.overVramBudget === true
+            visible: root.hasValidEstimate && root.memoryEstimate.cpuOffload === true && root.memoryEstimate.overVramBudget === true
             text: qsTr("Partial offload: the card holds %1 of the weights, %2 stay in RAM — RAM >= %3 of %4 on this machine.")
                   .arg(root.memoryEstimate.splitInVramLabel)
                   .arg(root.memoryEstimate.splitInRamLabel)
@@ -111,7 +138,7 @@ Item {
             wrapMode: Text.WordWrap
             font.pixelSize: Theme.footnoteSize
             color: Theme.error
-            visible: root.memoryEstimate.overVramBudget === true && root.memoryEstimate.cpuOffload !== true
+            visible: root.hasValidEstimate && root.memoryEstimate.overVramBudget === true && root.memoryEstimate.cpuOffload !== true
             text: qsTr("The model does not fit in this card's video memory. Lower the number of GPU layers or the context window, or pick a smaller quantization.")
         }
 
@@ -120,7 +147,7 @@ Item {
             wrapMode: Text.WordWrap
             font.pixelSize: Theme.footnoteSize
             color: Theme.error
-            visible: root.memoryEstimate.overRamBudget === true
+            visible: root.hasValidEstimate && root.memoryEstimate.overRamBudget === true
             text: qsTr("Not enough RAM for partial offload: the model needs %1, this machine has %2.")
                   .arg(root.memoryEstimate.requiredRamLabel)
                   .arg(root.memoryEstimate.ramLabel)

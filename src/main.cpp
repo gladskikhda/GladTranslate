@@ -122,6 +122,7 @@ int main(int argc, char *argv[])
     QObject::connect(&i18n, &gladtranslate::I18n::languageApplied, &engine, [&engine]() { engine.retranslate(); });
     QObject::connect(&i18n, &gladtranslate::I18n::languageApplied, &runtimeHost, &gladtranslate::RuntimeHost::retranslate);
     QObject::connect(&i18n, &gladtranslate::I18n::languageApplied, &selfTestController, &gladtranslate::SelfTestController::retranslate);
+    QObject::connect(&i18n, &gladtranslate::I18n::languageApplied, &appController, &gladtranslate::AppController::retranslate);
 
     i18n.applyInitial();
 

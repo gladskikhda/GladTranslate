@@ -92,6 +92,7 @@ public:
     Q_INVOKABLE void clearSource();
     Q_INVOKABLE void copyTranslation();
     Q_INVOKABLE void pasteSource();
+    void retranslate();
 
 signals:
     void sourceTextChanged();

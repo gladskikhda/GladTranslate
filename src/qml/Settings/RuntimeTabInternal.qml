@@ -134,10 +134,18 @@ ColumnLayout {
         readonly property bool failed: RuntimeInstaller.state === RuntimeInstaller.Error
         readonly property bool catalogEmpty: RuntimeInstaller.releaseCount === 0
         readonly property bool candidateInstalled: RuntimeInstaller.candidateInstalled
-        readonly property bool offered: RuntimeInstaller.hasUpdate
+        readonly property bool candidateIsActive: RuntimeInstaller.installedBuild.length > 0
+                                                  && RuntimeInstaller.releaseIsActive(RuntimeInstaller.selectedRelease)
+        readonly property bool offered: !updatesCard.catalogEmpty
+                                        && RuntimeInstaller.candidateTag.length > 0
+                                        && !updatesCard.candidateIsActive
+                                        && !updatesCard.installing
+                                        && !updatesCard.fetching
+                                        && !updatesCard.failed
         readonly property bool upToDate: !updatesCard.offered
                                        && !updatesCard.failed && !updatesCard.fetching
                                        && !updatesCard.installing && !updatesCard.catalogEmpty
+                                       && RuntimeInstaller.installedBuild.length > 0
 
         Layout.fillWidth: true
         implicitHeight: updatesColumn.implicitHeight + Theme.spacing * 2
@@ -284,7 +292,9 @@ ColumnLayout {
 
                 LLOButton {
                     visible: updatesCard.offered
-                    text: updatesCard.candidateInstalled ? qsTr("Activate") : qsTr("Update")
+                    text: updatesCard.candidateInstalled
+                          ? qsTr("Activate")
+                          : (RuntimeInstaller.installedBuild.length === 0 ? qsTr("Install") : qsTr("Update"))
                     emphasis: true
                     enabled: !RuntimeInstaller.busy
                     onClicked: {

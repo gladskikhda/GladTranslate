@@ -65,9 +65,9 @@ ApplicationWindow {
 
     function saveAll() {
         glossariesSection.flushActiveEdit()
-        if (modelsSection.saveValues() === false)
-            return false
         if (runtimeSection.saveValues() === false)
+            return false
+        if (modelsSection.saveValues() === false)
             return false
         requestTab.saveValues()
         interfaceSection.saveValues()

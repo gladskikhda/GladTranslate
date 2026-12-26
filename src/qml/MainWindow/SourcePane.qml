@@ -45,7 +45,8 @@ Rectangle {
 
                 LLOComboBox {
                     id: sourceLangCombo
-                    Layout.preferredWidth: 160
+                    Layout.preferredWidth: 145
+                    Layout.minimumWidth: 100
                     model: Controller.sourceLanguages
                     textRole: "label"
                     valueRole: "code"
@@ -71,7 +72,7 @@ Rectangle {
 
                 IconToolButton {
                     iconName: "clipboard-copy"
-                    text: qsTr("Paste")
+                    text: root.width >= 560 ? qsTr("Paste") : ""
                     enabled: !Controller.busy
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("Paste from clipboard")
@@ -80,7 +81,7 @@ Rectangle {
 
                 IconToolButton {
                     iconName: "trash-2"
-                    text: qsTr("Clear")
+                    text: root.width >= 560 ? qsTr("Clear") : ""
                     enabled: !Controller.busy && Controller.sourceText.length > 0
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("Clear source text")

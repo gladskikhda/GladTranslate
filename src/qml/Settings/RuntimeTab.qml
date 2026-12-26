@@ -94,12 +94,14 @@ ColumnLayout {
     RuntimeTabInternal {
         id: rtInternal
         Layout.fillWidth: true
+        visible: Settings.connectionMode !== "external"
         onEdited: runtimeLayout.edited()
     }
 
     RuntimeTabExternal {
         id: rtExternal
         Layout.fillWidth: true
+        visible: Settings.connectionMode === "external"
         onEdited: runtimeLayout.edited()
     }
 

@@ -51,6 +51,13 @@ ToolBar {
         }
     }
 
+    Connections {
+        target: I18n
+        function onLanguageApplied() {
+            headerRoot.glossaryModel = headerRoot.glossaryOptions()
+        }
+    }
+
     background: Rectangle {
         color: Theme.surface
 
@@ -231,14 +238,14 @@ ToolBar {
     }
 
     Shortcut {
-        sequence: StandardKey.Open
+        sequences: [StandardKey.Open]
         context: Qt.ApplicationShortcut
         enabled: !Controller.busy
         onActivated: headerRoot.openFileRequested()
     }
 
     Shortcut {
-        sequence: StandardKey.Save
+        sequences: [StandardKey.Save]
         context: Qt.ApplicationShortcut
         enabled: !Controller.busy && Controller.targetText.length > 0
         onActivated: headerRoot.saveTranslationRequested()

@@ -6,6 +6,7 @@
 
 #include "config/SettingsStore.h"
 #include "core/ModelProfiles.h"
+#include "gladllm/ModelQuantModel.h"
 #include "runtime/RuntimeHost.h"
 #include "runtime/SelfTestController.h"
 #include "testsettings.h"
@@ -128,6 +129,51 @@ private slots:
         QCOMPARE(binding->defaultRank, 1);
     }
 
+    void modelInstallerExposesTranslateQuantModelAndDefaults()
+    {
+        QTemporaryDir runtimeDir;
+        QVERIFY(runtimeDir.isValid());
+
+        SettingsStore settings;
+        settings.setRuntimeRootDir(runtimeDir.path());
+        settings.setRuntimeModelsDir(runtimeDir.filePath(QStringLiteral("models")));
+        settings.setRuntimeModeForAllRoles(QStringLiteral("managed"));
+
+        ModelProfiles::Profile externalOnly;
+        externalOnly.id = QStringLiteral("external-universal");
+        externalOnly.title = QStringLiteral("External");
+        externalOnly.externalOnly = true;
+        ModelProfiles::TranslateRole externalRole;
+        externalRole.alias = externalOnly.id;
+        externalRole.wireProtocol = QStringLiteral("chat");
+        externalRole.endpoint = QStringLiteral("/v1/chat/completions");
+        externalOnly.roles.insert(QStringLiteral("translate"), externalRole);
+
+        const QList<ModelProfiles::Profile> profiles = {
+            makeFixtureProfile(QStringLiteral("hy-mt3-1.8b"), 2, QStringLiteral("org/hy-mt3-1.8b"), QStringLiteral("Q4_K_M")),
+            makeFixtureProfile(QStringLiteral("hy-mt3-7b"), 1, QStringLiteral("org/hy-mt3-7b"), QStringLiteral("Q4_K_M")),
+            externalOnly,
+        };
+
+        RuntimeHost host(settings, profiles);
+        auto *qm = qobject_cast<gladllm::ModelQuantModel *>(host.modelInstaller().quantModel(QStringLiteral("translate")));
+        QVERIFY(qm != nullptr);
+        QCOMPARE(qm->rowCount(), 2);
+
+        const QVariantList defaults = host.modelInstaller().defaultTaskChoices(16LL * 1024 * 1024 * 1024);
+        QCOMPARE(defaults.size(), 1);
+        const QVariantMap picked = defaults.first().toMap();
+        QCOMPARE(picked.value(QStringLiteral("task")).toString(), QStringLiteral("translate"));
+        QCOMPARE(picked.value(QStringLiteral("key")).toString(), QStringLiteral("hy-mt3-7b"));
+        QCOMPARE(picked.value(QStringLiteral("quantId")).toString(), QStringLiteral("Q4_K_M"));
+
+        const QVariantList missing = host.modelInstaller().applyTaskChoices(defaults);
+        QCOMPARE(missing.size(), 1);
+        const QVariantMap item = missing.first().toMap();
+        QCOMPARE(item.value(QStringLiteral("key")).toString(), QStringLiteral("hy-mt3-7b"));
+        QCOMPARE(item.value(QStringLiteral("quantId")).toString(), QStringLiteral("Q4_K_M"));
+    }
+
     void selfTestSucceedsAgainstMockServer()
     {
         MockServerGuard server;
@@ -135,7 +181,7 @@ private slots:
         QVERIFY2(!baseUrl.isEmpty(), "mock_llama_server failed to start");
 
         SettingsStore settings;
-        settings.setConnectionMode(QStringLiteral("external"));
+        settings.setRuntimeModeForAllRoles(QStringLiteral("external"));
         settings.setBaseUrl(baseUrl);
         settings.setModelName(QStringLiteral("hy-mt3-1.8b"));
         settings.setModelId(QStringLiteral("hy-mt3-1.8b"));

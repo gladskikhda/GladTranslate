@@ -18,8 +18,35 @@ Item {
     property var quantOptions: []
     property bool loading: false
     property bool revealHfToken: false
+    property string downloadingKey: ""
+    property string downloadingQuantId: ""
+    property string downloadBusyError: ""
 
     readonly property var translateModel: ModelInstaller.quantModel("translate")
+    readonly property var currentQuant: {
+        const target = root.selectedQuantId.toLowerCase()
+        for (const q of root.quantOptions) {
+            if ((q.id || "").toLowerCase() === target)
+                return q
+        }
+        return null
+    }
+    readonly property bool installerActive: ModelInstaller.busy || ModelInstaller.taskQueueActive
+    readonly property bool selectedQuantInstalled: !!(root.currentQuant && root.currentQuant.installed)
+    readonly property bool selectedQuantActive: !!(root.currentQuant && root.currentQuant.active)
+    readonly property bool selectedQuantDownloading: root.installerActive
+        && (root.downloadingKey.length > 0
+            ? (root.downloadingKey === root.selectedKey
+               && root.downloadingQuantId.toLowerCase() === root.selectedQuantId.toLowerCase())
+            : (Settings.modelId === root.selectedKey && !root.selectedQuantInstalled))
+
+    onInstallerActiveChanged: {
+        if (!root.installerActive) {
+            root.downloadingKey = ""
+            root.downloadingQuantId = ""
+            root.downloadBusyError = ""
+        }
+    }
 
     function fmtBytes(bytes) {
         if (!bytes || bytes <= 0)
@@ -33,9 +60,12 @@ Item {
 
     function loadValues() {
         root.loading = true
-        ModelInstaller.refreshInstalled()
-        ModelInstaller.reloadPresets()
-        ModelInstaller.rescanRegistry()
+        root.downloadBusyError = ""
+        if (!root.installerActive) {
+            ModelInstaller.refreshInstalled()
+            ModelInstaller.reloadPresets()
+            ModelInstaller.rescanRegistry()
+        }
         hfTokenField.load()
         syncFromInstaller()
         root.loading = false
@@ -95,12 +125,34 @@ Item {
         root.selectedQuantId = pick
     }
 
+    function refreshSelectedQuants() {
+        if (!root.translateModel)
+            return
+        if (root.selectedKey.length === 0) {
+            syncFromInstaller()
+            return
+        }
+        const row = root.translateModel.rowFor(root.selectedKey)
+        if (!row || !row.key) {
+            syncFromInstaller()
+            return
+        }
+        updateQuantsForKey(root.selectedKey, root.selectedQuantId)
+    }
+
     function saveValues() {
         hfTokenField.save()
+        root.downloadBusyError = ""
         if (Settings.connectionMode === "external")
             return true
         if (root.selectedKey.length === 0 || root.selectedQuantId.length === 0)
             return true
+        if (root.selectedQuantDownloading || root.selectedQuantActive)
+            return true
+        if (!root.selectedQuantInstalled && root.installerActive) {
+            root.downloadBusyError = qsTr("Wait for the current download to finish or cancel it before selecting another model to download.")
+            return false
+        }
 
         const missing = ModelInstaller.applyTaskChoices([{
             task: "translate",
@@ -116,6 +168,7 @@ Item {
     }
 
     function cancelValues() {
+        root.downloadBusyError = ""
         hfTokenField.load()
         syncFromInstaller()
     }
@@ -133,6 +186,16 @@ Item {
         function onTaskRuntimeModesChanged() {
             if (!root.loading)
                 root.syncFromInstaller()
+        }
+    }
+
+    Connections {
+        target: ModelInstaller
+        function onInstalledChanged() {
+            root.refreshSelectedQuants()
+        }
+        function onPresetsChanged() {
+            root.refreshSelectedQuants()
         }
     }
 
@@ -223,6 +286,7 @@ Item {
                                 onTapped: {
                                     if (root.selectedKey !== modelRow.key) {
                                         root.selectedKey = modelRow.key
+                                        root.downloadBusyError = ""
                                         root.updateQuantsForKey(modelRow.key, "")
                                         if (!root.loading)
                                             root.edited()
@@ -318,6 +382,7 @@ Item {
                                             const q = root.quantOptions[idx]
                                             if (q) {
                                                 root.selectedQuantId = q.id
+                                                root.downloadBusyError = ""
                                                 if (!root.loading)
                                                     root.edited()
                                             }
@@ -327,23 +392,25 @@ Item {
                                     Item { Layout.fillWidth: true }
 
                                     LLOButton {
-                                        text: {
-                                            for (const q of root.quantOptions) {
-                                                if (q.id === root.selectedQuantId)
-                                                    return q.installed ? qsTr("Use selected") : qsTr("Download")
-                                            }
-                                            return qsTr("Apply")
-                                        }
-                                        emphasis: true
-                                        enabled: !ModelInstaller.busy && root.selectedQuantId.length > 0
+                                        text: root.selectedQuantDownloading
+                                              ? qsTr("Downloading…")
+                                              : (root.selectedQuantActive
+                                                 ? qsTr("Active")
+                                                 : (root.selectedQuantInstalled ? qsTr("Use selected") : qsTr("Download")))
+                                        emphasis: !root.selectedQuantActive && !root.selectedQuantDownloading
+                                        enabled: !root.installerActive && !root.selectedQuantActive && root.selectedQuantId.length > 0
                                         onClicked: {
+                                            root.downloadBusyError = ""
                                             const missing = ModelInstaller.applyTaskChoices([{
                                                 task: "translate",
                                                 key: root.selectedKey,
                                                 quantId: root.selectedQuantId
                                             }])
-                                            if (missing.length > 0)
+                                            if (missing.length > 0) {
+                                                root.downloadingKey = root.selectedKey
+                                                root.downloadingQuantId = root.selectedQuantId
                                                 ModelInstaller.queueTaskInstalls(missing)
+                                            }
                                         }
                                     }
                                 }
@@ -359,23 +426,33 @@ Item {
                         color: Theme.textMuted
                         text: qsTr("No translation model profiles found.")
                     }
+
+                    LLOLabel {
+                        Layout.fillWidth: true
+                        visible: root.downloadBusyError.length > 0
+                        wrapMode: Text.WordWrap
+                        font.pixelSize: Theme.footnoteSize
+                        color: Theme.error
+                        text: root.downloadBusyError
+                    }
                 }
             }
 
             ColumnLayout {
                 Layout.fillWidth: true
-                visible: ModelInstaller.busy
+                visible: root.installerActive || ModelInstaller.state === ModelInstaller.Error
                 spacing: Theme.spacingSmall
 
                 InstallerStatusLabel {
                     Layout.fillWidth: true
                     isError: ModelInstaller.state === ModelInstaller.Error
-                    busy: ModelInstaller.busy
+                    busy: root.installerActive
                     statusText: ModelInstaller.statusMessage
                 }
                 InstallerProgressRow {
                     Layout.fillWidth: true
-                    busy: ModelInstaller.busy
+                    visible: root.installerActive
+                    busy: root.installerActive
                     progress: ModelInstaller.progress
                     cancelVisible: ModelInstaller.taskQueueActive
                     onCancelClicked: ModelInstaller.cancelTaskInstalls()
@@ -463,7 +540,7 @@ Item {
                                 color: Theme.textSecondary
                             }
                             LLOLabel {
-                                Layout.preferredWidth: 140
+                                Layout.preferredWidth: 185
                                 elide: Text.ElideRight
                                 wrapMode: Text.NoWrap
                                 font.pixelSize: Theme.bodySmallSize
@@ -587,9 +664,17 @@ Item {
 
         parent: Overlay.overlay
         anchors.centerIn: parent
-        modal: false
+        modal: true
+        width: 420
         standardButtons: Dialog.NoButton
         title: qsTr("Download model")
+
+        background: Rectangle {
+            color: Theme.surface
+            radius: Theme.dialogRadius
+            border.color: Theme.border
+            border.width: 1
+        }
 
         ColumnLayout {
             spacing: Theme.spacingSmall
@@ -609,8 +694,10 @@ Item {
         footer: DialogButtons {
             cancelText: qsTr("Cancel")
             acceptText: qsTr("Download")
-            acceptEnabled: !ModelInstaller.busy
+            acceptEnabled: !root.installerActive
             onAccepted: {
+                root.downloadingKey = missingDialog.items.length > 0 ? missingDialog.items[0].key : ""
+                root.downloadingQuantId = missingDialog.items.length > 0 ? missingDialog.items[0].quantId : ""
                 ModelInstaller.queueTaskInstalls(missingDialog.items)
                 missingDialog.close()
             }

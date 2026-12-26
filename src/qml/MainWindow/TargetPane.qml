@@ -61,7 +61,8 @@ Rectangle {
 
                 LLOComboBox {
                     id: targetLangCombo
-                    Layout.preferredWidth: 160
+                    Layout.preferredWidth: 145
+                    Layout.minimumWidth: 100
                     model: Controller.targetLanguages
                     textRole: "label"
                     valueRole: "code"
@@ -87,7 +88,7 @@ Rectangle {
 
                 IconToolButton {
                     iconName: "clipboard-copy"
-                    text: qsTr("Copy")
+                    text: root.width >= 660 ? qsTr("Copy") : ""
                     enabled: Controller.targetText.length > 0
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("Copy translation to clipboard")
@@ -96,7 +97,7 @@ Rectangle {
 
                 IconToolButton {
                     iconName: "upload"
-                    text: qsTr("Save")
+                    text: root.width >= 660 ? qsTr("Save") : ""
                     enabled: Controller.targetText.length > 0 && !Controller.busy
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("Save translation to a file")

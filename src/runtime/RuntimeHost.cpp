@@ -28,16 +28,28 @@ gladllm::SecretStatus toSecretStatus(SecretStore::Status status)
     return gladllm::SecretStatus::Failed;
 }
 
+gladllm::TaskRegistry buildTaskRegistry()
+{
+    gladllm::TaskRegistry tasks;
+    RuntimeHost::registerTasks(tasks);
+    return tasks;
+}
+
+gladllm::KnownModels buildKnownModels(const QList<ModelProfiles::Profile> &profiles)
+{
+    gladllm::KnownModels models;
+    models.set(modelDescriptorsFromProfiles(profiles));
+    return models;
+}
+
 }  // namespace
 
 RuntimeHost::RuntimeHost(SettingsStore &settings, const QList<ModelProfiles::Profile> &profiles, QObject *parent)
-    : QObject(parent), m_profiles(profiles), m_runtimeSettings(settings), m_installedState(m_runtimeSettings), m_launchProfiles(m_runtimeSettings, m_knownModels),
-      m_runtime(m_runtimeSettings, m_launchProfiles, m_tasks, m_knownModels, &m_installedState), m_runtimeInstaller(m_runtimeSettings, m_installedState),
-      m_modelInstaller(m_runtimeSettings, m_runtime, m_installedState, m_tasks, m_knownModels), m_connectionProbe(m_runtimeSettings), m_runtimeLog(settings)
+    : QObject(parent), m_profiles(profiles), m_runtimeSettings(settings), m_tasks(buildTaskRegistry()), m_knownModels(buildKnownModels(m_profiles)), m_installedState(m_runtimeSettings),
+      m_launchProfiles(m_runtimeSettings, m_knownModels), m_runtime(m_runtimeSettings, m_launchProfiles, m_tasks, m_knownModels, &m_installedState),
+      m_runtimeInstaller(m_runtimeSettings, m_installedState), m_modelInstaller(m_runtimeSettings, m_runtime, m_installedState, m_tasks, m_knownModels), m_connectionProbe(m_runtimeSettings),
+      m_runtimeLog(settings)
 {
-    registerTasks(m_tasks);
-    m_knownModels.set(modelDescriptorsFromProfiles(m_profiles));
-
     const gladllm::SecretProvider provider = secretProvider();
     m_runtime.setSecretProvider(provider);
     m_runtime.setTaskMessageHandler(&RuntimeHost::taskMessage);

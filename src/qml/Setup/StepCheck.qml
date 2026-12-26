@@ -19,10 +19,11 @@ Item {
 
     property string phase: "idle"
     property string failureKind: ""
+    property bool userCancelled: false
 
     readonly property bool needsRuntime: !Runtime.serverPathValid
     readonly property bool needsModels: missingChoices.length > 0
-    readonly property bool chainBusy: RuntimeInstaller.busy || ModelInstaller.busy || SelfTest.selftestRunning
+    readonly property bool chainBusy: RuntimeInstaller.busy || ModelInstaller.busy || ModelInstaller.taskQueueActive || SelfTest.selftestRunning
 
     readonly property real totalDownloadBytes: {
         let total = 0
@@ -116,6 +117,7 @@ Item {
         if (visible && !chainBusy) {
             phase = "idle"
             failureKind = ""
+            userCancelled = false
         }
     }
 
@@ -132,6 +134,7 @@ Item {
     function startChain() {
         if (chainBusy)
             return
+        userCancelled = false
         failureKind = ""
         if (needsRuntime) {
             phase = "runtime"
@@ -158,13 +161,19 @@ Item {
     Connections {
         target: RuntimeInstaller
         function onStateChanged() {
-            if (phase !== "runtime")
+            if (!root.visible || phase !== "runtime")
                 return
             if (RuntimeInstaller.state === RuntimeInstaller.Installed)
                 startModelQueue()
             else if (RuntimeInstaller.state === RuntimeInstaller.Error) {
-                failureKind = "runtimeDownloadFailed"
-                phase = "failed"
+                if (root.userCancelled) {
+                    root.userCancelled = false
+                    failureKind = ""
+                    phase = "idle"
+                } else {
+                    failureKind = "runtimeDownloadFailed"
+                    phase = "failed"
+                }
             }
         }
     }
@@ -172,9 +181,13 @@ Item {
     Connections {
         target: ModelInstaller
         function onTaskQueueStateChanged() {
-            if (phase !== "models" || ModelInstaller.taskQueueActive)
+            if (!root.visible || phase !== "models" || ModelInstaller.taskQueueActive)
                 return
-            if (ModelInstaller.state === ModelInstaller.Error) {
+            if (root.userCancelled) {
+                root.userCancelled = false
+                failureKind = ""
+                phase = "idle"
+            } else if (ModelInstaller.state === ModelInstaller.Error) {
                 failureKind = "modelDownloadFailed"
                 phase = "failed"
             } else {
@@ -186,7 +199,7 @@ Item {
     Connections {
         target: SelfTest
         function onSelftestFinished() {
-            if (phase !== "check" || SelfTest.selftestRunning)
+            if (!root.visible || phase !== "check" || SelfTest.selftestRunning)
                 return
             if (SelfTest.selftestOk) {
                 failureKind = ""
@@ -325,23 +338,29 @@ Item {
             busy: RuntimeInstaller.busy
             progress: RuntimeInstaller.progress
             cancelVisible: true
-            onCancelClicked: RuntimeInstaller.cancelInstall()
+            onCancelClicked: {
+                root.userCancelled = true
+                RuntimeInstaller.cancelInstall()
+            }
         }
 
         InstallerStatusLabel {
             Layout.fillWidth: true
-            visible: root.phase === "models" && ModelInstaller.busy
+            visible: root.phase === "models" && (ModelInstaller.busy || ModelInstaller.taskQueueActive)
             isError: ModelInstaller.state === ModelInstaller.Error
-            busy: ModelInstaller.busy
+            busy: ModelInstaller.busy || ModelInstaller.taskQueueActive
             statusText: ModelInstaller.statusMessage
         }
         InstallerProgressRow {
             Layout.fillWidth: true
-            visible: root.phase === "models" && ModelInstaller.busy
-            busy: ModelInstaller.busy
+            visible: root.phase === "models" && (ModelInstaller.busy || ModelInstaller.taskQueueActive)
+            busy: ModelInstaller.busy || ModelInstaller.taskQueueActive
             progress: ModelInstaller.progress
             cancelVisible: true
-            onCancelClicked: ModelInstaller.cancelTaskInstalls()
+            onCancelClicked: {
+                root.userCancelled = true
+                ModelInstaller.cancelTaskInstalls()
+            }
         }
 
         Item { Layout.fillHeight: true }

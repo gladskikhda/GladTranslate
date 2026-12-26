@@ -184,6 +184,7 @@ ColumnLayout {
                     revealed: extRoot.revealKeys
                     emptyHint: qsTr("optional API key")
                     commit: function(text) { Settings.setApiKey(text) }
+                    onTyped: if (!extRoot.loading) extRoot.edited()
                 }
             }
 

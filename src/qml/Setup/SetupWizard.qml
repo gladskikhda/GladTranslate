@@ -129,6 +129,7 @@ Dialog {
             LLOButton {
                 text: qsTr("Back")
                 visible: wizard.canGoBack
+                enabled: !(wizard.currentStep === stepCheck && stepCheck.chainBusy)
                 onClicked: {
                     if (wizard.currentStep === stepExternal)
                         stepExternal.revertValues()
