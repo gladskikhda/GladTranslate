@@ -238,7 +238,7 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: cardCol.implicitHeight + Theme.spacing * 2
                     radius: Theme.radius
-                    color: card.selected ? Theme.cardAccentBg : Theme.surface
+                    color: card.selected ? Theme.surfaceSunken : Theme.surface
                     border.color: card.selected ? Theme.accent : Theme.border
                     border.width: card.selected ? 2 : 1
 

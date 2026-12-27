@@ -15,7 +15,7 @@ ToolButton {
     property bool stopMode: false
 
     font: Theme.button
-    implicitHeight: Theme.controlHeight
+    implicitHeight: 28
     implicitWidth: leftPadding + rightPadding + contentItem.implicitWidth
     leftPadding: 5
     rightPadding: 5

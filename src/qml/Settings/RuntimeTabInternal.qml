@@ -231,7 +231,7 @@ ColumnLayout {
                     implicitWidth: errorBadge.implicitWidth + Theme.spacing * 2
                     implicitHeight: errorBadge.implicitHeight + Theme.spacingSmall * 2
                     radius: Theme.controlRadius
-                    color: Theme.errorBg
+                    color: Theme.diffRemovedBg
                     border.color: Theme.error
                     border.width: 1
 

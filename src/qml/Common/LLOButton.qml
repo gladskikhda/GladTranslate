@@ -12,7 +12,6 @@ Button {
     property bool subtle: false
 
     font: Theme.button
-    implicitHeight: Theme.controlHeight
 
     background: Rectangle {
         radius: Theme.controlRadius
@@ -43,7 +42,7 @@ Button {
         text: control.text
         font: control.font
         color: !control.enabled ? Theme.textMuted
-                                : control.emphasis ? Theme.accentText
+                                : control.emphasis ? (Theme.dark ? "#1c1c1c" : "#ffffff")
                                 : (control.subtle && !control.hovered
                                    ? Theme.textSecondary : Theme.textPrimary)
         horizontalAlignment: Text.AlignHCenter

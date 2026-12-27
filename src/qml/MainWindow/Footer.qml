@@ -167,7 +167,7 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: visible ? errorBannerRow.implicitHeight + Theme.spacingMedium : 0
             visible: Controller.errorMessage.length > 0 && !root.errorDismissed
-            color: Theme.errorBg
+            color: Theme.diffRemovedBg
             border.color: Theme.error
             border.width: 1
 

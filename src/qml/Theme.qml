@@ -21,13 +21,11 @@ QtObject {
     readonly property color textSecondary: dark ? "#b4b4b4" : "#4a4a4a"
     readonly property color textMuted: dark ? "#7a7a7a" : "#8c8c8c"
 
-    readonly property color accent: dark ? "#60a5fa" : "#2563eb"
-    readonly property color accentText: "#ffffff"
+    readonly property color accent: dark ? "#b0b0b0" : "#4a4a4a"
     readonly property color selected: dark ? "#333333" : "#e2e2e2"
     readonly property color accentAttention: "#EF6C00"
 
     readonly property color error: "#c0392b"
-    readonly property color errorBg: dark ? "#3f1d1d" : "#fde8e8"
     readonly property color success: "#27ae60"
     readonly property color warning: "#e6b800"
     readonly property color warningBg: dark ? "#3a2f12" : "#fdf3d7"
@@ -41,6 +39,10 @@ QtObject {
     readonly property color cardAccent: dark ? "#60a5fa" : "#3b82f6"
     readonly property color cardAccentBg: dark ? "#1c3450" : "#eff6ff"
     readonly property color panelHeaderBg: dark ? "#232323" : "#f6f7f9"
+    readonly property color diffRemovedBg: dark ? "#4a2020" : "#fee2e2"
+    readonly property color diffRemovedText: dark ? "#fca5a5" : "#991b1b"
+    readonly property color diffAddedBg: dark ? "#123a25" : "#dcfce7"
+    readonly property color diffAddedText: dark ? "#86efac" : "#166534"
 
     readonly property int spacingTiny: 2
     readonly property int spacingSmall: 4

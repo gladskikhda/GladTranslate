@@ -9,7 +9,7 @@ Dialog {
     id: root
 
     property string prompt: ""
-    property string confirmText: ""
+    property string confirmText: qsTr("Continue")
     property color promptColor: Theme.textPrimary
 
     signal confirmed()

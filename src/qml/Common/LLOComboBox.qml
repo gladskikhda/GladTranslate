@@ -12,7 +12,7 @@ ComboBox {
 
     padding: 0
     leftPadding: Theme.spacing
-    rightPadding: Theme.spacing + Theme.iconSizeSmall + 2
+    rightPadding: Theme.spacing + 14
 
     background: Rectangle {
         implicitWidth: 120

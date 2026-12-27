@@ -278,9 +278,9 @@ Item {
                             width: modelsList.width
                             implicitHeight: rowCol.implicitHeight + Theme.spacing * 2
                             radius: Theme.controlRadius
-                            color: modelRow.isSelected ? Theme.cardAccentBg : Theme.surface
+                            color: modelRow.isSelected ? Theme.surfaceSunken : Theme.surface
                             border.color: modelRow.isSelected ? Theme.accent : Theme.border
-                            border.width: modelRow.isSelected ? 1 : 1
+                            border.width: 1
 
                             TapHandler {
                                 onTapped: {

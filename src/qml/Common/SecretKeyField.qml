@@ -48,7 +48,6 @@ RowLayout {
         selectByMouse: true
         echoMode: root.revealed ? TextInput.Normal : TextInput.Password
         placeholderText: root.emptyHint
-        font.pixelSize: Theme.bodySize
         onTextEdited: {
             root.edited = true
             keyField.text = root.plainText(keyField.text)

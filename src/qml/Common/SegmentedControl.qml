@@ -12,7 +12,7 @@ Rectangle {
 
     signal activated(int index)
 
-    readonly property int optionIconSize: Theme.iconSizeSmall
+    readonly property int optionIconSize: 13
     readonly property int optionPadding: 10
 
     implicitWidth: row.implicitWidth + 4
@@ -96,7 +96,7 @@ Rectangle {
                     Text {
                         id: segmentLabel
                         text: segment.label
-                        font: Theme.bodySmall
+                        font: Theme.body
                         color: segment.available ? Theme.textPrimary : Theme.textMuted
                         anchors.left: parent.left
                         anchors.leftMargin: segment.icon !== ""

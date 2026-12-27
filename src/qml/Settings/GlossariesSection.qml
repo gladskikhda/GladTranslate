@@ -291,24 +291,12 @@ Item {
                             onEditingFinished: root.updateEntryField(entryRow.index, "note", text)
                         }
 
-                        ToolButton {
-                            implicitWidth: Theme.controlHeight
-                            implicitHeight: Theme.controlHeight
+                        IconToolButton {
+                            iconName: "trash-2"
+                            text: ""
                             onClicked: root.removeRow(entryRow.index)
                             ToolTip.visible: hovered
                             ToolTip.text: qsTr("Remove row")
-
-                            contentItem: Item {
-                                implicitWidth: removeIcon.size
-                                implicitHeight: removeIcon.size
-                                Icon {
-                                    id: removeIcon
-                                    anchors.centerIn: parent
-                                    name: "trash-2"
-                                    size: Theme.iconSizeMedium
-                                    color: Theme.textSecondary
-                                }
-                            }
                         }
                     }
                 }
@@ -367,6 +355,13 @@ Item {
         title: qsTr("New glossary")
         standardButtons: Dialog.NoButton
 
+        background: Rectangle {
+            color: Theme.surface
+            radius: Theme.dialogRadius
+            border.color: Theme.border
+            border.width: 1
+        }
+
         onOpened: newGlossaryField.forceActiveFocus()
 
         contentItem: TextField {
@@ -404,6 +399,13 @@ Item {
         title: qsTr("Rename glossary")
         standardButtons: Dialog.NoButton
 
+        background: Rectangle {
+            color: Theme.surface
+            radius: Theme.dialogRadius
+            border.color: Theme.border
+            border.width: 1
+        }
+
         onOpened: renameGlossaryField.forceActiveFocus()
 
         contentItem: TextField {
@@ -437,6 +439,13 @@ Item {
         width: 400
         title: qsTr("Delete glossary?")
         standardButtons: Dialog.NoButton
+
+        background: Rectangle {
+            color: Theme.surface
+            radius: Theme.dialogRadius
+            border.color: Theme.border
+            border.width: 1
+        }
 
         contentItem: LLOLabel {
             width: deleteGlossaryDialog.availableWidth

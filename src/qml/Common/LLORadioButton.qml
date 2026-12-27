@@ -17,8 +17,8 @@ RadioButton {
     indicator: Rectangle {
         x: control.leftPadding
         anchors.verticalCenter: parent.verticalCenter
-        width: Theme.iconSizeMedium
-        height: Theme.iconSizeMedium
+        width: 16
+        height: 16
         radius: width / 2
         color: Theme.surface
         border.color: control.checked ? Theme.accent : Theme.border
@@ -27,8 +27,8 @@ RadioButton {
 
         Rectangle {
             anchors.centerIn: parent
-            width: Theme.spacing
-            height: Theme.spacing
+            width: 8
+            height: 8
             radius: width / 2
             color: Theme.accent
             visible: control.checked

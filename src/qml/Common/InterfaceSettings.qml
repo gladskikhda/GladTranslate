@@ -39,7 +39,7 @@ ColumnLayout {
         }
     }
 
-    Item { implicitHeight: Theme.spacingSmall }
+    Item { implicitHeight: 6 }
 
     LLOLabel {
         text: qsTr("Theme")

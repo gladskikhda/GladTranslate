@@ -14,8 +14,8 @@ CheckBox {
     indicator: Rectangle {
         x: control.leftPadding
         anchors.verticalCenter: parent.verticalCenter
-        width: Theme.iconSizeMedium
-        height: Theme.iconSizeMedium
+        width: 16
+        height: 16
         radius: Theme.controlRadius
         color: control.checked ? Theme.accent : Theme.surface
         border.color: control.checked ? Theme.accent : Theme.border
@@ -28,7 +28,7 @@ CheckBox {
             visible: control.checked
             font.pixelSize: Theme.footnoteSize
             font.bold: true
-            color: Theme.accentText
+            color: Theme.dark ? "#1c1c1c" : "#ffffff"
         }
     }
 
