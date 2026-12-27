@@ -25,11 +25,11 @@ ApplicationWindow {
     signal wizardRequested()
 
     readonly property var sections: [
+        { id: "interface", title: qsTr("Interface"), icon: "monitor" },
+        { id: "glossaries", title: qsTr("Glossaries"), icon: "file-text" },
         { id: "runtime", title: qsTr("Runtime"), icon: "server" },
         { id: "models", title: qsTr("Models"), icon: "box" },
-        { id: "glossaries", title: qsTr("Glossaries"), icon: "file-text" },
-        { id: "request", title: qsTr("Request Parameters"), icon: "wrench" },
-        { id: "interface", title: qsTr("Interface"), icon: "monitor" }
+        { id: "request", title: qsTr("Request Parameters"), icon: "wrench" }
     ]
 
     function bringToFront() {
@@ -196,36 +196,36 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
 
+                    InterfaceSection {
+                        id: interfaceSection
+                        anchors.fill: parent
+                        visible: nav.currentSectionId === "interface"
+                        onEdited: window.dirty = true
+                        onWizardRequested: window.requestWizard()
+                    }
+                    GlossariesSection {
+                        id: glossariesSection
+                        anchors.fill: parent
+                        visible: nav.currentSectionId === "glossaries"
+                    }
                     RuntimeSection {
                         id: runtimeSection
                         anchors.fill: parent
-                        visible: nav.currentIndex === 0
+                        visible: nav.currentSectionId === "runtime"
                         onEdited: window.dirty = true
                     }
                     ModelsSection {
                         id: modelsSection
                         anchors.fill: parent
-                        visible: nav.currentIndex === 1
+                        visible: nav.currentSectionId === "models"
                         onEdited: window.dirty = true
                         onRuntimeSectionRequested: window.showSection("runtime")
-                    }
-                    GlossariesSection {
-                        id: glossariesSection
-                        anchors.fill: parent
-                        visible: nav.currentIndex === 2
                     }
                     RequestTab {
                         id: requestTab
                         anchors.fill: parent
-                        visible: nav.currentIndex === 3
+                        visible: nav.currentSectionId === "request"
                         onEdited: window.dirty = true
-                    }
-                    InterfaceSection {
-                        id: interfaceSection
-                        anchors.fill: parent
-                        visible: nav.currentIndex === 4
-                        onEdited: window.dirty = true
-                        onWizardRequested: window.requestWizard()
                     }
                 }
             }

@@ -564,6 +564,10 @@
         <translation>Downloaded models</translation>
     </message>
     <message>
+        <source>In use</source>
+        <translation>In use</translation>
+    </message>
+    <message>
         <source>Downloaded models will appear here once downloaded.</source>
         <translation>Downloaded models will appear here once downloaded.</translation>
     </message>

@@ -556,6 +556,10 @@
         <translation>Удалить файл модели</translation>
     </message>
     <message>
+        <source>In use</source>
+        <translation>Используется</translation>
+    </message>
+    <message>
         <source>Download</source>
         <translation>Скачать</translation>
     </message>

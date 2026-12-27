@@ -544,7 +544,7 @@ Item {
                                 elide: Text.ElideRight
                                 wrapMode: Text.NoWrap
                                 font.pixelSize: Theme.bodySmallSize
-                                text: fileRow.usageText
+                                text: fileRow.usageCount > 0 ? qsTr("In use") : fileRow.usageText
                                 color: fileRow.usageCount > 0 ? Theme.textPrimary : Theme.textMuted
                             }
                             ToolButton {
