@@ -23,6 +23,7 @@ Item {
 
     readonly property bool needsRuntime: !Runtime.serverPathValid
     readonly property bool needsModels: missingChoices.length > 0
+    readonly property bool canResumeModels: root.phase === "failed" && root.failureKind === "modelDownloadFailed" && ModelInstaller.canResume
     readonly property bool chainBusy: RuntimeInstaller.busy || ModelInstaller.busy || ModelInstaller.taskQueueActive || SelfTest.selftestRunning
 
     readonly property real totalDownloadBytes: {
@@ -134,18 +135,22 @@ Item {
     function startChain() {
         if (chainBusy)
             return
+        const resumeModels = root.canResumeModels
         userCancelled = false
         failureKind = ""
         if (needsRuntime) {
             phase = "runtime"
             RuntimeInstaller.startDownloadAndInstall()
         } else {
-            startModelQueue()
+            startModelQueue(resumeModels)
         }
     }
 
-    function startModelQueue() {
-        if (needsModels) {
+    function startModelQueue(resumeModels) {
+        if (resumeModels === true) {
+            phase = "models"
+            ModelInstaller.resumeInstall()
+        } else if (needsModels) {
             phase = "models"
             ModelInstaller.queueTaskInstalls(missingChoices)
         } else {
@@ -279,7 +284,9 @@ Item {
 
         LLOButton {
             emphasis: true
-            text: root.needsRuntime || root.needsModels ? qsTr("Download and check") : qsTr("Check")
+            text: (!root.needsRuntime && root.canResumeModels)
+                  ? qsTr("Resume download and check")
+                  : (root.needsRuntime || root.needsModels ? qsTr("Download and check") : qsTr("Check"))
             enabled: !root.chainBusy
             onClicked: root.startChain()
         }
@@ -346,20 +353,34 @@ Item {
 
         InstallerStatusLabel {
             Layout.fillWidth: true
-            visible: root.phase === "models" && (ModelInstaller.busy || ModelInstaller.taskQueueActive)
+            visible: (root.phase === "models" && (ModelInstaller.busy || ModelInstaller.taskQueueActive)) || root.canResumeModels
             isError: ModelInstaller.state === ModelInstaller.Error
             busy: ModelInstaller.busy || ModelInstaller.taskQueueActive
             statusText: ModelInstaller.statusMessage
         }
         InstallerProgressRow {
             Layout.fillWidth: true
-            visible: root.phase === "models" && (ModelInstaller.busy || ModelInstaller.taskQueueActive)
+            visible: (root.phase === "models" && (ModelInstaller.busy || ModelInstaller.taskQueueActive)) || root.canResumeModels
             busy: ModelInstaller.busy || ModelInstaller.taskQueueActive
+            progressVisible: (ModelInstaller.busy || ModelInstaller.taskQueueActive) || (root.canResumeModels && ModelInstaller.progress > 0)
             progress: ModelInstaller.progress
+            resumeVisible: root.canResumeModels
             cancelVisible: true
+            onResumeClicked: {
+                root.userCancelled = false
+                root.failureKind = ""
+                root.phase = "models"
+                ModelInstaller.resumeInstall()
+            }
             onCancelClicked: {
                 root.userCancelled = true
+                const wasFailed = root.phase === "failed"
                 ModelInstaller.cancelTaskInstalls()
+                if (wasFailed) {
+                    root.userCancelled = false
+                    root.failureKind = ""
+                    root.phase = "idle"
+                }
             }
         }
 

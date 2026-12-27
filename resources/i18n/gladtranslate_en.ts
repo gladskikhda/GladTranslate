@@ -338,6 +338,10 @@
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
+    <message>
+        <source>Resume</source>
+        <translation>Resume</translation>
+    </message>
 </context>
 <context>
     <name>InterfaceSection</name>
@@ -1273,6 +1277,10 @@
     <message>
         <source>Download and check</source>
         <translation>Download and check</translation>
+    </message>
+    <message>
+        <source>Resume download and check</source>
+        <translation>Resume download and check</translation>
     </message>
     <message>
         <source>Download anything that is still missing — the runtime and model — then run a quick end-to-end translation check.</source>

@@ -17,7 +17,7 @@ interface (source on the left, translation on the right).
   `QtWebEngine`**, KaTeX, or Pandoc.
 - **LLM runtime & HTTP:** shared `gladllm` static library in `extern/gladllm/`
   (git submodule pointing to `https://github.com/gladskikhda/GladLLM`, pinned to
-  `v0.2.0` once SSE streaming and ranked wizard fallback land).
+  `v0.3.0`).
 - **Secrets:** OS secret store (`src/config/SecretStore.*`: macOS Keychain,
   Windows Credential Manager, Linux Secret Service).
 

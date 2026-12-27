@@ -616,10 +616,13 @@ Item {
                 }
                 InstallerProgressRow {
                     Layout.fillWidth: true
-                    visible: root.installerActive
+                    visible: root.installerActive || ModelInstaller.canResume
                     busy: root.installerActive
+                    progressVisible: root.installerActive || (ModelInstaller.canResume && ModelInstaller.progress > 0)
                     progress: ModelInstaller.progress
-                    cancelVisible: ModelInstaller.taskQueueActive
+                    resumeVisible: ModelInstaller.canResume
+                    cancelVisible: ModelInstaller.taskQueueActive || ModelInstaller.canResume
+                    onResumeClicked: ModelInstaller.resumeInstall()
                     onCancelClicked: ModelInstaller.cancelTaskInstalls()
                 }
             }

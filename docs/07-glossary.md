@@ -58,3 +58,12 @@
   image input will be enabled only for multimodal models declaring
   `vision.supported: true` (`mmproj`); GladTranslate will never add a separate
   OCR stage.
+- **ADR 11 — Resumable downloads with exit cleanup (`GladLLM v0.3.0`):**
+  `ModelInstallTransaction` preserves the staging directory (`.part`,
+  `.part.meta`, and already-verified shards/projectors) across transient
+  connection drops and exposes `ModelInstaller::canResume` / `resumeInstall()`.
+  `DownloadTask` retries dropped `206` responses with progress-aware backoff,
+  allows `Range` resume without a strong HTTP validator when `sha256` is pinned,
+  and handles `416` and already-complete `.part` files. On explicit cancel,
+  application shutdown, or startup after a crash (when `install.lock` is free),
+  incomplete staging/partial files are removed.
