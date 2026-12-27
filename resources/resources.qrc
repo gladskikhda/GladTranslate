@@ -1,6 +1,5 @@
 <RCC>
     <qresource prefix="/">
-        <file>icons/placeholder.svg</file>
         <file>qtquickcontrols2.conf</file>
     </qresource>
 </RCC>

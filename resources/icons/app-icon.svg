@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<title>GladTranslate</title>
+<defs>
+ <linearGradient id="slate" x2="0" y2="1">
+  <stop stop-color="#89759F"/><stop offset="1" stop-color="#423655"/>
+ </linearGradient>
+</defs>
+<path fill="url(#slate)" stroke="#AD9DBF" stroke-width="3" d="M174 22H338C445 22 490 67 490 174V338C490 445 445 490 338 490H174C67 490 22 445 22 338V174C22 67 67 22 174 22Z"/>
+<g fill="none" stroke="#FAFCFF" stroke-linecap="round" stroke-linejoin="round">
+ <path id="letter" stroke-width="33" d="M119 237L161 140Q167 126 173 140L215 237M136 204H198"/>
+ <path id="wen" stroke="#FFDEB0" stroke-width="27" d="M331 120L340 139 M277 151H393 M369 152Q353 218 280 243 M300 178Q327 226 391 243"/>
+ <path id="smile" stroke-width="39" d="M130 314C187 392 325 392 382 314"/>
+</g>
+</svg>

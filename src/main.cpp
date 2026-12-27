@@ -47,9 +47,26 @@ void applyUiFont(QGuiApplication &app)
     app.setFont(uiFont);
 }
 
+QIcon makeWindowIcon()
+{
+#ifdef Q_OS_MACOS
+    // macOS HIG uses ~80.5% squircle inside 1024x1024; setWindowIcon overrides
+    // the bundle .icns in the Dock, so full-bleed PNGs look oversized.
+    const QString pattern = QStringLiteral(":/icons/macos/gladtranslate-%1.png");
+    constexpr int sizes[] = {16, 24, 32, 48, 64, 128, 256, 512, 1024};
+#else
+    const QString pattern = QStringLiteral(":/icons/gladtranslate-%1.png");
+    constexpr int sizes[] = {16, 24, 32, 48, 64, 128, 256, 512};
+#endif
+    QIcon windowIcon;
+    for (const int size : sizes)
+        windowIcon.addFile(pattern.arg(size), QSize(size, size));
+    return windowIcon;
+}
+
 void applyVisualStyle(QGuiApplication &app)
 {
-    app.setWindowIcon(QIcon(QStringLiteral(":/icons/placeholder.svg")));
+    app.setWindowIcon(makeWindowIcon());
     QQuickStyle::setStyle(QStringLiteral("Fusion"));
     applyUiFont(app);
 }

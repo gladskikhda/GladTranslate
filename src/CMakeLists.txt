@@ -132,12 +132,62 @@ qt_add_resources(gladtranslate "app_request_profiles"
     FILES ${REQUEST_PROFILE_FILES}
 )
 
+if(APPLE)
+    file(GLOB ICON_PNG_FILES CONFIGURE_DEPENDS
+        "${CMAKE_SOURCE_DIR}/resources/icons/macos/gladtranslate-[0-9]*.png")
+else()
+    file(GLOB ICON_PNG_FILES CONFIGURE_DEPENDS
+        "${CMAKE_SOURCE_DIR}/resources/icons/gladtranslate-[0-9]*.png")
+endif()
+
+qt_add_resources(gladtranslate "app_icons"
+    PREFIX "/icons"
+    BASE "${CMAKE_SOURCE_DIR}/resources/icons"
+    FILES ${ICON_PNG_FILES}
+        "${CMAKE_SOURCE_DIR}/resources/icons/app-icon.svg"
+)
+
 file(GLOB UI_ICON_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/resources/icons/ui/*.svg")
 qt_add_resources(gladtranslate "ui_icons"
     PREFIX "/icons/ui"
     BASE "${CMAKE_SOURCE_DIR}/resources/icons/ui"
     FILES ${UI_ICON_FILES}
 )
+
+if(WIN32)
+    target_sources(gladtranslate PRIVATE
+        "${CMAKE_SOURCE_DIR}/resources/icons/gladtranslate.rc")
+endif()
+
+option(GLADTRANSLATE_MACOS_APP_BUNDLE "Build gladtranslate as a macOS .app bundle" OFF)
+if(APPLE)
+    set(MACOSX_BUNDLE_ICON_FILE gladtranslate.icns)
+    set(app_icon_macos "${CMAKE_SOURCE_DIR}/resources/icons/gladtranslate.icns")
+    set_source_files_properties(${app_icon_macos} PROPERTIES
+        MACOSX_PACKAGE_LOCATION "Resources")
+    if(GLADTRANSLATE_MACOS_APP_BUNDLE)
+        set_target_properties(gladtranslate PROPERTIES
+            MACOSX_BUNDLE TRUE
+            OUTPUT_NAME "GladTranslate"
+            MACOSX_BUNDLE_BUNDLE_NAME "GladTranslate"
+            MACOSX_BUNDLE_GUI_IDENTIFIER "com.gladtranslate.GladTranslate"
+            MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+            MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+        )
+        target_sources(gladtranslate PRIVATE ${app_icon_macos})
+
+        install(TARGETS gladtranslate
+            BUNDLE DESTINATION .
+        )
+        qt_generate_deploy_app_script(
+            TARGET gladtranslate
+            OUTPUT_SCRIPT deploy_gladtranslate_script
+            NO_UNSUPPORTED_PLATFORM_ERROR
+            DEPLOY_TOOL_OPTIONS -hardened-runtime
+        )
+        install(SCRIPT "${deploy_gladtranslate_script}")
+    endif()
+endif()
 
 target_include_directories(gladtranslate PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 
