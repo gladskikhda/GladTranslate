@@ -15,6 +15,7 @@ ColumnLayout {
     signal edited()
 
     property bool loading: false
+    property bool showRequestParams: true
     readonly property alias baseUrlText: baseUrlField.text
     property bool revealKeys: false
     property bool sharedKeyPresent: false
@@ -96,6 +97,15 @@ ColumnLayout {
                     color: Theme.textPrimary
                 }
                 Item { Layout.fillWidth: true }
+
+                IconToolButton {
+                    visible: extRoot.showRequestParams
+                    text: qsTr("Request parameters")
+                    iconName: "settings"
+                    onClicked: requestParamsPopup.openForProfile(
+                                   RequestProfiles.externalProfileId(),
+                                   qsTr("External server"))
+                }
 
                 IconToolButton {
                     text: qsTr("Check")
@@ -260,5 +270,10 @@ ColumnLayout {
                 }
             }
         }
+    }
+
+    RequestParamsPopup {
+        id: requestParamsPopup
+        onEdited: if (!extRoot.loading) extRoot.edited()
     }
 }

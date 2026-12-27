@@ -592,6 +592,10 @@
         <translation>Quantization</translation>
     </message>
     <message>
+        <source>Request parameters</source>
+        <translation>Request parameters</translation>
+    </message>
+    <message>
         <source>Show</source>
         <translation>Show</translation>
     </message>
@@ -695,18 +699,33 @@
     </message>
 </context>
 <context>
+    <name>RequestParamsPopup</name>
+    <message>
+        <source>Close</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>Request parameters</source>
+        <translation>Request parameters</translation>
+    </message>
+    <message>
+        <source>Request parameters — %1</source>
+        <translation>Request parameters — %1</translation>
+    </message>
+</context>
+<context>
     <name>RequestTab</name>
     <message>
-        <source>No editable request parameters are defined for the active profile.</source>
-        <translation>No editable request parameters are defined for the active profile.</translation>
+        <source>No editable request parameters are defined for this model.</source>
+        <translation>No editable request parameters are defined for this model.</translation>
     </message>
     <message>
         <source>Restore profile defaults</source>
         <translation>Restore profile defaults</translation>
     </message>
     <message>
-        <source>Sampling parameters sent with each translation request. Profile: %1</source>
-        <translation>Sampling parameters sent with each translation request. Profile: %1</translation>
+        <source>Sampling parameters sent with each translation request.</source>
+        <translation>Sampling parameters sent with each translation request.</translation>
     </message>
 </context>
 <context>
@@ -850,6 +869,10 @@
     <message>
         <source>No system secret store</source>
         <translation>No system secret store</translation>
+    </message>
+    <message>
+        <source>Request parameters</source>
+        <translation>Request parameters</translation>
     </message>
     <message>
         <source>Retry</source>
@@ -1081,10 +1104,6 @@
     <message>
         <source>Models</source>
         <translation>Models</translation>
-    </message>
-    <message>
-        <source>Request Parameters</source>
-        <translation>Request Parameters</translation>
     </message>
     <message>
         <source>Reset</source>

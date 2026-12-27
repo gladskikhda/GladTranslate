@@ -282,8 +282,9 @@ Item {
                             border.color: modelRow.isSelected ? Theme.accent : Theme.border
                             border.width: 1
 
-                            TapHandler {
-                                onTapped: {
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: {
                                     if (root.selectedKey !== modelRow.key) {
                                         root.selectedKey = modelRow.key
                                         root.downloadBusyError = ""
@@ -324,6 +325,26 @@ Item {
                                         text: modelRow.license
                                         font.pixelSize: Theme.captionSize
                                         color: Theme.textMuted
+                                    }
+                                    ToolButton {
+                                        implicitWidth: leftPadding + rightPadding + contentItem.implicitWidth
+                                        implicitHeight: Math.max(28, topPadding + bottomPadding + contentItem.implicitHeight)
+                                        onClicked: requestParamsPopup.openForProfile(modelRow.key, modelRow.title)
+                                        ToolTip.visible: hovered
+                                        ToolTip.text: qsTr("Request parameters")
+
+                                        contentItem: Item {
+                                            implicitWidth: gearIcon.size
+                                            implicitHeight: gearIcon.size
+
+                                            Icon {
+                                                id: gearIcon
+                                                anchors.centerIn: parent
+                                                name: "settings"
+                                                size: Theme.iconSizeMedium
+                                                color: Theme.textSecondary
+                                            }
+                                        }
                                     }
                                 }
 
@@ -761,5 +782,10 @@ Item {
                 }
             }
         }
+    }
+
+    RequestParamsPopup {
+        id: requestParamsPopup
+        onEdited: if (!root.loading) root.edited()
     }
 }

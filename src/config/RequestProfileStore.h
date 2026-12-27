@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QHash>
 #include <QList>
 #include <QObject>
 #include <QString>
@@ -33,7 +34,9 @@ public:
     QString activeProfileId() const;
     RequestProfile activeProfile() const;
 
+    Q_INVOKABLE QString externalProfileId() const;
     Q_INVOKABLE bool hasUserProfile() const;
+    Q_INVOKABLE void selectDraftProfile(const QString &profileId);
     Q_INVOKABLE void reloadDraft();
     Q_INVOKABLE bool setDraftValue(int row, const QString &text);
     Q_INVOKABLE void saveDraft();
@@ -48,10 +51,12 @@ private:
     SettingsStore &m_settings;
     gladllm::ProfileStore<RequestProfile> m_profiles;
     QList<ModelProfiles::Profile> m_modelProfiles;
+    QHash<QString, QList<RequestParameter>> m_pendingDrafts;
     QString m_draftProfileId;
     RequestParametersModel *m_model = nullptr;
     RequestProfileListModel *m_profileModels = nullptr;
 
+    void loadDraftForId(const QString &profileId);
     void followActiveProfile();
 };
 

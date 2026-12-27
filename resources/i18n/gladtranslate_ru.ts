@@ -600,6 +600,10 @@
         <translation>Квантизация</translation>
     </message>
     <message>
+        <source>Request parameters</source>
+        <translation>Параметры запроса</translation>
+    </message>
+    <message>
         <source>Show</source>
         <translation>Показать</translation>
     </message>
@@ -707,18 +711,33 @@
     </message>
 </context>
 <context>
+    <name>RequestParamsPopup</name>
+    <message>
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+    <message>
+        <source>Request parameters</source>
+        <translation>Параметры запроса</translation>
+    </message>
+    <message>
+        <source>Request parameters — %1</source>
+        <translation>Параметры запроса — %1</translation>
+    </message>
+</context>
+<context>
     <name>RequestTab</name>
     <message>
-        <source>No editable request parameters are defined for the active profile.</source>
-        <translation>Для активного профиля нет редактируемых параметров запроса.</translation>
+        <source>No editable request parameters are defined for this model.</source>
+        <translation>Для этой модели нет редактируемых параметров запроса.</translation>
     </message>
     <message>
         <source>Restore profile defaults</source>
         <translation>Сбросить к параметрам профиля</translation>
     </message>
     <message>
-        <source>Sampling parameters sent with each translation request. Profile: %1</source>
-        <translation>Параметры сэмплирования для каждого запроса перевода. Профиль: %1</translation>
+        <source>Sampling parameters sent with each translation request.</source>
+        <translation>Параметры сэмплирования для каждого запроса перевода.</translation>
     </message>
 </context>
 <context>
@@ -862,6 +881,10 @@
     <message>
         <source>No system secret store</source>
         <translation>Нет системного хранилища ключей</translation>
+    </message>
+    <message>
+        <source>Request parameters</source>
+        <translation>Параметры запроса</translation>
     </message>
     <message>
         <source>Retry</source>
@@ -1097,10 +1120,6 @@
     <message>
         <source>Models</source>
         <translation>Модели</translation>
-    </message>
-    <message>
-        <source>Request Parameters</source>
-        <translation>Параметры запроса</translation>
     </message>
     <message>
         <source>Reset</source>

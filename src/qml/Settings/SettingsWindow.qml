@@ -28,8 +28,7 @@ ApplicationWindow {
         { id: "interface", title: qsTr("Interface"), icon: "monitor" },
         { id: "glossaries", title: qsTr("Glossaries"), icon: "file-text" },
         { id: "runtime", title: qsTr("Runtime"), icon: "server" },
-        { id: "models", title: qsTr("Models"), icon: "box" },
-        { id: "request", title: qsTr("Request Parameters"), icon: "wrench" }
+        { id: "models", title: qsTr("Models"), icon: "box" }
     ]
 
     function bringToFront() {
@@ -58,7 +57,7 @@ ApplicationWindow {
         runtimeSection.loadValues()
         modelsSection.loadValues()
         glossariesSection.loadValues()
-        requestTab.loadValues()
+        RequestProfiles.reloadDraft()
         interfaceSection.loadValues()
         window.dirty = false
     }
@@ -69,7 +68,7 @@ ApplicationWindow {
             return false
         if (modelsSection.saveValues() === false)
             return false
-        requestTab.saveValues()
+        RequestProfiles.saveDraft()
         interfaceSection.saveValues()
         Settings.forceSave()
         window.dirty = false
@@ -80,7 +79,7 @@ ApplicationWindow {
         runtimeSection.cancelValues()
         modelsSection.cancelValues()
         glossariesSection.cancelValues()
-        requestTab.loadValues()
+        RequestProfiles.reloadDraft()
         interfaceSection.cancelValues()
         window.dirty = false
     }
@@ -91,7 +90,6 @@ ApplicationWindow {
         RequestProfiles.resetToDefaults()
         runtimeSection.resetValues()
         modelsSection.resetValues()
-        requestTab.resetValues()
         interfaceSection.resetValues()
         window.armSession()
         window.loadAll()
@@ -220,12 +218,6 @@ ApplicationWindow {
                         visible: nav.currentSectionId === "models"
                         onEdited: window.dirty = true
                         onRuntimeSectionRequested: window.showSection("runtime")
-                    }
-                    RequestTab {
-                        id: requestTab
-                        anchors.fill: parent
-                        visible: nav.currentSectionId === "request"
-                        onEdited: window.dirty = true
                     }
                 }
             }

@@ -450,6 +450,72 @@ private slots:
         QCOMPARE(controller.activeModelId(), QStringLiteral("hy-mt3-7b"));
         QCOMPARE(requestProfiles.activeProfileId(), QStringLiteral("hy-mt3-7b"));
     }
+
+    void perModelRequestDraftsSaveAndCancelIndependently()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        SettingsStore settings;
+        settings.setRuntimeRootDir(dir.path());
+
+        ModelProfiles::Profile localProfile = makeWideProfile();
+        RequestParameter localTemp;
+        localTemp.name = QStringLiteral("temperature");
+        localTemp.order = 1;
+        localTemp.kind = RequestValueKind::Number;
+        localTemp.value = 0.7;
+        localProfile.roles[QStringLiteral("translate")].request.append(localTemp);
+
+        const QList<ModelProfiles::Profile> profiles = {makeExternalProfile(), localProfile};
+        RequestProfileStore requestProfiles(settings);
+        requestProfiles.setModelProfiles(profiles);
+
+        auto valueTextAt = [&](int row) { return requestProfiles.draftModel()->data(requestProfiles.draftModel()->index(row, 0), RequestParametersModel::ValueTextRole).toString(); };
+        auto activeTemperature = [&]() {
+            const QList<RequestParameter> params = requestProfiles.activeProfile().parameters;
+            return params.isEmpty() ? -1.0 : params.first().value.toDouble();
+        };
+
+        QCOMPARE(requestProfiles.externalProfileId(), QStringLiteral("external-universal"));
+
+        settings.setRuntimeModeForAllRoles(QStringLiteral("managed"));
+        QCOMPARE(activeTemperature(), 0.7);
+
+        requestProfiles.selectDraftProfile(QStringLiteral("hy-mt3-7b"));
+        QVERIFY(requestProfiles.setDraftValue(0, QStringLiteral("0.4")));
+
+        requestProfiles.selectDraftProfile(QStringLiteral("external-universal"));
+        QCOMPARE(valueTextAt(0), QStringLiteral("0.2"));
+        QVERIFY(requestProfiles.setDraftValue(0, QStringLiteral("0.1")));
+
+        requestProfiles.selectDraftProfile(QStringLiteral("hy-mt3-7b"));
+        QCOMPARE(valueTextAt(0), QStringLiteral("0.4"));
+        QCOMPARE(activeTemperature(), 0.7);
+
+        requestProfiles.reloadDraft();
+        requestProfiles.selectDraftProfile(QStringLiteral("hy-mt3-7b"));
+        QCOMPARE(valueTextAt(0), QStringLiteral("0.7"));
+        requestProfiles.selectDraftProfile(QStringLiteral("external-universal"));
+        QCOMPARE(valueTextAt(0), QStringLiteral("0.2"));
+
+        requestProfiles.selectDraftProfile(QStringLiteral("hy-mt3-7b"));
+        QVERIFY(requestProfiles.setDraftValue(0, QStringLiteral("0.4")));
+        requestProfiles.selectDraftProfile(QStringLiteral("external-universal"));
+        QVERIFY(requestProfiles.setDraftValue(0, QStringLiteral("0.1")));
+        requestProfiles.saveDraft();
+
+        settings.setRuntimeModeForAllRoles(QStringLiteral("managed"));
+        QCOMPARE(activeTemperature(), 0.4);
+        settings.setRuntimeModeForAllRoles(QStringLiteral("external"));
+        QCOMPARE(activeTemperature(), 0.1);
+
+        requestProfiles.resetToDefaults();
+        settings.setRuntimeModeForAllRoles(QStringLiteral("managed"));
+        QCOMPARE(activeTemperature(), 0.7);
+        settings.setRuntimeModeForAllRoles(QStringLiteral("external"));
+        QCOMPARE(activeTemperature(), 0.2);
+    }
 };
 
 QTEST_MAIN(TestAppController)

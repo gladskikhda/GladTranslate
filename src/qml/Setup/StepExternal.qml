@@ -59,6 +59,7 @@ Item {
         RuntimeTabExternal {
             id: rtExternal
             Layout.fillWidth: true
+            showRequestParams: false
         }
 
         Item { Layout.fillHeight: true }

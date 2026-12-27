@@ -10,14 +10,16 @@ import "../Common"
 Item {
     id: root
 
+    property string profileId: ""
     readonly property bool hasParams: RequestProfiles.draftModel.count > 0
     readonly property real nameWidth: 0.24
     readonly property real valueWidth: 0.2
+    readonly property real contentHeight: requestColumn.implicitHeight
 
     signal edited()
 
     function loadValues() {
-        RequestProfiles.reloadDraft()
+        RequestProfiles.selectDraftProfile(root.profileId)
     }
 
     function saveValues() {
@@ -39,7 +41,7 @@ Item {
             wrapMode: Text.WordWrap
             font.pixelSize: Theme.footnoteSize
             color: Theme.helpColor
-            text: qsTr("Sampling parameters sent with each translation request. Profile: %1").arg(RequestProfiles.draftProfileId)
+            text: qsTr("Sampling parameters sent with each translation request.")
         }
 
         ParamsTableEditor {
@@ -63,7 +65,7 @@ Item {
             wrapMode: Text.WordWrap
             font.pixelSize: Theme.footnoteSize
             color: Theme.textMuted
-            text: qsTr("No editable request parameters are defined for the active profile.")
+            text: qsTr("No editable request parameters are defined for this model.")
         }
 
         RowLayout {

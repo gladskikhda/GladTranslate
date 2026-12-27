@@ -51,6 +51,11 @@ void RequestProfileStore::setModelProfiles(const QList<ModelProfiles::Profile> &
     reloadDraft();
 }
 
+QString RequestProfileStore::externalProfileId() const
+{
+    return ModelProfiles::defaultExternalIdForRole(m_modelProfiles);
+}
+
 bool RequestProfileStore::hasUserProfile() const
 {
     return m_profiles.hasUserProfile();
@@ -71,37 +76,72 @@ RequestProfile RequestProfileStore::activeProfile() const
     return m_profiles.merged(activeProfileId());
 }
 
+void RequestProfileStore::loadDraftForId(const QString &profileId)
+{
+    m_draftProfileId = profileId;
+    if (m_pendingDrafts.contains(profileId))
+        m_model->resetFrom(m_pendingDrafts.value(profileId));
+    else
+        m_model->resetFrom(m_profiles.merged(profileId).parameters);
+    emit draftProfileChanged();
+}
+
+void RequestProfileStore::selectDraftProfile(const QString &profileId)
+{
+    loadDraftForId(profileId.isEmpty() ? activeProfileId() : profileId);
+}
+
 void RequestProfileStore::reloadDraft()
 {
-    m_draftProfileId = activeProfileId();
-    m_model->resetFrom(m_profiles.merged(m_draftProfileId).parameters);
-    emit draftProfileChanged();
+    m_pendingDrafts.clear();
+    loadDraftForId(activeProfileId());
 }
 
 void RequestProfileStore::followActiveProfile()
 {
     if (activeProfileId() != m_draftProfileId)
-        reloadDraft();
+        loadDraftForId(activeProfileId());
 }
 
 bool RequestProfileStore::setDraftValue(int row, const QString &text)
 {
-    return m_model->setValue(row, text);
+    const bool ok = m_model->setValue(row, text);
+    if (ok && !m_draftProfileId.isEmpty())
+        m_pendingDrafts.insert(m_draftProfileId, m_model->parameters());
+    return ok;
 }
 
 void RequestProfileStore::saveDraft()
 {
-    if (m_draftProfileId.isEmpty())
-        return;
+    if (m_pendingDrafts.isEmpty()) {
+        if (m_draftProfileId.isEmpty())
+            return;
 
-    RequestProfile draft;
-    draft.id = m_draftProfileId;
-    draft.parameters = m_model->parameters();
-    draft.sortByOrder();
+        RequestProfile draft;
+        draft.id = m_draftProfileId;
+        draft.parameters = m_model->parameters();
+        draft.sortByOrder();
 
-    if (!m_profiles.putUserProfile(draft))
+        if (!m_profiles.putUserProfile(draft))
+            return;
+        emit profileChanged();
         return;
-    emit profileChanged();
+    }
+
+    bool changed = false;
+    for (auto it = m_pendingDrafts.constBegin(); it != m_pendingDrafts.constEnd(); ++it) {
+        if (it.key().isEmpty())
+            continue;
+        RequestProfile draft;
+        draft.id = it.key();
+        draft.parameters = it.value();
+        draft.sortByOrder();
+        if (m_profiles.putUserProfile(draft))
+            changed = true;
+    }
+    m_pendingDrafts.clear();
+    if (changed)
+        emit profileChanged();
 }
 
 void RequestProfileStore::loadDefaultDraft()
@@ -110,11 +150,14 @@ void RequestProfileStore::loadDefaultDraft()
         m_model->resetFrom(builtIn->parameters);
     else
         m_model->resetFrom(QList<RequestParameter>());
+    if (!m_draftProfileId.isEmpty())
+        m_pendingDrafts.insert(m_draftProfileId, m_model->parameters());
 }
 
 void RequestProfileStore::resetToDefaults()
 {
-    m_profiles.removeUserProfile(m_draftProfileId);
+    m_pendingDrafts.clear();
+    m_profiles.resetToBuiltIn();
     reloadDraft();
     emit profileChanged();
 }
