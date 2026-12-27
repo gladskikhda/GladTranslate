@@ -8,6 +8,10 @@
         <translation>Auto-detect</translation>
     </message>
     <message>
+        <source>Could not open models folder: %1</source>
+        <translation>Could not open models folder: %1</translation>
+    </message>
+    <message>
         <source>Done</source>
         <translation>Done</translation>
     </message>
@@ -18,6 +22,14 @@
     <message>
         <source>Failed</source>
         <translation>Failed</translation>
+    </message>
+    <message>
+        <source>Models folder is not configured.</source>
+        <translation>Models folder is not configured.</translation>
+    </message>
+    <message>
+        <source>Models folder not found: %1</source>
+        <translation>Models folder not found: %1</translation>
     </message>
     <message>
         <source>Saved to %1</source>
@@ -524,6 +536,10 @@
 <context>
     <name>ModelsSection</name>
     <message>
+        <source>%1 is currently selected for translation. Delete all %2 downloaded quantizations from disk anyway?</source>
+        <translation>%1 is currently selected for translation. Delete all %2 downloaded quantizations from disk anyway?</translation>
+    </message>
+    <message>
         <source>%1 is currently selected for translation. Delete it from disk anyway?</source>
         <translation>%1 is currently selected for translation. Delete it from disk anyway?</translation>
     </message>
@@ -544,12 +560,32 @@
         <translation>Delete</translation>
     </message>
     <message>
+        <source>Delete %1</source>
+        <translation>Delete %1</translation>
+    </message>
+    <message>
         <source>Delete %1 from disk?</source>
         <translation>Delete %1 from disk?</translation>
     </message>
     <message>
+        <source>Delete all %1 downloaded quantizations of %2 from disk?</source>
+        <translation>Delete all %1 downloaded quantizations of %2 from disk?</translation>
+    </message>
+    <message>
+        <source>Delete all downloaded quantizations</source>
+        <translation>Delete all downloaded quantizations</translation>
+    </message>
+    <message>
+        <source>Delete model</source>
+        <translation>Delete model</translation>
+    </message>
+    <message>
         <source>Delete model file</source>
         <translation>Delete model file</translation>
+    </message>
+    <message>
+        <source>Delete model files</source>
+        <translation>Delete model files</translation>
     </message>
     <message>
         <source>Download</source>
@@ -560,16 +596,8 @@
         <translation>Download model</translation>
     </message>
     <message>
-        <source>Downloaded models</source>
-        <translation>Downloaded models</translation>
-    </message>
-    <message>
-        <source>In use</source>
-        <translation>In use</translation>
-    </message>
-    <message>
-        <source>Downloaded models will appear here once downloaded.</source>
-        <translation>Downloaded models will appear here once downloaded.</translation>
+        <source>Downloaded: %1</source>
+        <translation>Downloaded: %1</translation>
     </message>
     <message>
         <source>External server mode is active. Local model downloads apply when you switch back to Managed local mode.</source>
@@ -580,12 +608,16 @@
         <translation>Hugging Face token (optional)</translation>
     </message>
     <message>
+        <source>Models folder</source>
+        <translation>Models folder</translation>
+    </message>
+    <message>
         <source>No translation model profiles found.</source>
         <translation>No translation model profiles found.</translation>
     </message>
     <message>
-        <source>Open folder</source>
-        <translation>Open folder</translation>
+        <source>Open model folder</source>
+        <translation>Open model folder</translation>
     </message>
     <message>
         <source>Quantization</source>

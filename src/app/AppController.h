@@ -92,6 +92,7 @@ public:
     Q_INVOKABLE void clearSource();
     Q_INVOKABLE void copyTranslation();
     Q_INVOKABLE void pasteSource();
+    Q_INVOKABLE QString openModelsFolder() const;
     void retranslate();
 
 signals:

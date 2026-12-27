@@ -1,6 +1,8 @@
 #include "app/AppController.h"
 
 #include <QClipboard>
+#include <QDesktopServices>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -12,6 +14,7 @@
 #include "config/SettingsStore.h"
 #include "core/LanguageCatalog.h"
 #include "core/TextChunker.h"
+#include "gladllm/RuntimePaths.h"
 #include "runtime/RuntimeHost.h"
 
 namespace gladtranslate {
@@ -302,6 +305,19 @@ void AppController::pasteSource()
 {
     if (QClipboard *cb = QGuiApplication::clipboard())
         setSourceText(cb->text());
+}
+
+QString AppController::openModelsFolder() const
+{
+    const QString dir = gladllm::RuntimePaths(m_settings.runtimeRootDir(), m_settings.runtimeModelsDir()).modelsDir();
+    if (dir.isEmpty())
+        return tr("Models folder is not configured.");
+    QDir().mkpath(dir);
+    if (!QDir(dir).exists())
+        return tr("Models folder not found: %1").arg(dir);
+    if (!QDesktopServices::openUrl(QUrl::fromLocalFile(dir)))
+        return tr("Could not open models folder: %1").arg(dir);
+    return QString();
 }
 
 void AppController::retranslate()

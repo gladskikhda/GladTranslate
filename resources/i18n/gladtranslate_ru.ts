@@ -8,6 +8,10 @@
         <translation>Автоопределение</translation>
     </message>
     <message>
+        <source>Could not open models folder: %1</source>
+        <translation>Не удалось открыть папку моделей: %1</translation>
+    </message>
+    <message>
         <source>Done</source>
         <translation>Готово</translation>
     </message>
@@ -18,6 +22,14 @@
     <message>
         <source>Failed</source>
         <translation>Ошибка</translation>
+    </message>
+    <message>
+        <source>Models folder is not configured.</source>
+        <translation>Папка моделей не настроена.</translation>
+    </message>
+    <message>
+        <source>Models folder not found: %1</source>
+        <translation>Папка моделей не найдена: %1</translation>
     </message>
     <message>
         <source>Saved to %1</source>
@@ -524,6 +536,10 @@
 <context>
     <name>ModelsSection</name>
     <message>
+        <source>%1 is currently selected for translation. Delete all %2 downloaded quantizations from disk anyway?</source>
+        <translation>%1 сейчас выбрана для перевода. Всё равно удалить все %2 скачанные квантизации с диска?</translation>
+    </message>
+    <message>
         <source>%1 is currently selected for translation. Delete it from disk anyway?</source>
         <translation>%1 сейчас выбрана для перевода. Всё равно удалить её с диска?</translation>
     </message>
@@ -548,16 +564,32 @@
         <translation>Удалить</translation>
     </message>
     <message>
+        <source>Delete %1</source>
+        <translation>Удалить %1</translation>
+    </message>
+    <message>
         <source>Delete %1 from disk?</source>
         <translation>Удалить %1 с диска?</translation>
+    </message>
+    <message>
+        <source>Delete all %1 downloaded quantizations of %2 from disk?</source>
+        <translation>Удалить все %1 скачанные квантизации %2 с диска?</translation>
+    </message>
+    <message>
+        <source>Delete all downloaded quantizations</source>
+        <translation>Удалить все скачанные квантизации</translation>
+    </message>
+    <message>
+        <source>Delete model</source>
+        <translation>Удалить модель</translation>
     </message>
     <message>
         <source>Delete model file</source>
         <translation>Удалить файл модели</translation>
     </message>
     <message>
-        <source>In use</source>
-        <translation>Используется</translation>
+        <source>Delete model files</source>
+        <translation>Удалить файлы модели</translation>
     </message>
     <message>
         <source>Download</source>
@@ -568,12 +600,8 @@
         <translation>Скачать модель</translation>
     </message>
     <message>
-        <source>Downloaded models</source>
-        <translation>Скачанные модели</translation>
-    </message>
-    <message>
-        <source>Downloaded models will appear here once downloaded.</source>
-        <translation>Здесь появятся скачанные модели.</translation>
+        <source>Downloaded: %1</source>
+        <translation>Скачано: %1</translation>
     </message>
     <message>
         <source>Downloading…</source>
@@ -588,12 +616,16 @@
         <translation>Токен Hugging Face (необязательно)</translation>
     </message>
     <message>
+        <source>Models folder</source>
+        <translation>Папка моделей</translation>
+    </message>
+    <message>
         <source>No translation model profiles found.</source>
         <translation>Профили моделей перевода не найдены.</translation>
     </message>
     <message>
-        <source>Open folder</source>
-        <translation>Открыть папку</translation>
+        <source>Open model folder</source>
+        <translation>Открыть папку модели</translation>
     </message>
     <message>
         <source>Quantization</source>

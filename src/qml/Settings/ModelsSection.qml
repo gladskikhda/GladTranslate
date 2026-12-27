@@ -21,6 +21,7 @@ Item {
     property string downloadingKey: ""
     property string downloadingQuantId: ""
     property string downloadBusyError: ""
+    property string modelFilesError: ""
 
     readonly property var translateModel: ModelInstaller.quantModel("translate")
     readonly property var currentQuant: {
@@ -61,6 +62,7 @@ Item {
     function loadValues() {
         root.loading = true
         root.downloadBusyError = ""
+        root.modelFilesError = ""
         if (!root.installerActive) {
             ModelInstaller.refreshInstalled()
             ModelInstaller.reloadPresets()
@@ -169,6 +171,7 @@ Item {
 
     function cancelValues() {
         root.downloadBusyError = ""
+        root.modelFilesError = ""
         hfTokenField.load()
         syncFromInstaller()
     }
@@ -238,6 +241,11 @@ Item {
                             color: Theme.textPrimary
                             text: qsTr("Translation model")
                         }
+                        IconToolButton {
+                            text: qsTr("Models folder")
+                            iconName: "folder"
+                            onClicked: root.modelFilesError = Controller.openModelsFolder()
+                        }
                         LLOButton {
                             text: qsTr("Configure runtime")
                             flat: true
@@ -257,11 +265,10 @@ Item {
                     ListView {
                         id: modelsList
                         Layout.fillWidth: true
-                        implicitHeight: Math.min(contentHeight, 260)
-                        clip: true
+                        implicitHeight: contentHeight
+                        interactive: false
                         spacing: Theme.spacingSmall
                         model: root.translateModel
-                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
                         delegate: Rectangle {
                             id: modelRow
@@ -274,6 +281,25 @@ Item {
                             required property bool active
 
                             readonly property bool isSelected: root.selectedKey === modelRow.key
+                            readonly property var installedQuants: {
+                                const out = []
+                                for (const q of (modelRow.quants || [])) {
+                                    if (q.installed === true)
+                                        out.push(q)
+                                }
+                                return out
+                            }
+                            readonly property bool hasInstalled: modelRow.installedQuants.length > 0
+                            readonly property string firstInstalledQuantId: modelRow.hasInstalled ? modelRow.installedQuants[0].id : ""
+                            readonly property string installedSummary: {
+                                const parts = []
+                                for (const q of modelRow.installedQuants) {
+                                    parts.push(q.sizeLabel && q.sizeLabel.length > 0
+                                               ? (q.id + " (" + q.sizeLabel + ")")
+                                               : q.id)
+                                }
+                                return parts.join(", ")
+                            }
 
                             width: modelsList.width
                             implicitHeight: rowCol.implicitHeight + Theme.spacing * 2
@@ -319,12 +345,80 @@ Item {
                                         font.pixelSize: Theme.captionSize
                                         color: Theme.success
                                     }
+                                    LLOLabel {
+                                        visible: !modelRow.active && modelRow.hasInstalled
+                                        text: qsTr("installed")
+                                        font.pixelSize: Theme.captionSize
+                                        color: Theme.textSecondary
+                                    }
                                     Item { Layout.fillWidth: true }
                                     LLOLabel {
                                         visible: modelRow.license.length > 0
                                         text: modelRow.license
                                         font.pixelSize: Theme.captionSize
                                         color: Theme.textMuted
+                                    }
+                                    ToolButton {
+                                        visible: modelRow.hasInstalled
+                                        implicitWidth: leftPadding + rightPadding + contentItem.implicitWidth
+                                        implicitHeight: Math.max(28, topPadding + bottomPadding + contentItem.implicitHeight)
+                                        onClicked: {
+                                            root.modelFilesError = ""
+                                            const qid = (modelRow.isSelected && root.selectedQuantInstalled)
+                                                        ? root.selectedQuantId
+                                                        : modelRow.firstInstalledQuantId
+                                            root.modelFilesError = ModelInstaller.openQuantFolder(modelRow.key, qid, "translate")
+                                        }
+                                        ToolTip.visible: hovered
+                                        ToolTip.text: qsTr("Open model folder")
+
+                                        contentItem: Item {
+                                            implicitWidth: modelFolderIcon.size
+                                            implicitHeight: modelFolderIcon.size
+
+                                            Icon {
+                                                id: modelFolderIcon
+                                                anchors.centerIn: parent
+                                                name: "folder"
+                                                size: Theme.iconSizeMedium
+                                                color: Theme.textSecondary
+                                            }
+                                        }
+                                    }
+                                    ToolButton {
+                                        visible: modelRow.hasInstalled
+                                        implicitWidth: leftPadding + rightPadding + contentItem.implicitWidth
+                                        implicitHeight: Math.max(28, topPadding + bottomPadding + contentItem.implicitHeight)
+                                        onClicked: {
+                                            root.modelFilesError = ""
+                                            const multi = modelRow.installedQuants.length > 1
+                                            deleteFileDialog.deleteMode = multi ? "model" : "quant"
+                                            deleteFileDialog.modelKey = modelRow.key
+                                            deleteFileDialog.quantId = modelRow.firstInstalledQuantId
+                                            deleteFileDialog.subject = multi
+                                                                       ? modelRow.title
+                                                                       : (modelRow.title + " · " + modelRow.firstInstalledQuantId)
+                                            deleteFileDialog.quantCount = modelRow.installedQuants.length
+                                            deleteFileDialog.isActive = modelRow.active
+                                            deleteFileDialog.open()
+                                        }
+                                        ToolTip.visible: hovered
+                                        ToolTip.text: modelRow.installedQuants.length > 1
+                                                      ? qsTr("Delete all downloaded quantizations")
+                                                      : qsTr("Delete model")
+
+                                        contentItem: Item {
+                                            implicitWidth: modelTrashIcon.size
+                                            implicitHeight: modelTrashIcon.size
+
+                                            Icon {
+                                                id: modelTrashIcon
+                                                anchors.centerIn: parent
+                                                name: "trash-2"
+                                                size: Theme.iconSizeMedium
+                                                color: Theme.textSecondary
+                                            }
+                                        }
                                     }
                                     ToolButton {
                                         implicitWidth: leftPadding + rightPadding + contentItem.implicitWidth
@@ -355,6 +449,16 @@ Item {
                                     font.pixelSize: Theme.footnoteSize
                                     color: Theme.textMuted
                                     text: modelRow.subtitle
+                                }
+
+                                LLOLabel {
+                                    Layout.fillWidth: true
+                                    visible: modelRow.hasInstalled
+                                    elide: Text.ElideRight
+                                    wrapMode: Text.NoWrap
+                                    font.pixelSize: Theme.footnoteSize
+                                    color: Theme.textSecondary
+                                    text: qsTr("Downloaded: %1").arg(modelRow.installedSummary)
                                 }
 
                                 RowLayout {
@@ -410,6 +514,37 @@ Item {
                                         }
                                     }
 
+                                    ToolButton {
+                                        visible: root.selectedQuantInstalled && modelRow.installedQuants.length > 1
+                                        implicitWidth: leftPadding + rightPadding + contentItem.implicitWidth
+                                        implicitHeight: Math.max(28, topPadding + bottomPadding + contentItem.implicitHeight)
+                                        onClicked: {
+                                            root.modelFilesError = ""
+                                            deleteFileDialog.deleteMode = "quant"
+                                            deleteFileDialog.modelKey = modelRow.key
+                                            deleteFileDialog.quantId = root.selectedQuantId
+                                            deleteFileDialog.subject = modelRow.title + " · " + root.selectedQuantId
+                                            deleteFileDialog.quantCount = 1
+                                            deleteFileDialog.isActive = root.selectedQuantActive
+                                            deleteFileDialog.open()
+                                        }
+                                        ToolTip.visible: hovered
+                                        ToolTip.text: qsTr("Delete %1").arg(root.selectedQuantId)
+
+                                        contentItem: Item {
+                                            implicitWidth: quantTrashIcon.size
+                                            implicitHeight: quantTrashIcon.size
+
+                                            Icon {
+                                                id: quantTrashIcon
+                                                anchors.centerIn: parent
+                                                name: "trash-2"
+                                                size: Theme.iconSizeMedium
+                                                color: Theme.textSecondary
+                                            }
+                                        }
+                                    }
+
                                     Item { Layout.fillWidth: true }
 
                                     LLOButton {
@@ -456,6 +591,15 @@ Item {
                         color: Theme.error
                         text: root.downloadBusyError
                     }
+
+                    LLOLabel {
+                        Layout.fillWidth: true
+                        visible: root.modelFilesError.length > 0
+                        wrapMode: Text.WordWrap
+                        font.pixelSize: Theme.footnoteSize
+                        color: Theme.error
+                        text: root.modelFilesError
+                    }
                 }
             }
 
@@ -477,155 +621,6 @@ Item {
                     progress: ModelInstaller.progress
                     cancelVisible: ModelInstaller.taskQueueActive
                     onCancelClicked: ModelInstaller.cancelTaskInstalls()
-                }
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: filesCard.implicitHeight + Theme.spacing * 2
-                color: Theme.surfaceAlt
-                border.color: Theme.border
-                border.width: 1
-                radius: Theme.controlRadius + 2
-
-                ColumnLayout {
-                    id: filesCard
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: Theme.spacing
-                    spacing: Theme.spacingSmall
-
-                    LLOLabel {
-                        Layout.fillWidth: true
-                        font.pixelSize: Theme.bodySize
-                        font.bold: true
-                        color: Theme.textPrimary
-                        text: qsTr("Downloaded models")
-                    }
-
-                    LLOLabel {
-                        id: filesErrorLabel
-                        Layout.fillWidth: true
-                        visible: text.length > 0
-                        wrapMode: Text.WordWrap
-                        font.pixelSize: Theme.footnoteSize
-                        color: Theme.error
-                    }
-
-                    ListView {
-                        id: filesList
-                        Layout.fillWidth: true
-                        implicitHeight: Math.min(contentHeight, 260)
-                        clip: true
-                        spacing: Theme.spacingTiny
-                        visible: ModelInstaller.installedCount > 0
-                        model: ModelInstaller.installedFiles
-                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-
-                        delegate: RowLayout {
-                            id: fileRow
-
-                            required property string entryId
-                            required property string title
-                            required property string quant
-                            required property string sizeLabel
-                            required property int usageCount
-                            required property string usageText
-                            required property bool removable
-                            required property string note
-
-                            width: filesList.width
-                            implicitHeight: Theme.controlHeight
-                            spacing: Theme.spacingSmall
-
-                            LLOLabel {
-                                Layout.fillWidth: true
-                                elide: Text.ElideRight
-                                wrapMode: Text.NoWrap
-                                font.pixelSize: Theme.bodySmallSize
-                                text: fileRow.title
-                                color: Theme.textPrimary
-                            }
-                            LLOLabel {
-                                Layout.preferredWidth: 72
-                                font.pixelSize: Theme.bodySmallSize
-                                text: fileRow.quant
-                                color: Theme.textSecondary
-                            }
-                            LLOLabel {
-                                Layout.preferredWidth: 76
-                                horizontalAlignment: Text.AlignRight
-                                font.pixelSize: Theme.bodySmallSize
-                                text: fileRow.sizeLabel
-                                color: Theme.textSecondary
-                            }
-                            LLOLabel {
-                                Layout.preferredWidth: 185
-                                elide: Text.ElideRight
-                                wrapMode: Text.NoWrap
-                                font.pixelSize: Theme.bodySmallSize
-                                text: fileRow.usageCount > 0 ? qsTr("In use") : fileRow.usageText
-                                color: fileRow.usageCount > 0 ? Theme.textPrimary : Theme.textMuted
-                            }
-                            ToolButton {
-                                implicitWidth: leftPadding + rightPadding + contentItem.implicitWidth
-                                implicitHeight: Math.max(Theme.controlHeight, topPadding + bottomPadding + contentItem.implicitHeight)
-                                onClicked: filesErrorLabel.text = ModelInstaller.openInstalledEntryFolder(fileRow.entryId)
-                                ToolTip.visible: hovered
-                                ToolTip.text: qsTr("Open folder")
-
-                                contentItem: Item {
-                                    implicitWidth: folderIcon.size
-                                    implicitHeight: folderIcon.size
-                                    Icon {
-                                        id: folderIcon
-                                        anchors.centerIn: parent
-                                        name: "folder"
-                                        size: Theme.iconSizeMedium
-                                        color: Theme.textSecondary
-                                    }
-                                }
-                            }
-                            ToolButton {
-                                implicitWidth: leftPadding + rightPadding + contentItem.implicitWidth
-                                implicitHeight: Math.max(Theme.controlHeight, topPadding + bottomPadding + contentItem.implicitHeight)
-                                onClicked: {
-                                    if (!fileRow.removable) {
-                                        filesErrorLabel.text = fileRow.note
-                                        return
-                                    }
-                                    deleteFileDialog.entryId = fileRow.entryId
-                                    deleteFileDialog.subject = fileRow.title + " · " + fileRow.quant
-                                    deleteFileDialog.usageCount = fileRow.usageCount
-                                    deleteFileDialog.open()
-                                }
-                                ToolTip.visible: hovered
-                                ToolTip.text: fileRow.removable ? qsTr("Delete") : fileRow.note
-
-                                contentItem: Item {
-                                    implicitWidth: trashIcon.size
-                                    implicitHeight: trashIcon.size
-                                    Icon {
-                                        id: trashIcon
-                                        anchors.centerIn: parent
-                                        name: "trash-2"
-                                        size: Theme.iconSizeMedium
-                                        color: parent.enabled ? Theme.textSecondary : Theme.textMuted
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    LLOLabel {
-                        Layout.fillWidth: true
-                        visible: ModelInstaller.installedCount === 0
-                        wrapMode: Text.WordWrap
-                        font.pixelSize: Theme.footnoteSize
-                        color: Theme.helpColor
-                        text: qsTr("Downloaded models will appear here once downloaded.")
-                    }
                 }
             }
 
@@ -729,15 +724,25 @@ Item {
     Dialog {
         id: deleteFileDialog
 
-        property string entryId: ""
+        property string deleteMode: "quant"
+        property string modelKey: ""
+        property string quantId: ""
         property string subject: ""
-        property int usageCount: 0
+        property int quantCount: 0
+        property bool isActive: false
 
         parent: Overlay.overlay
         anchors.centerIn: parent
         modal: true
         width: 420
-        title: qsTr("Delete model file")
+        title: deleteFileDialog.deleteMode === "model" ? qsTr("Delete model files") : qsTr("Delete model file")
+
+        background: Rectangle {
+            color: Theme.surface
+            radius: Theme.dialogRadius
+            border.color: Theme.border
+            border.width: 1
+        }
 
         onOpened: deleteFileButton.forceActiveFocus()
 
@@ -746,9 +751,13 @@ Item {
             wrapMode: Text.WordWrap
             font.pixelSize: Theme.captionSize
             color: Theme.textSecondary
-            text: deleteFileDialog.usageCount > 0
-                  ? qsTr("%1 is currently selected for translation. Delete it from disk anyway?").arg(deleteFileDialog.subject)
-                  : qsTr("Delete %1 from disk?").arg(deleteFileDialog.subject)
+            text: deleteFileDialog.deleteMode === "model"
+                  ? (deleteFileDialog.isActive
+                     ? qsTr("%1 is currently selected for translation. Delete all %2 downloaded quantizations from disk anyway?").arg(deleteFileDialog.subject).arg(deleteFileDialog.quantCount)
+                     : qsTr("Delete all %1 downloaded quantizations of %2 from disk?").arg(deleteFileDialog.quantCount).arg(deleteFileDialog.subject))
+                  : (deleteFileDialog.isActive
+                     ? qsTr("%1 is currently selected for translation. Delete it from disk anyway?").arg(deleteFileDialog.subject)
+                     : qsTr("Delete %1 from disk?").arg(deleteFileDialog.subject))
         }
 
         footer: Item {
@@ -775,9 +784,12 @@ Item {
                     emphasis: true
                     Keys.onEscapePressed: deleteFileDialog.close()
                     onClicked: {
-                        const err = ModelInstaller.removeInstalledEntry(deleteFileDialog.entryId)
+                        root.modelFilesError = ""
+                        const err = deleteFileDialog.deleteMode === "model"
+                                    ? ModelInstaller.removeModelRow(deleteFileDialog.modelKey, "translate")
+                                    : ModelInstaller.removeQuant(deleteFileDialog.modelKey, deleteFileDialog.quantId, "translate")
                         deleteFileDialog.close()
-                        filesErrorLabel.text = err
+                        root.modelFilesError = err
                     }
                 }
             }
