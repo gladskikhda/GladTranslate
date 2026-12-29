@@ -32,33 +32,34 @@ const ModelProfiles::Profile *SelfTestController::resolveProfile() const
 
 QFuture<SelfTestResult> SelfTestController::runSelfTest()
 {
-    auto promise = std::make_shared<QFutureInterface<SelfTestResult>>();
-    promise->reportStarted();
+    auto promise = std::make_shared<QPromise<SelfTestResult>>();
+    promise->start();
+    QFuture<SelfTestResult> future = promise->future();
 
     const QString task = QString::fromLatin1(SettingsStore::kTaskTranslate);
     m_runtime.ensureConnectionReady(this, task, [this, promise](const ResolvedConnection &conn) {
-        if (conn.baseUrl.isEmpty()) {
+        if (!conn.error.isEmpty() || conn.baseUrl.isEmpty()) {
             SelfTestResult r;
             r.error = conn.error.isEmpty() ? tr("Server not available") : conn.error;
             r.failure = conn.failure == CheckFailure::None ? CheckFailure::Unknown : conn.failure;
-            promise->reportResult(std::move(r));
-            promise->reportFinished();
+            promise->addResult(std::move(r));
+            promise->finish();
             return;
         }
         runSelfTestRequest(conn, promise);
     });
-    return promise->future();
+    return future;
 }
 
-void SelfTestController::runSelfTestRequest(const ResolvedConnection &conn, std::shared_ptr<QFutureInterface<SelfTestResult>> promise)
+void SelfTestController::runSelfTestRequest(const ResolvedConnection &conn, std::shared_ptr<QPromise<SelfTestResult>> promise)
 {
     const ModelProfiles::Profile *profile = resolveProfile();
     if (!profile) {
         SelfTestResult r;
         r.error = tr("No translation model profile is available");
         r.failure = CheckFailure::Unknown;
-        promise->reportResult(std::move(r));
-        promise->reportFinished();
+        promise->addResult(std::move(r));
+        promise->finish();
         return;
     }
 
@@ -70,8 +71,8 @@ void SelfTestController::runSelfTestRequest(const ResolvedConnection &conn, std:
         SelfTestResult r;
         r.error = tr("Translation model profile cannot be initialized: %1").arg(profile->id);
         r.failure = CheckFailure::Unknown;
-        promise->reportResult(std::move(r));
-        promise->reportFinished();
+        promise->addResult(std::move(r));
+        promise->finish();
         return;
     }
 
@@ -96,8 +97,8 @@ void SelfTestController::runSelfTestRequest(const ResolvedConnection &conn, std:
             r.error = res.error.isEmpty() ? tr("Translation failed") : res.error;
             r.failure = (timeoutMs > 0 && elapsed.elapsed() >= timeoutMs) ? CheckFailure::NoAnswer : CheckFailure::RequestRejected;
         }
-        promise->reportResult(std::move(r));
-        promise->reportFinished();
+        promise->addResult(std::move(r));
+        promise->finish();
     });
     watch->setFuture(m_selftestModel->translateStream(request, conn.toConnectionConfig(), nullptr));
 }
@@ -131,7 +132,7 @@ void SelfTestController::run()
 
     auto *watch = new QFutureWatcher<SelfTestResult>(this);
     connect(watch, &QFutureWatcher<SelfTestResult>::finished, this, [this, watch]() {
-        const SelfTestResult r = watch->result();
+        const SelfTestResult r = watch->future().resultCount() > 0 ? watch->result() : SelfTestResult{false, {}, tr("Self-test cancelled"), CheckFailure::Unknown};
         watch->deleteLater();
         m_state = r.ok ? State::Passed : State::Failed;
         m_selftestMessage = r.ok ? r.text : (r.error.isEmpty() ? tr("Translation failed") : r.error);

@@ -5,7 +5,9 @@
 
 #include <QByteArray>
 #include <QFuture>
+#include <QFutureWatcher>
 #include <QJsonObject>
+#include <QPointer>
 #include <QString>
 
 #include "core/ModelProfiles.h"
@@ -52,6 +54,7 @@ protected:
 private:
     gladllm::LlamaClient m_client;
     std::shared_ptr<bool> m_activeCancelled;
+    QPointer<QFutureWatcher<gladllm::HttpResponse>> m_watcher;
 };
 
 }  // namespace gladtranslate

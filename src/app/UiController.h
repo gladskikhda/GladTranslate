@@ -36,6 +36,7 @@ signals:
     void languageChanged();
 
 private:
+    static Mode modeFromInt(int value);
     void apply() const;
 
     Mode m_mode = System;

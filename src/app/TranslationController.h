@@ -19,7 +19,6 @@ namespace gladtranslate {
 class GlossaryStore;
 class RequestProfileStore;
 class RuntimeHost;
-class SettingsStore;
 
 class TranslationController : public QObject
 {
@@ -36,7 +35,7 @@ public:
         int maxChunkChars = 0;
     };
 
-    TranslationController(RuntimeHost &runtime, SettingsStore &settings, RequestProfileStore &requestProfiles, GlossaryStore &glossaryStore, QObject *parent = nullptr);
+    TranslationController(RuntimeHost &runtime, RequestProfileStore &requestProfiles, GlossaryStore &glossaryStore, QObject *parent = nullptr);
     ~TranslationController() override;
 
     static int chunkCharBudget(const ModelProfiles::TranslateRole &role);
@@ -54,16 +53,16 @@ signals:
 private:
     void startNextChunk(quint64 runId);
     void finishRun(bool ok, bool cancelled, const QString &error);
+    void cancelQuietly();
 
     RuntimeHost &m_runtime;
-    SettingsStore &m_settings;
     RequestProfileStore &m_requestProfiles;
     GlossaryStore &m_glossaryStore;
 
     Job m_job;
     QList<TextChunk> m_chunks;
     int m_chunkIndex = 0;
-    std::optional<Glossary> m_glossary;
+    std::optional<Glossary> m_glossary = std::nullopt;
     QList<RequestParameter> m_requestParams;
     gladllm::ConnectionConfig m_conn;
     std::shared_ptr<TranslationModel> m_model;

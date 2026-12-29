@@ -73,7 +73,7 @@ public:
 private:
     static qsizetype trailingPartialMatch(const QString &text, QLatin1StringView tag)
     {
-        const qsizetype maxLen = std::min(text.size(), tag.size() - 1);
+        const qsizetype maxLen = (std::min)(text.size(), tag.size() - 1);
         for (qsizetype len = maxLen; len > 0; --len) {
             if (QStringView(text).right(len) == tag.left(len))
                 return len;
@@ -95,6 +95,23 @@ struct StreamContext {
     std::shared_ptr<bool> cancelled = std::make_shared<bool>(false);
     bool trimLeadingWhitespace = false;
     bool emittedContent = false;
+
+    void emitVisible(QString visible)
+    {
+        if (trimLeadingWhitespace && !emittedContent) {
+            qsizetype firstNonSpace = 0;
+            while (firstNonSpace < visible.size() && visible.at(firstNonSpace).isSpace())
+                ++firstNonSpace;
+            if (firstNonSpace > 0)
+                visible.remove(0, firstNonSpace);
+        }
+        if (visible.isEmpty())
+            return;
+        emittedContent = true;
+        accumulated += visible;
+        if (onDelta)
+            onDelta(visible);
+    }
 };
 
 QString replaceTokens(const QString &tmpl, const QRegularExpression &pattern, const QHash<QString, QString> &values, qsizetype extraReserve = 0)
@@ -124,6 +141,11 @@ TranslationModel::TranslationModel(const ModelProfiles::Profile &profile) : m_pr
 TranslationModel::~TranslationModel()
 {
     abort();
+    if (m_watcher) {
+        m_watcher->disconnect();
+        delete m_watcher.data();
+        m_watcher = nullptr;
+    }
 }
 
 std::unique_ptr<TranslationModel> TranslationModel::create(const ModelProfiles::Profile &profile)
@@ -138,6 +160,9 @@ std::unique_ptr<TranslationModel> TranslationModel::create(const ModelProfiles::
 
 QFuture<TranslationResult> TranslationModel::translateStream(const TranslationRequest &req, const gladllm::ConnectionConfig &conn, DeltaCallback onDelta)
 {
+    if (m_activeCancelled || m_watcher)
+        abort();
+
     auto promise = std::make_shared<QPromise<TranslationResult>>();
     promise->start();
     QFuture<TranslationResult> future = promise->future();
@@ -160,51 +185,29 @@ QFuture<TranslationResult> TranslationModel::translateStream(const TranslationRe
             const QString rawDelta = parser(dataPayload);
             if (rawDelta.isEmpty())
                 return;
-            QString visible = context->filter.feed(rawDelta);
-            if (context->trimLeadingWhitespace && !context->emittedContent) {
-                qsizetype firstNonSpace = 0;
-                while (firstNonSpace < visible.size() && visible.at(firstNonSpace).isSpace())
-                    ++firstNonSpace;
-                if (firstNonSpace > 0)
-                    visible.remove(0, firstNonSpace);
-            }
-            if (!visible.isEmpty()) {
-                context->emittedContent = true;
-                context->accumulated += visible;
-                if (context->onDelta)
-                    context->onDelta(visible);
-            }
+            context->emitVisible(context->filter.feed(rawDelta));
         });
 
     auto *watcher = new QFutureWatcher<gladllm::HttpResponse>();
-    QObject::connect(watcher, &QFutureWatcher<gladllm::HttpResponse>::finished, watcher, [watcher, promise, context]() {
-        const gladllm::HttpResponse response = watcher->result();
+    m_watcher = watcher;
+    QObject::connect(watcher, &QFutureWatcher<gladllm::HttpResponse>::finished, watcher, [this, watcher, promise, context]() {
+        if (m_watcher == watcher)
+            m_watcher = nullptr;
+        const bool hasResponse = watcher->future().resultCount() > 0;
+        const gladllm::HttpResponse response = hasResponse ? watcher->result() : gladllm::HttpResponse{};
         TranslationResult result;
         if (*context->cancelled) {
             result.ok = false;
             result.cancelled = true;
             result.text = std::move(context->accumulated);
-        } else if (response.success) {
-            QString tail = context->filter.flush();
-            if (context->trimLeadingWhitespace && !context->emittedContent) {
-                qsizetype firstNonSpace = 0;
-                while (firstNonSpace < tail.size() && tail.at(firstNonSpace).isSpace())
-                    ++firstNonSpace;
-                if (firstNonSpace > 0)
-                    tail.remove(0, firstNonSpace);
-            }
-            if (!tail.isEmpty()) {
-                context->emittedContent = true;
-                context->accumulated += tail;
-                if (context->onDelta)
-                    context->onDelta(tail);
-            }
+        } else if (hasResponse && response.success) {
+            context->emitVisible(context->filter.flush());
             result.ok = true;
             result.text = std::move(context->accumulated);
         } else {
             result.ok = false;
             result.text = std::move(context->accumulated);
-            result.error = response.error;
+            result.error = hasResponse ? response.error : QStringLiteral("Request cancelled");
         }
         promise->addResult(std::move(result));
         promise->finish();

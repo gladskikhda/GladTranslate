@@ -7,12 +7,35 @@
 
 namespace gladtranslate {
 
+UiController::Mode UiController::modeFromInt(int value)
+{
+    switch (value) {
+    case Light:
+        return Light;
+    case Dark:
+        return Dark;
+    case System:
+    default:
+        return System;
+    }
+}
+
 UiController::UiController(SettingsStore &settings, QObject *parent) : QObject(parent), m_settings(settings)
 {
-    m_mode = static_cast<Mode>(m_settings.themeMode());
+    m_mode = modeFromInt(m_settings.themeMode());
 
-    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, &UiController::darkChanged);
+    if (QStyleHints *hints = QGuiApplication::styleHints())
+        connect(hints, &QStyleHints::colorSchemeChanged, this, &UiController::darkChanged);
     connect(&m_settings, &SettingsStore::languageChanged, this, &UiController::languageChanged);
+    connect(&m_settings, &SettingsStore::themeModeChanged, this, [this]() {
+        const Mode next = modeFromInt(m_settings.themeMode());
+        if (m_mode == next)
+            return;
+        m_mode = next;
+        apply();
+        emit modeChanged();
+        emit darkChanged();
+    });
 
     apply();
 }
@@ -41,13 +64,16 @@ bool UiController::dark() const
     case System:
         break;
     }
-    return QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
+    const QStyleHints *hints = QGuiApplication::styleHints();
+    return hints && hints->colorScheme() == Qt::ColorScheme::Dark;
 }
 
 void UiController::apply() const
 {
-    const auto scheme = m_mode == Light ? Qt::ColorScheme::Light : m_mode == Dark ? Qt::ColorScheme::Dark : Qt::ColorScheme::Unknown;
-    QGuiApplication::styleHints()->setColorScheme(scheme);
+    if (QStyleHints *hints = QGuiApplication::styleHints()) {
+        const auto scheme = m_mode == Light ? Qt::ColorScheme::Light : m_mode == Dark ? Qt::ColorScheme::Dark : Qt::ColorScheme::Unknown;
+        hints->setColorScheme(scheme);
+    }
 }
 
 QString UiController::language() const

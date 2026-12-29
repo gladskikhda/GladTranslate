@@ -3,9 +3,9 @@
 #include <memory>
 
 #include <QFuture>
-#include <QFutureInterface>
 #include <QList>
 #include <QObject>
+#include <QPromise>
 #include <QString>
 
 #include "core/ModelProfiles.h"
@@ -67,7 +67,7 @@ signals:
 
 private:
     const ModelProfiles::Profile *resolveProfile() const;
-    void runSelfTestRequest(const gladllm::ResolvedConnection &conn, std::shared_ptr<QFutureInterface<SelfTestResult>> promise);
+    void runSelfTestRequest(const gladllm::ResolvedConnection &conn, std::shared_ptr<QPromise<SelfTestResult>> promise);
 
     SettingsStore &m_settings;
     gladllm::RuntimeController &m_runtime;

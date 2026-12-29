@@ -52,6 +52,7 @@ class AppController : public QObject
 
 public:
     AppController(SettingsStore &settings, RuntimeHost &runtime, RequestProfileStore &requestProfiles, GlossaryStore &glossaryStore, UiController &ui, QObject *parent = nullptr);
+    ~AppController() override;
 
     QString sourceText() const { return m_sourceText; }
     void setSourceText(const QString &text);
@@ -131,7 +132,6 @@ private:
     SettingsStore &m_settings;
     RuntimeHost &m_runtime;
     UiController &m_ui;
-    TranslationController m_translator;
 
     QString m_sourceText;
     QString m_targetText;
@@ -160,6 +160,8 @@ private:
     bool m_glossarySupported = false;
     QString m_glossaryId;
     bool m_recomputing = false;
+    // Declared last so it tears down before sibling state and timers.
+    TranslationController m_translator;
 };
 
 }  // namespace gladtranslate

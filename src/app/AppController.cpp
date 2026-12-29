@@ -10,6 +10,7 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QLocale>
+#include <QSaveFile>
 #include <QVariantMap>
 
 #include "app/UiController.h"
@@ -28,6 +29,7 @@ namespace gladtranslate {
 namespace {
 
 constexpr int kElapsedTickMs = 100;
+constexpr qint64 kMaxSourceFileBytes = 10 * 1024 * 1024;
 
 QString styleLabel(const ModelProfiles::StylePreset &preset, const QString &uiLang)
 {
@@ -130,7 +132,7 @@ QString pickTargetLang(const QString &current, const QString &sourceLang, const 
 }  // namespace
 
 AppController::AppController(SettingsStore &settings, RuntimeHost &runtime, RequestProfileStore &requestProfiles, GlossaryStore &glossaryStore, UiController &ui, QObject *parent)
-    : QObject(parent), m_settings(settings), m_runtime(runtime), m_ui(ui), m_translator(runtime, settings, requestProfiles, glossaryStore, this)
+    : QObject(parent), m_settings(settings), m_runtime(runtime), m_ui(ui), m_translator(runtime, requestProfiles, glossaryStore, this)
 {
     m_sourceLang = m_settings.sourceLang();
     m_targetLang = m_settings.targetLang();
@@ -202,6 +204,12 @@ AppController::AppController(SettingsStore &settings, RuntimeHost &runtime, Requ
 
     recomputeCapabilities();
     recomputeInstalledModels();
+}
+
+AppController::~AppController()
+{
+    disconnect(&m_translator, nullptr, this, nullptr);
+    m_translator.stop();
 }
 
 void AppController::setSourceText(const QString &text)
@@ -316,6 +324,9 @@ void AppController::swapLanguages()
 
 void AppController::openFile(const QUrl &url)
 {
+    if (m_busy)
+        return;
+
     const QString path = localPathFromUrl(url);
     if (path.isEmpty())
         return;
@@ -326,6 +337,14 @@ void AppController::openFile(const QUrl &url)
         setErrorMessage(tr("Unsupported file type: .%1. Only .txt and .md files are supported.").arg(ext));
         return;
     }
+    if (!info.exists() || !info.isFile()) {
+        setErrorMessage(tr("Unable to open %1: not a regular file.").arg(info.fileName()));
+        return;
+    }
+    if (info.size() > kMaxSourceFileBytes) {
+        setErrorMessage(tr("File %1 is too large (maximum %2 MB).").arg(info.fileName()).arg(kMaxSourceFileBytes / (1024 * 1024)));
+        return;
+    }
 
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
@@ -333,10 +352,16 @@ void AppController::openFile(const QUrl &url)
         return;
     }
 
+    const QByteArray bytes = file.readAll();
+    if (file.error() != QFileDevice::NoError) {
+        setErrorMessage(tr("Unable to read %1: %2").arg(info.fileName(), file.errorString()));
+        return;
+    }
+
     setErrorMessage(QString());
     m_sourceFileName = info.fileName();
     emit sourceFileNameChanged();
-    setSourceText(QString::fromUtf8(file.readAll()));
+    setSourceText(QString::fromUtf8(bytes));
 }
 
 void AppController::saveTranslation(const QUrl &url)
@@ -346,14 +371,14 @@ void AppController::saveTranslation(const QUrl &url)
         return;
 
     const QFileInfo info(path);
-    QFile file(path);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) {
         setErrorMessage(tr("Unable to save %1: %2").arg(info.fileName(), file.errorString()));
         return;
     }
 
     const QByteArray bytes = m_targetText.toUtf8();
-    if (file.write(bytes) != bytes.size()) {
+    if (file.write(bytes) != bytes.size() || !file.commit()) {
         setErrorMessage(tr("Unable to save %1: %2").arg(info.fileName(), file.errorString()));
         return;
     }

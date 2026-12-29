@@ -1,5 +1,7 @@
 #include "app/WindowPlacement.h"
 
+#include <algorithm>
+
 #include <QGuiApplication>
 #include <QScreen>
 #include <QWindow>
@@ -26,13 +28,13 @@ QSize fittedSize(const QSize &requested, const QMargins &frame, const QRect &ava
         return requested;
     const int width = available.width() - frame.left() - frame.right();
     const int height = available.height() - frame.top() - frame.bottom();
-    return QSize(qMax(1, qMin(requested.width(), width)), qMax(1, qMin(requested.height(), height)));
+    return QSize((std::max)(1, (std::min)(requested.width(), width)), (std::max)(1, (std::min)(requested.height(), height)));
 }
 
-int distanceTo(const QPoint &point, const QRect &rect)
+qint64 distanceTo(const QPoint &point, const QRect &rect)
 {
-    const int dx = qMax(0, qMax(rect.left() - point.x(), point.x() - rect.right()));
-    const int dy = qMax(0, qMax(rect.top() - point.y(), point.y() - rect.bottom()));
+    const qint64 dx = (std::max)(0, (std::max)(rect.left() - point.x(), point.x() - rect.right()));
+    const qint64 dy = (std::max)(0, (std::max)(rect.top() - point.y(), point.y() - rect.bottom()));
     return dx * dx + dy * dy;
 }
 
@@ -50,9 +52,9 @@ const WindowPlacement::Screen *screenFor(const QRect &frame, const QList<WindowP
     }
 
     const WindowPlacement::Screen *nearest = nullptr;
-    int best = 0;
+    qint64 best = 0;
     for (const WindowPlacement::Screen &screen : screens) {
-        const int distance = distanceTo(frame.center(), screen.available);
+        const qint64 distance = distanceTo(frame.center(), screen.available);
         if (!nearest || distance < best) {
             nearest = &screen;
             best = distance;
@@ -65,7 +67,8 @@ QList<WindowPlacement::Screen> currentScreens()
 {
     QList<WindowPlacement::Screen> screens;
     const QScreen *primary = QGuiApplication::primaryScreen();
-    for (const QScreen *screen : QGuiApplication::screens()) {
+    const QList<QScreen *> guiScreens = QGuiApplication::screens();
+    for (const QScreen *screen : guiScreens) {
         screens.append({screen->geometry(), screen->availableGeometry(), screen == primary});
     }
     return screens;
@@ -128,7 +131,7 @@ QRect WindowPlacement::restoreOn(const QRect &requested, const QMargins &frame, 
 bool WindowPlacement::reachableOn(const QRect &client, const QMargins &frame, const QList<Screen> &screens)
 {
     const QRect frameRect = frameAround(client, frame);
-    const QRect band(frameRect.left(), frameRect.top(), frameRect.width(), qMin(kTitleBandHeight, frameRect.height()));
+    const QRect band(frameRect.left(), frameRect.top(), frameRect.width(), (std::min)(kTitleBandHeight, frameRect.height()));
 
     for (const Screen &screen : screens) {
         if (frameRect.top() < screen.available.top())

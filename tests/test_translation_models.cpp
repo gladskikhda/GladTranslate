@@ -474,6 +474,49 @@ private slots:
         QCOMPARE(obj.value(QStringLiteral("max_tokens")).toInt(), 2048);
         QCOMPARE(obj.value(QStringLiteral("repeat_penalty")).toDouble(), 1.0);
     }
+
+    void requestParametersCannotOverwriteProtocolKeys()
+    {
+        auto chat = TranslationModel::create(makeHyMt3Profile());
+        auto completion = TranslationModel::create(makeYandexWmt26Profile());
+        QVERIFY(chat != nullptr && completion != nullptr);
+
+        RequestParameter streamOverride;
+        streamOverride.name = QStringLiteral("stream");
+        streamOverride.kind = RequestValueKind::Boolean;
+        streamOverride.value = false;
+
+        RequestParameter modelOverride;
+        modelOverride.name = QStringLiteral("model");
+        modelOverride.kind = RequestValueKind::String;
+        modelOverride.value = QStringLiteral("evil-model");
+
+        RequestParameter messagesOverride;
+        messagesOverride.name = QStringLiteral("messages");
+        messagesOverride.kind = RequestValueKind::String;
+        messagesOverride.value = QStringLiteral("hijacked");
+
+        RequestParameter promptOverride;
+        promptOverride.name = QStringLiteral("prompt");
+        promptOverride.kind = RequestValueKind::String;
+        promptOverride.value = QStringLiteral("hijacked");
+
+        TranslationRequest req;
+        req.sourceText = QStringLiteral("Hello");
+        req.sourceLang = QStringLiteral("en");
+        req.targetLang = QStringLiteral("ru");
+        req.parameters = {streamOverride, modelOverride, messagesOverride, promptOverride};
+
+        const QJsonObject chatObj = QJsonDocument::fromJson(chat->buildRequestBody(req, true)).object();
+        QCOMPARE(chatObj.value(QStringLiteral("stream")).toBool(), true);
+        QCOMPARE(chatObj.value(QStringLiteral("model")).toString(), QStringLiteral("hy-mt3"));
+        QVERIFY(chatObj.value(QStringLiteral("messages")).isArray());
+
+        const QJsonObject compObj = QJsonDocument::fromJson(completion->buildRequestBody(req, true)).object();
+        QCOMPARE(compObj.value(QStringLiteral("stream")).toBool(), true);
+        QCOMPARE(compObj.value(QStringLiteral("model")).toString(), QStringLiteral("yandex-8b-wmt26"));
+        QVERIFY(compObj.value(QStringLiteral("prompt")).toString().contains(QStringLiteral("Hello")));
+    }
 };
 
 QTEST_MAIN(TestTranslationModels)

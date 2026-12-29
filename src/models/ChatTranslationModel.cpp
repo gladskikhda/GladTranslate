@@ -30,12 +30,12 @@ QByteArray ChatTranslationModel::buildRequestBody(const TranslationRequest &req,
     messages.append(userMessage);
 
     QJsonObject body;
+    mergeParameters(body, req.parameters);
     const QString modelId = !req.modelId.isEmpty() ? req.modelId : m_role.alias;
     if (!modelId.isEmpty())
         body.insert(QStringLiteral("model"), modelId);
     body.insert(QStringLiteral("messages"), messages);
     body.insert(QStringLiteral("stream"), stream);
-    mergeParameters(body, req.parameters);
     return QJsonDocument(body).toJson(QJsonDocument::Compact);
 }
 

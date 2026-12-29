@@ -1,5 +1,8 @@
 #include "app/TranslationController.h"
 
+#include <algorithm>
+#include <limits>
+
 #include <QFutureWatcher>
 #include <QMetaObject>
 #include <QPointer>
@@ -15,32 +18,34 @@
 
 namespace gladtranslate {
 
-TranslationController::TranslationController(RuntimeHost &runtime, SettingsStore &settings, RequestProfileStore &requestProfiles, GlossaryStore &glossaryStore, QObject *parent)
-    : QObject(parent), m_runtime(runtime), m_settings(settings), m_requestProfiles(requestProfiles), m_glossaryStore(glossaryStore)
+TranslationController::TranslationController(RuntimeHost &runtime, RequestProfileStore &requestProfiles, GlossaryStore &glossaryStore, QObject *parent)
+    : QObject(parent), m_runtime(runtime), m_requestProfiles(requestProfiles), m_glossaryStore(glossaryStore)
 {
 }
 
 TranslationController::~TranslationController()
 {
-    stop();
+    cancelQuietly();
 }
 
 int TranslationController::chunkCharBudget(const ModelProfiles::TranslateRole &role)
 {
     constexpr int kDefaultBudget = 3000;
     constexpr int kPromptReserveTokens = 256;
-    constexpr int kCharsPerToken = 3;
+    constexpr qint64 kCharsPerToken = 3;
 
     int tokenBudget = 0;
     if (role.maxOutput > 0)
         tokenBudget = role.maxOutput;
     if (role.maxContextTokens > 0) {
-        const int ctxBudget = qMax(16, role.maxContextTokens - qMax(0, role.maxOutput) - kPromptReserveTokens);
-        tokenBudget = tokenBudget > 0 ? qMin(tokenBudget, ctxBudget) : ctxBudget;
+        const int ctxBudget = (std::max)(16, role.maxContextTokens - (std::max)(0, role.maxOutput) - kPromptReserveTokens);
+        tokenBudget = tokenBudget > 0 ? (std::min)(tokenBudget, ctxBudget) : ctxBudget;
     }
     if (tokenBudget <= 0)
         return kDefaultBudget;
-    return qMax(16, tokenBudget * kCharsPerToken);
+    const qint64 chars = static_cast<qint64>(tokenBudget) * kCharsPerToken;
+    const qint64 maxInt = static_cast<qint64>((std::numeric_limits<int>::max)());
+    return static_cast<int>(std::clamp<qint64>(chars, 16, maxInt));
 }
 
 void TranslationController::start(const Job &job)
@@ -86,7 +91,7 @@ void TranslationController::start(const Job &job)
     m_runtime.runtime().ensureConnectionReady(this, task, [this, runId](const gladllm::ResolvedConnection &conn) {
         if (runId != m_runId || m_cancelled)
             return;
-        if (conn.baseUrl.isEmpty()) {
+        if (!conn.error.isEmpty() || conn.baseUrl.isEmpty()) {
             finishRun(false, false, conn.error.isEmpty() ? tr("Server not available") : conn.error);
             return;
         }
@@ -99,25 +104,52 @@ void TranslationController::stop()
 {
     if (!m_running)
         return;
+    cancelQuietly();
+    emit finished(false, true, QString());
+}
+
+void TranslationController::cancelQuietly()
+{
+    if (!m_running)
+        return;
     m_cancelled = true;
     ++m_runId;
     m_runtime.runtime().cancelPendingStart();
     if (m_model)
         m_model->abort();
-    finishRun(false, true, QString());
+    m_running = false;
+    m_model.reset();
+    m_chunks.clear();
+    m_chunkIndex = 0;
+    m_glossary.reset();
+    m_requestParams.clear();
 }
 
 void TranslationController::startNextChunk(quint64 runId)
 {
     if (runId != m_runId || m_cancelled)
         return;
+
+    while (m_chunkIndex < m_chunks.size()) {
+        const TextChunk &candidate = m_chunks.at(m_chunkIndex);
+        if (!candidate.text.trimmed().isEmpty())
+            break;
+        emit chunkProgress(m_chunkIndex + 1, static_cast<int>(m_chunks.size()));
+        if (!candidate.text.isEmpty())
+            emit deltaReceived(candidate.text);
+        emit chunkFinished(candidate.trailingSeparator);
+        ++m_chunkIndex;
+        if (runId != m_runId || m_cancelled)
+            return;
+    }
+
     if (m_chunkIndex >= m_chunks.size()) {
         finishRun(true, false, QString());
         return;
     }
 
     const TextChunk &chunk = m_chunks.at(m_chunkIndex);
-    emit chunkProgress(m_chunkIndex + 1, m_chunks.size());
+    emit chunkProgress(m_chunkIndex + 1, static_cast<int>(m_chunks.size()));
 
     TranslationRequest req;
     req.sourceText = chunk.text;

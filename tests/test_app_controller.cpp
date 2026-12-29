@@ -655,6 +655,66 @@ private slots:
         QCOMPARE(codesOf(controller.sourceLanguages()), (QStringList{QStringLiteral("auto"), QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("ru"), QStringLiteral("fr")}));
         QCOMPARE(codesOf(controller.targetLanguages()), (QStringList{QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("ru"), QStringLiteral("fr")}));
     }
+
+    void destroyAppControllerMidTranslationIsSafe()
+    {
+        MockServerGuard server;
+        const QString baseUrl = server.start({
+            QStringLiteral("--stream-chunks"),
+            QStringLiteral("3"),
+            QStringLiteral("--stream-delay-ms"),
+            QStringLiteral("400"),
+        });
+        QVERIFY2(!baseUrl.isEmpty(), "mock_llama_server failed to start");
+
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        SettingsStore settings;
+        settings.setConnectionMode(QStringLiteral("external"));
+        settings.setBaseUrl(baseUrl);
+        settings.setModelId(QStringLiteral("hy-mt3-7b"));
+        settings.setModelName(QStringLiteral("hy-mt3-7b"));
+
+        const QList<ModelProfiles::Profile> profiles = {makeWideProfile()};
+        RuntimeHost runtime(settings, profiles);
+        RequestProfileStore requestProfiles(settings);
+        requestProfiles.setModelProfiles(profiles);
+        GlossaryStore glossaryStore(dir.filePath(QStringLiteral("glossaries")));
+        UiController ui(settings);
+
+        {
+            AppController controller(settings, runtime, requestProfiles, glossaryStore, ui);
+            controller.setSourceText(QStringLiteral("Hello world"));
+            controller.translate();
+            QVERIFY(controller.busy());
+            // openFile must be ignored while busy
+            const QString txtPath = dir.filePath(QStringLiteral("other.txt"));
+            QFile f(txtPath);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("replaced");
+            f.close();
+            controller.openFile(QUrl::fromLocalFile(txtPath));
+            QCOMPARE(controller.sourceText(), QStringLiteral("Hello world"));
+        }
+        QTest::qWait(50);
+    }
+
+    void uiControllerTracksThemeModeSettingAndClampsInvalid()
+    {
+        SettingsStore settings;
+        settings.setThemeMode(99);
+        UiController ui(settings);
+        QCOMPARE(ui.mode(), UiController::System);
+
+        QSignalSpy modeSpy(&ui, &UiController::modeChanged);
+        QSignalSpy darkSpy(&ui, &UiController::darkChanged);
+        settings.setThemeMode(UiController::Dark);
+        QCOMPARE(ui.mode(), UiController::Dark);
+        QCOMPARE(ui.dark(), true);
+        QCOMPARE(modeSpy.count(), 1);
+        QCOMPARE(darkSpy.count(), 1);
+    }
 };
 
 QTEST_MAIN(TestAppController)

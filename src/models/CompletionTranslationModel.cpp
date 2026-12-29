@@ -16,12 +16,12 @@ QString CompletionTranslationModel::endpointPath() const
 QByteArray CompletionTranslationModel::buildRequestBody(const TranslationRequest &req, bool stream) const
 {
     QJsonObject body;
+    mergeParameters(body, req.parameters);
     const QString modelId = !req.modelId.isEmpty() ? req.modelId : m_role.alias;
     if (!modelId.isEmpty())
         body.insert(QStringLiteral("model"), modelId);
     body.insert(QStringLiteral("prompt"), renderTemplate(m_role.completionPrompt, req));
     body.insert(QStringLiteral("stream"), stream);
-    mergeParameters(body, req.parameters);
     return QJsonDocument(body).toJson(QJsonDocument::Compact);
 }
 
