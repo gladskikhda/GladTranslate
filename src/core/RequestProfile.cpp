@@ -2,6 +2,7 @@
 
 #include "core/ValueParsing.h"
 
+#include <QCoreApplication>
 #include <QHash>
 #include <QJsonArray>
 #include <QJsonObject>
@@ -24,6 +25,11 @@ constexpr const char *kValueKey = "value";
 constexpr const char *kDescriptionKey = "description";
 constexpr const char *kChoicesKey = "choices";
 constexpr const char *kLabelKey = "label";
+
+QString trRequest(const char *text)
+{
+    return QCoreApplication::translate("RequestProfile", text);
+}
 
 }  // namespace
 
@@ -150,20 +156,20 @@ QList<RequestParameter> RequestProfile::parseParameters(const QJsonArray &array,
     int fallbackOrder = 1;
     for (const QJsonValue &entry : array) {
         if (!entry.isObject()) {
-            error = QObject::tr("%1 parameter is not an object").arg(what);
+            error = trRequest("%1 parameter is not an object").arg(what);
             return {};
         }
         const QJsonObject obj = entry.toObject();
         RequestParameter parameter;
         parameter.name = obj.value(QLatin1String(kNameKey)).toString();
         if (parameter.name.isEmpty()) {
-            error = QObject::tr("%1 parameter has an empty name").arg(what);
+            error = trRequest("%1 parameter has an empty name").arg(what);
             return {};
         }
         if (obj.contains(QLatin1String(kOrderKey))) {
             parameter.order = obj.value(QLatin1String(kOrderKey)).toInt();
             if (parameter.order <= 0) {
-                error = QObject::tr("%1 parameter %2 has an invalid order").arg(what, parameter.name);
+                error = trRequest("%1 parameter %2 has an invalid order").arg(what, parameter.name);
                 return {};
             }
         } else {
@@ -172,7 +178,7 @@ QList<RequestParameter> RequestProfile::parseParameters(const QJsonArray &array,
         fallbackOrder = parameter.order + 1;
 
         if (!valueFromJson(obj.value(QLatin1String(kValueKey)), parameter.kind, parameter.value)) {
-            error = QObject::tr("%1 parameter %2 has an unsupported value").arg(what, parameter.name);
+            error = trRequest("%1 parameter %2 has an unsupported value").arg(what, parameter.name);
             return {};
         }
         parameter.description = obj.value(QLatin1String(kDescriptionKey)).toString();
@@ -180,26 +186,26 @@ QList<RequestParameter> RequestProfile::parseParameters(const QJsonArray &array,
         const QJsonArray choices = obj.value(QLatin1String(kChoicesKey)).toArray();
         for (const QJsonValue &choiceValue : choices) {
             if (!choiceValue.isObject()) {
-                error = QObject::tr("%1 parameter %2 has a malformed choice").arg(what, parameter.name);
+                error = trRequest("%1 parameter %2 has a malformed choice").arg(what, parameter.name);
                 return {};
             }
             const QJsonObject choiceObject = choiceValue.toObject();
             RequestParameterChoice choice;
             choice.label = choiceObject.value(QLatin1String(kLabelKey)).toString();
             if (choice.label.isEmpty()) {
-                error = QObject::tr("%1 parameter %2 has a choice without a label").arg(what, parameter.name);
+                error = trRequest("%1 parameter %2 has a choice without a label").arg(what, parameter.name);
                 return {};
             }
             RequestValueKind choiceKind = RequestValueKind::Number;
             if (!valueFromJson(choiceObject.value(QLatin1String(kValueKey)), choiceKind, choice.value)) {
-                error = QObject::tr("%1 parameter %2 has a choice with an unsupported value").arg(what, parameter.name);
+                error = trRequest("%1 parameter %2 has a choice with an unsupported value").arg(what, parameter.name);
                 return {};
             }
             parameter.choices.append(choice);
         }
 
         if (names.contains(parameter.name)) {
-            error = QObject::tr("%1 has a duplicate parameter: %2").arg(what, parameter.name);
+            error = trRequest("%1 has a duplicate parameter: %2").arg(what, parameter.name);
             return {};
         }
         names.insert(parameter.name);
@@ -211,13 +217,13 @@ QList<RequestParameter> RequestProfile::parseParameters(const QJsonArray &array,
 RequestProfile RequestProfile::fromJson(const QJsonObject &root, QString &error)
 {
     if (!root.contains(QLatin1String(kParametersKey))) {
-        error = QObject::tr("Request profile has no parameters array");
+        error = trRequest("Request profile has no parameters array");
         return RequestProfile();
     }
 
     RequestProfile profile;
     profile.id = root.value(QLatin1String(kIdKey)).toString();
-    profile.parameters = parseParameters(root.value(QLatin1String(kParametersKey)).toArray(), error, QObject::tr("Request profile"));
+    profile.parameters = parseParameters(root.value(QLatin1String(kParametersKey)).toArray(), error, trRequest("Request profile"));
     if (!error.isEmpty())
         return RequestProfile();
     profile.sortByOrder();
@@ -262,17 +268,17 @@ QList<RequestProfile> RequestProfile::profilesFromJson(const QJsonObject &root, 
         QSet<QString> seen;
         for (const QJsonValue &entry : profiles) {
             if (!entry.isObject()) {
-                error = QObject::tr("Request profile is not an object");
+                error = trRequest("Request profile is not an object");
                 return QList<RequestProfile>();
             }
             const QJsonObject obj = entry.toObject();
             const QString id = obj.value(QLatin1String(kIdKey)).toString();
             if (id.isEmpty()) {
-                error = QObject::tr("Request profile has an empty id");
+                error = trRequest("Request profile has an empty id");
                 return QList<RequestProfile>();
             }
             if (seen.contains(id)) {
-                error = QObject::tr("Request profile file has a duplicate profile: %1").arg(id);
+                error = trRequest("Request profile file has a duplicate profile: %1").arg(id);
                 return QList<RequestProfile>();
             }
             seen.insert(id);
@@ -292,7 +298,7 @@ QList<RequestProfile> RequestProfile::profilesFromJson(const QJsonObject &root, 
         return {legacy};
     }
 
-    error = QObject::tr("Request profile file has neither profiles nor parameters");
+    error = trRequest("Request profile file has neither profiles nor parameters");
     return QList<RequestProfile>();
 }
 

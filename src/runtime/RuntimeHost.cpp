@@ -93,7 +93,7 @@ gladllm::SecretProvider RuntimeHost::secretProvider()
 void RuntimeHost::registerTasks(gladllm::TaskRegistry &tasks)
 {
     const QString translateId = QString::fromLatin1(SettingsStore::kTaskTranslate);
-    tasks.registerTask(translateId, QCoreApplication::translate("RuntimeHost", "Translation"));
+    tasks.registerTask(translateId, QCoreApplication::translate("gladtranslate::RuntimeHost", "Translation"));
     tasks.setDefaultTask(translateId);
 }
 

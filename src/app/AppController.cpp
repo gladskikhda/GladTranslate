@@ -1,11 +1,15 @@
 #include "app/AppController.h"
 
+#include <algorithm>
+
 #include <QClipboard>
+#include <QCollator>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QLocale>
 #include <QVariantMap>
 
 #include "app/UiController.h"
@@ -39,6 +43,64 @@ QString languageLabel(const QString &code, const QString &uiLang)
     if (code == QLatin1String("auto"))
         return AppController::tr("Auto-detect");
     return LanguageCatalog::nameFor(code, uiLang);
+}
+
+QVariantList buildSortedLanguageList(const QStringList &codes, const QString &uiLang)
+{
+    QVariantList result;
+    result.reserve(codes.size());
+
+    bool hasAuto = false;
+    QStringList sortable;
+    sortable.reserve(codes.size());
+    for (const QString &code : codes) {
+        if (code == QLatin1String("auto"))
+            hasAuto = true;
+        else
+            sortable.append(code);
+    }
+
+    const QLocale locale(uiLang.startsWith(QLatin1String("ru"), Qt::CaseInsensitive) ? QLocale::Russian : QLocale::English);
+    QCollator collator(locale);
+    collator.setCaseSensitivity(Qt::CaseInsensitive);
+
+    QVariantList items;
+    items.reserve(sortable.size());
+    for (const QString &code : sortable) {
+        const QString label = languageLabel(code, uiLang);
+        const QString enName = LanguageCatalog::englishNameFor(code);
+        const QString ruName = LanguageCatalog::russianNameFor(code);
+        const QString searchText = QStringLiteral("%1 %2 %3 %4").arg(label, enName, ruName, code).toLower();
+        items.append(QVariantMap{
+            {QStringLiteral("code"), code},
+            {QStringLiteral("label"), label},
+            {QStringLiteral("englishName"), enName},
+            {QStringLiteral("russianName"), ruName},
+            {QStringLiteral("searchText"), searchText},
+        });
+    }
+
+    std::sort(items.begin(), items.end(), [&collator](const QVariant &a, const QVariant &b) {
+        const QVariantMap ma = a.toMap();
+        const QVariantMap mb = b.toMap();
+        const int cmp = collator.compare(ma.value(QStringLiteral("label")).toString(), mb.value(QStringLiteral("label")).toString());
+        if (cmp != 0)
+            return cmp < 0;
+        return ma.value(QStringLiteral("code")).toString() < mb.value(QStringLiteral("code")).toString();
+    });
+
+    if (hasAuto) {
+        const QString autoLabel = languageLabel(QStringLiteral("auto"), uiLang);
+        result.append(QVariantMap{
+            {QStringLiteral("code"), QStringLiteral("auto")},
+            {QStringLiteral("label"), autoLabel},
+            {QStringLiteral("englishName"), QStringLiteral("Auto-detect")},
+            {QStringLiteral("russianName"), QStringLiteral("Автоопределение")},
+            {QStringLiteral("searchText"), QStringLiteral("%1 auto-detect автоопределение auto").arg(autoLabel).toLower()},
+        });
+    }
+    result.append(items);
+    return result;
 }
 
 QString pickSourceLang(const QString &current, const QStringList &codes, bool autoDetect)
@@ -418,11 +480,7 @@ void AppController::recomputeCapabilities()
     if (role->autoDetectSource && !sourceCodes.contains(QStringLiteral("auto")))
         sourceCodes.prepend(QStringLiteral("auto"));
 
-    QVariantList sourceList;
-    sourceList.reserve(sourceCodes.size());
-    for (const QString &code : sourceCodes)
-        sourceList.append(QVariantMap{{QStringLiteral("code"), code}, {QStringLiteral("label"), languageLabel(code, uiLang)}});
-    m_sourceLanguages = sourceList;
+    m_sourceLanguages = buildSortedLanguageList(sourceCodes, uiLang);
 
     const QString nextSource = pickSourceLang(m_settings.sourceLang(), sourceCodes, role->autoDetectSource);
     m_sourceLang = nextSource;
@@ -430,11 +488,7 @@ void AppController::recomputeCapabilities()
         m_settings.setSourceLang(nextSource);
 
     const QStringList targetCodes = ModelProfiles::targetLanguagesFor(*role, nextSource);
-    QVariantList targetList;
-    targetList.reserve(targetCodes.size());
-    for (const QString &code : targetCodes)
-        targetList.append(QVariantMap{{QStringLiteral("code"), code}, {QStringLiteral("label"), languageLabel(code, uiLang)}});
-    m_targetLanguages = targetList;
+    m_targetLanguages = buildSortedLanguageList(targetCodes, uiLang);
 
     const QString nextTarget = pickTargetLang(m_settings.targetLang(), nextSource, targetCodes);
     m_targetLang = nextTarget;

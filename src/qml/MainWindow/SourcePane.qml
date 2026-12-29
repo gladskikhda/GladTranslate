@@ -14,14 +14,6 @@ Rectangle {
 
     property int viewMode: 0 // 0 = Text (MD), 1 = Preview
 
-    function indexOfCode(items, code) {
-        for (let i = 0; i < items.length; ++i) {
-            if (items[i].code === code)
-                return i
-        }
-        return 0
-    }
-
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
@@ -43,35 +35,22 @@ Rectangle {
                     color: Theme.textMuted
                 }
 
-                LLOComboBox {
+                LanguageComboBox {
                     id: sourceLangCombo
-                    Layout.preferredWidth: 145
-                    Layout.minimumWidth: 100
-                    model: Controller.sourceLanguages
-                    textRole: "label"
-                    valueRole: "code"
+                    Layout.preferredWidth: 165
+                    Layout.minimumWidth: 110
+                    languages: Controller.sourceLanguages
+                    currentCode: Controller.sourceLang
                     enabled: Controller.sourceLanguages.length > 1 && !Controller.busy
-                    function syncIndex() {
-                        currentIndex = root.indexOfCode(Controller.sourceLanguages, Controller.sourceLang)
+                    onLanguageSelected: (code) => {
+                        Controller.sourceLang = code
                     }
-                    Component.onCompleted: syncIndex()
-                    onModelChanged: syncIndex()
-                    onActivated: (index) => {
-                        if (index >= 0 && index < Controller.sourceLanguages.length)
-                            Controller.sourceLang = Controller.sourceLanguages[index].code
-                    }
-                }
-
-                Connections {
-                    target: Controller
-                    function onSourceLangChanged() { sourceLangCombo.syncIndex() }
-                    function onModelCapabilitiesChanged() { sourceLangCombo.syncIndex() }
                 }
 
                 Item { Layout.fillWidth: true }
 
                 IconToolButton {
-                    iconName: "clipboard-copy"
+                    iconName: "clipboard-paste"
                     text: root.width >= 560 ? qsTr("Paste") : ""
                     enabled: !Controller.busy
                     ToolTip.visible: hovered

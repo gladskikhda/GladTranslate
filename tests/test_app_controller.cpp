@@ -608,6 +608,53 @@ private slots:
         QVERIFY(controller.installedModels().isEmpty());
         QCOMPARE(controller.activeInstalledModelIndex(), -1);
     }
+
+    void languagesAreSortedAlphabeticallyWithAutoFirst()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        SettingsStore settings;
+        settings.setLanguage(QStringLiteral("en"));
+        const QList<ModelProfiles::Profile> profiles = {makeWideProfile()};
+        RuntimeHost runtime(settings, profiles);
+        RequestProfileStore requestProfiles(settings);
+        requestProfiles.setModelProfiles(profiles);
+        GlossaryStore glossaryStore(dir.filePath(QStringLiteral("glossaries")));
+        UiController ui(settings);
+        AppController controller(settings, runtime, requestProfiles, glossaryStore, ui);
+
+        auto codesOf = [](const QVariantList &list) {
+            QStringList codes;
+            for (const QVariant &v : list)
+                codes.append(v.toMap().value(QStringLiteral("code")).toString());
+            return codes;
+        };
+        auto labelsOf = [](const QVariantList &list) {
+            QStringList labels;
+            for (const QVariant &v : list)
+                labels.append(v.toMap().value(QStringLiteral("label")).toString());
+            return labels;
+        };
+
+        QCOMPARE(codesOf(controller.sourceLanguages()), (QStringList{QStringLiteral("auto"), QStringLiteral("en"), QStringLiteral("fr"), QStringLiteral("de"), QStringLiteral("ru")}));
+        QCOMPARE(labelsOf(controller.sourceLanguages()),
+                 (QStringList{QStringLiteral("Auto-detect"), QStringLiteral("English"), QStringLiteral("French"), QStringLiteral("German"), QStringLiteral("Russian")}));
+        QCOMPARE(codesOf(controller.targetLanguages()), (QStringList{QStringLiteral("en"), QStringLiteral("fr"), QStringLiteral("de"), QStringLiteral("ru")}));
+
+        for (const QVariant &v : controller.sourceLanguages()) {
+            const QVariantMap item = v.toMap();
+            const QString searchText = item.value(QStringLiteral("searchText")).toString();
+            QVERIFY(!searchText.isEmpty());
+            QCOMPARE(searchText, searchText.toLower());
+            QVERIFY(searchText.contains(item.value(QStringLiteral("code")).toString().toLower()));
+            QVERIFY(searchText.contains(item.value(QStringLiteral("label")).toString().toLower()));
+        }
+
+        settings.setLanguage(QStringLiteral("ru"));
+        QCOMPARE(codesOf(controller.sourceLanguages()), (QStringList{QStringLiteral("auto"), QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("ru"), QStringLiteral("fr")}));
+        QCOMPARE(codesOf(controller.targetLanguages()), (QStringList{QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("ru"), QStringLiteral("fr")}));
+    }
 };
 
 QTEST_MAIN(TestAppController)

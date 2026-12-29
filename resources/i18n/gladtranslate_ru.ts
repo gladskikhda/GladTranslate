@@ -2,7 +2,7 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="ru_RU">
 <context>
-    <name>AppController</name>
+    <name>gladtranslate::AppController</name>
     <message>
         <source>Auto-detect</source>
         <translation>Автоопределение</translation>
@@ -259,7 +259,7 @@
     </message>
 </context>
 <context>
-    <name>GlossaryStore</name>
+    <name>gladtranslate::GlossaryStore</name>
     <message>
         <source>Could not create glossary directory: %1</source>
         <translation>Не удалось создать каталог глоссариев: %1</translation>
@@ -393,6 +393,13 @@
     </message>
 </context>
 <context>
+    <name>LanguageComboBox</name>
+    <message>
+        <source>No matching languages</source>
+        <translation>Языки не найдены</translation>
+    </message>
+</context>
+<context>
     <name>LaunchTab</name>
     <message>
         <source>(flag)</source>
@@ -478,63 +485,63 @@
     <name>ModelProfiles</name>
     <message>
         <source>%1 is malformed: %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 повреждён: %2</translation>
     </message>
     <message>
         <source>%1: %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1: %2</translation>
     </message>
     <message>
         <source>A model profile has an empty id</source>
-        <translation type="unfinished"></translation>
+        <translation>Профиль модели имеет пустой идентификатор</translation>
     </message>
     <message>
         <source>Duplicate model profile id: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Повторяющийся идентификатор профиля модели: %1</translation>
     </message>
     <message>
         <source>Model profile</source>
-        <translation type="unfinished"></translation>
+        <translation>Профиль модели</translation>
     </message>
     <message>
         <source>Model profile %1 has a malformed language pair</source>
-        <translation type="unfinished"></translation>
+        <translation>В профиле модели %1 некорректная языковая пара</translation>
     </message>
     <message>
         <source>Model profile %1 has a module without a file name</source>
-        <translation type="unfinished"></translation>
+        <translation>В профиле модели %1 модуль не содержит имени файла</translation>
     </message>
     <message>
         <source>Model profile %1 has a quantization without an id or a file name</source>
-        <translation type="unfinished"></translation>
+        <translation>В профиле модели %1 у квантизации отсутствует идентификатор или имя файла</translation>
     </message>
     <message>
         <source>Model profile %1 has a style preset without an id</source>
-        <translation type="unfinished"></translation>
+        <translation>В профиле модели %1 у стиля перевода отсутствует идентификатор</translation>
     </message>
     <message>
         <source>Model profile %1 has files without a repo</source>
-        <translation type="unfinished"></translation>
+        <translation>В профиле модели %1 указаны файлы без репозитория</translation>
     </message>
     <message>
         <source>Model profile %1 has no quantizations</source>
-        <translation type="unfinished"></translation>
+        <translation>В профиле модели %1 нет квантизаций</translation>
     </message>
     <message>
         <source>Model profile directory not found: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Каталог профилей моделей не найден: %1</translation>
     </message>
     <message>
         <source>Model profile request</source>
-        <translation type="unfinished"></translation>
+        <translation>Запрос профиля модели</translation>
     </message>
     <message>
         <source>Unable to read %1: %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось прочитать %1: %2</translation>
     </message>
     <message>
         <source>converted by the project: %1 %2</source>
-        <translation type="unfinished"></translation>
+        <translation>сконвертировано проектом: %1 %2</translation>
     </message>
 </context>
 <context>
@@ -691,59 +698,59 @@
     <name>RequestProfile</name>
     <message>
         <source>%1 has a duplicate parameter: %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 содержит повторяющийся параметр: %2</translation>
     </message>
     <message>
         <source>%1 parameter %2 has a choice with an unsupported value</source>
-        <translation type="unfinished"></translation>
+        <translation>В %1 у параметра %2 вариант выбора имеет неподдерживаемое значение</translation>
     </message>
     <message>
         <source>%1 parameter %2 has a choice without a label</source>
-        <translation type="unfinished"></translation>
+        <translation>В %1 у параметра %2 вариант выбора не имеет подписи</translation>
     </message>
     <message>
         <source>%1 parameter %2 has a malformed choice</source>
-        <translation type="unfinished"></translation>
+        <translation>В %1 у параметра %2 некорректный вариант выбора</translation>
     </message>
     <message>
         <source>%1 parameter %2 has an invalid order</source>
-        <translation type="unfinished"></translation>
+        <translation>В %1 у параметра %2 некорректный порядок</translation>
     </message>
     <message>
         <source>%1 parameter %2 has an unsupported value</source>
-        <translation type="unfinished"></translation>
+        <translation>В %1 у параметра %2 неподдерживаемое значение</translation>
     </message>
     <message>
         <source>%1 parameter has an empty name</source>
-        <translation type="unfinished"></translation>
+        <translation>В %1 у параметра пустое имя</translation>
     </message>
     <message>
         <source>%1 parameter is not an object</source>
-        <translation type="unfinished"></translation>
+        <translation>Параметр %1 не является объектом</translation>
     </message>
     <message>
         <source>Request profile</source>
-        <translation type="unfinished"></translation>
+        <translation>Профиль запроса</translation>
     </message>
     <message>
         <source>Request profile file has a duplicate profile: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Файл профилей запросов содержит дубликат профиля: %1</translation>
     </message>
     <message>
         <source>Request profile file has neither profiles nor parameters</source>
-        <translation type="unfinished"></translation>
+        <translation>Файл профилей запросов не содержит ни профилей, ни параметров</translation>
     </message>
     <message>
         <source>Request profile has an empty id</source>
-        <translation type="unfinished"></translation>
+        <translation>Профиль запроса имеет пустой идентификатор</translation>
     </message>
     <message>
         <source>Request profile has no parameters array</source>
-        <translation type="unfinished"></translation>
+        <translation>Профиль запроса не содержит списка параметров</translation>
     </message>
     <message>
         <source>Request profile is not an object</source>
-        <translation type="unfinished"></translation>
+        <translation>Профиль запроса не является объектом</translation>
     </message>
 </context>
 <context>
@@ -1062,7 +1069,109 @@
     </message>
 </context>
 <context>
-    <name>SelfTestController</name>
+    <name>SecretStore</name>
+    <message>
+        <source>Credential Manager: error %1</source>
+        <translation>Диспетчер учётных данных: ошибка %1</translation>
+    </message>
+    <message>
+        <source>Credential Manager: there is no such key</source>
+        <translation>Диспетчер учётных данных: такого ключа нет</translation>
+    </message>
+    <message>
+        <source>Keychain: %1</source>
+        <translation>Связка ключей: %1</translation>
+    </message>
+    <message>
+        <source>Keychain: the access to the item “%1” needs the user&apos;s confirmation, and none was given. Allow it, or delete the item in Keychain Access (service “%2”, account “%1”) and enter the key again.</source>
+        <translation>Связка ключей: для доступа к элементу «%1» требуется подтверждение пользователя, но оно не получено. Разрешите доступ или удалите элемент в «Связке ключей» (служба «%2», учётная запись «%1») и введите ключ заново.</translation>
+    </message>
+    <message>
+        <source>Keychain: the access was denied — the item “%1” belongs to an earlier build of the app. Answer the Keychain prompt with “Always Allow”, or delete the item in Keychain Access (service “%2”, account “%1”) and enter the key again.</source>
+        <translation>Связка ключей: доступ запрещён — элемент «%1» принадлежит более ранней сборке приложения. Выберите «Всегда разрешать» в запросе «Связки ключей» или удалите элемент (служба «%2», учётная запись «%1») и введите ключ заново.</translation>
+    </message>
+    <message>
+        <source>Keychain: the item “%1” is still there and cannot be replaced.</source>
+        <translation>Связка ключей: элемент «%1» всё ещё существует и не может быть заменён.</translation>
+    </message>
+    <message>
+        <source>No secret service on the session bus</source>
+        <translation>Служба хранения секретов недоступна на шине сеанса</translation>
+    </message>
+    <message>
+        <source>Secret Service: the collection could not be unlocked</source>
+        <translation>Secret Service: не удалось разблокировать коллекцию</translation>
+    </message>
+    <message>
+        <source>Secret Service: the key could not be deleted</source>
+        <translation>Secret Service: не удалось удалить ключ</translation>
+    </message>
+    <message>
+        <source>Secret Service: the key could not be read</source>
+        <translation>Secret Service: не удалось прочитать ключ</translation>
+    </message>
+    <message>
+        <source>Secret Service: the key could not be stored</source>
+        <translation>Secret Service: не удалось сохранить ключ</translation>
+    </message>
+    <message>
+        <source>Secret Service: the search failed</source>
+        <translation>Secret Service: ошибка поиска</translation>
+    </message>
+    <message>
+        <source>Secret Service: the session could not be opened</source>
+        <translation>Secret Service: не удалось открыть сеанс</translation>
+    </message>
+    <message>
+        <source>Secret Service: there is no such key</source>
+        <translation>Secret Service: такого ключа нет</translation>
+    </message>
+    <message>
+        <source>The Keychain has no such key</source>
+        <translation>В «Связке ключей» нет такого ключа</translation>
+    </message>
+    <message>
+        <source>The Keychain item is not a password</source>
+        <translation>Элемент «Связки ключей» не является паролем</translation>
+    </message>
+    <message>
+        <source>The keyring is locked — unlock it and try again</source>
+        <translation>Связка ключей заблокирована — разблокируйте её и повторите попытку</translation>
+    </message>
+    <message>
+        <source>The macOS Keychain is not available</source>
+        <translation>«Связка ключей» macOS недоступна</translation>
+    </message>
+    <message>
+        <source>The secret has no name</source>
+        <translation>У секрета отсутствует имя</translation>
+    </message>
+    <message>
+        <source>The secret store took the key but did not give it back</source>
+        <translation>Хранилище секретов приняло ключ, но не вернуло его при проверке</translation>
+    </message>
+</context>
+<context>
+    <name>gladtranslate::RuntimeHost</name>
+    <message>
+        <source>Starting the translation model…</source>
+        <translation>Запуск модели перевода…</translation>
+    </message>
+    <message>
+        <source>Translation</source>
+        <translation>Перевод</translation>
+    </message>
+    <message>
+        <source>Translation model file not found: %1 — re-select the model in Settings → Models</source>
+        <translation>Файл модели перевода не найден: %1 — выберите модель заново в Настройки → Модели</translation>
+    </message>
+    <message>
+        <source>Translation model is not selected — pick a model in Settings → Models</source>
+        <translation>Модель перевода не выбрана — выберите модель в Настройки → Модели</translation>
+    </message>
+</context>
+<context>
+    <name>gladtranslate::SelfTestController</name>
     <message>
         <source>No response</source>
         <translation>Нет ответа</translation>
@@ -1121,6 +1230,22 @@
     <message>
         <source>Server output</source>
         <translation>Вывод сервера</translation>
+    </message>
+    <message numerus="yes">
+        <source>Requests: %n request(s)</source>
+        <translation>
+            <numerusform>Запросы: %n запрос</numerusform>
+            <numerusform>Запросы: %n запроса</numerusform>
+            <numerusform>Запросы: %n запросов</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Server: %n line(s)</source>
+        <translation>
+            <numerusform>Сервер: %n строка</numerusform>
+            <numerusform>Сервер: %n строки</numerusform>
+            <numerusform>Сервер: %n строк</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -1540,7 +1665,7 @@
     </message>
 </context>
 <context>
-    <name>TranslationController</name>
+    <name>gladtranslate::TranslationController</name>
     <message>
         <source>Model profile does not support translation: %1</source>
         <translation>Профиль модели не поддерживает перевод: %1</translation>

@@ -2,7 +2,7 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="en_US">
 <context>
-    <name>AppController</name>
+    <name>gladtranslate::AppController</name>
     <message>
         <source>Auto-detect</source>
         <translation>Auto-detect</translation>
@@ -259,7 +259,7 @@
     </message>
 </context>
 <context>
-    <name>GlossaryStore</name>
+    <name>gladtranslate::GlossaryStore</name>
     <message>
         <source>Could not create glossary directory: %1</source>
         <translation>Could not create glossary directory: %1</translation>
@@ -390,6 +390,13 @@
     <message>
         <source>Continue</source>
         <translation>Continue</translation>
+    </message>
+</context>
+<context>
+    <name>LanguageComboBox</name>
+    <message>
+        <source>No matching languages</source>
+        <translation>No matching languages</translation>
     </message>
 </context>
 <context>
@@ -548,6 +555,10 @@
         <translation>%1 is currently selected for translation. Delete it from disk anyway?</translation>
     </message>
     <message>
+        <source>Active</source>
+        <translation>Active</translation>
+    </message>
+    <message>
         <source>Apply</source>
         <translation>Apply</translation>
     </message>
@@ -604,6 +615,10 @@
         <translation>Downloaded: %1</translation>
     </message>
     <message>
+        <source>Downloading…</source>
+        <translation>Downloading…</translation>
+    </message>
+    <message>
         <source>External server mode is active. Local model downloads apply when you switch back to Managed local mode.</source>
         <translation>External server mode is active. Local model downloads apply when you switch back to Managed local mode.</translation>
     </message>
@@ -642,6 +657,10 @@
     <message>
         <source>Use selected</source>
         <translation>Use selected</translation>
+    </message>
+    <message>
+        <source>Wait for the current download to finish or cancel it before selecting another model to download.</source>
+        <translation>Wait for the current download to finish or cancel it before selecting another model to download.</translation>
     </message>
     <message>
         <source>active</source>
@@ -998,6 +1017,10 @@
         <translation>Downloading %1…</translation>
     </message>
     <message>
+        <source>Install</source>
+        <translation>Install</translation>
+    </message>
+    <message>
         <source>Installed</source>
         <translation>Installed</translation>
     </message>
@@ -1046,7 +1069,109 @@
     </message>
 </context>
 <context>
-    <name>SelfTestController</name>
+    <name>SecretStore</name>
+    <message>
+        <source>Credential Manager: error %1</source>
+        <translation>Credential Manager: error %1</translation>
+    </message>
+    <message>
+        <source>Credential Manager: there is no such key</source>
+        <translation>Credential Manager: there is no such key</translation>
+    </message>
+    <message>
+        <source>Keychain: %1</source>
+        <translation>Keychain: %1</translation>
+    </message>
+    <message>
+        <source>Keychain: the access to the item “%1” needs the user&apos;s confirmation, and none was given. Allow it, or delete the item in Keychain Access (service “%2”, account “%1”) and enter the key again.</source>
+        <translation>Keychain: the access to the item “%1” needs the user&apos;s confirmation, and none was given. Allow it, or delete the item in Keychain Access (service “%2”, account “%1”) and enter the key again.</translation>
+    </message>
+    <message>
+        <source>Keychain: the access was denied — the item “%1” belongs to an earlier build of the app. Answer the Keychain prompt with “Always Allow”, or delete the item in Keychain Access (service “%2”, account “%1”) and enter the key again.</source>
+        <translation>Keychain: the access was denied — the item “%1” belongs to an earlier build of the app. Answer the Keychain prompt with “Always Allow”, or delete the item in Keychain Access (service “%2”, account “%1”) and enter the key again.</translation>
+    </message>
+    <message>
+        <source>Keychain: the item “%1” is still there and cannot be replaced.</source>
+        <translation>Keychain: the item “%1” is still there and cannot be replaced.</translation>
+    </message>
+    <message>
+        <source>No secret service on the session bus</source>
+        <translation>No secret service on the session bus</translation>
+    </message>
+    <message>
+        <source>Secret Service: the collection could not be unlocked</source>
+        <translation>Secret Service: the collection could not be unlocked</translation>
+    </message>
+    <message>
+        <source>Secret Service: the key could not be deleted</source>
+        <translation>Secret Service: the key could not be deleted</translation>
+    </message>
+    <message>
+        <source>Secret Service: the key could not be read</source>
+        <translation>Secret Service: the key could not be read</translation>
+    </message>
+    <message>
+        <source>Secret Service: the key could not be stored</source>
+        <translation>Secret Service: the key could not be stored</translation>
+    </message>
+    <message>
+        <source>Secret Service: the search failed</source>
+        <translation>Secret Service: the search failed</translation>
+    </message>
+    <message>
+        <source>Secret Service: the session could not be opened</source>
+        <translation>Secret Service: the session could not be opened</translation>
+    </message>
+    <message>
+        <source>Secret Service: there is no such key</source>
+        <translation>Secret Service: there is no such key</translation>
+    </message>
+    <message>
+        <source>The Keychain has no such key</source>
+        <translation>The Keychain has no such key</translation>
+    </message>
+    <message>
+        <source>The Keychain item is not a password</source>
+        <translation>The Keychain item is not a password</translation>
+    </message>
+    <message>
+        <source>The keyring is locked — unlock it and try again</source>
+        <translation>The keyring is locked — unlock it and try again</translation>
+    </message>
+    <message>
+        <source>The macOS Keychain is not available</source>
+        <translation>The macOS Keychain is not available</translation>
+    </message>
+    <message>
+        <source>The secret has no name</source>
+        <translation>The secret has no name</translation>
+    </message>
+    <message>
+        <source>The secret store took the key but did not give it back</source>
+        <translation>The secret store took the key but did not give it back</translation>
+    </message>
+</context>
+<context>
+    <name>gladtranslate::RuntimeHost</name>
+    <message>
+        <source>Starting the translation model…</source>
+        <translation>Starting the translation model…</translation>
+    </message>
+    <message>
+        <source>Translation</source>
+        <translation>Translation</translation>
+    </message>
+    <message>
+        <source>Translation model file not found: %1 — re-select the model in Settings → Models</source>
+        <translation>Translation model file not found: %1 — re-select the model in Settings → Models</translation>
+    </message>
+    <message>
+        <source>Translation model is not selected — pick a model in Settings → Models</source>
+        <translation>Translation model is not selected — pick a model in Settings → Models</translation>
+    </message>
+</context>
+<context>
+    <name>gladtranslate::SelfTestController</name>
     <message>
         <source>No response</source>
         <translation>No response</translation>
@@ -1105,6 +1230,20 @@
     <message>
         <source>Server output</source>
         <translation>Server output</translation>
+    </message>
+    <message numerus="yes">
+        <source>Requests: %n request(s)</source>
+        <translation>
+            <numerusform>Requests: %n request</numerusform>
+            <numerusform>Requests: %n requests</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Server: %n line(s)</source>
+        <translation>
+            <numerusform>Server: %n line</numerusform>
+            <numerusform>Server: %n lines</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -1524,7 +1663,7 @@
     </message>
 </context>
 <context>
-    <name>TranslationController</name>
+    <name>gladtranslate::TranslationController</name>
     <message>
         <source>Model profile does not support translation: %1</source>
         <translation>Model profile does not support translation: %1</translation>

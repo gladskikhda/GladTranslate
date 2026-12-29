@@ -55,14 +55,6 @@ Rectangle {
         }
     }
 
-    function indexOfCode(items, code) {
-        for (let i = 0; i < items.length; ++i) {
-            if (items[i].code === code)
-                return i
-        }
-        return 0
-    }
-
     function formatElapsed(ms) {
         const secs = (ms / 1000.0).toFixed(1)
         return qsTr("%1 s").arg(secs)
@@ -99,35 +91,22 @@ Rectangle {
                     color: Theme.textMuted
                 }
 
-                LLOComboBox {
+                LanguageComboBox {
                     id: targetLangCombo
-                    Layout.preferredWidth: 145
-                    Layout.minimumWidth: 100
-                    model: Controller.targetLanguages
-                    textRole: "label"
-                    valueRole: "code"
-                    enabled: Controller.targetLanguages.length > 0 && !Controller.busy
-                    function syncIndex() {
-                        currentIndex = root.indexOfCode(Controller.targetLanguages, Controller.targetLang)
+                    Layout.preferredWidth: 165
+                    Layout.minimumWidth: 110
+                    languages: Controller.targetLanguages
+                    currentCode: Controller.targetLang
+                    enabled: Controller.targetLanguages.length > 1 && !Controller.busy
+                    onLanguageSelected: (code) => {
+                        Controller.targetLang = code
                     }
-                    Component.onCompleted: syncIndex()
-                    onModelChanged: syncIndex()
-                    onActivated: (index) => {
-                        if (index >= 0 && index < Controller.targetLanguages.length)
-                            Controller.targetLang = Controller.targetLanguages[index].code
-                    }
-                }
-
-                Connections {
-                    target: Controller
-                    function onTargetLangChanged() { targetLangCombo.syncIndex() }
-                    function onModelCapabilitiesChanged() { targetLangCombo.syncIndex() }
                 }
 
                 Item { Layout.fillWidth: true }
 
                 IconToolButton {
-                    iconName: "clipboard-copy"
+                    iconName: "copy"
                     text: root.width >= 660 ? qsTr("Copy") : ""
                     enabled: Controller.targetText.length > 0
                     ToolTip.visible: hovered
