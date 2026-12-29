@@ -84,6 +84,76 @@ private slots:
         QVERIFY(store.importFile(csvId, QUrl::fromLocalFile(csvPath)));
         QCOMPARE(store.findById(csvId)->entries, entries);
     }
+
+    void importGlossaryFileCreatesAndRoundTripsJsonTsvCsv()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        GlossaryStore store(dir.filePath(QStringLiteral("store")));
+
+        const QString tsvPath = dir.filePath(QStringLiteral("legal_terms.tsv"));
+        {
+            QFile f(tsvPath);
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            f.write("agreement\tдоговор\tcontract\nliability\tответственность\n");
+            f.close();
+        }
+        const QString tsvId = store.importGlossaryFile(QUrl::fromLocalFile(tsvPath));
+        QVERIFY(!tsvId.isEmpty());
+        QVERIFY(store.lastError().isEmpty());
+        QCOMPARE(store.findById(tsvId)->name, QStringLiteral("legal_terms"));
+        QCOMPARE(store.findById(tsvId)->entries.size(), 2);
+        QCOMPARE(store.findById(tsvId)->entries.at(0).note, QStringLiteral("contract"));
+
+        const QString semiCsvPath = dir.filePath(QStringLiteral("excel_ru.csv"));
+        {
+            QFile f(semiCsvPath);
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            f.write("cloud;облако;infra\ntoken;токен\n");
+            f.close();
+        }
+        const QString semiId = store.importGlossaryFile(QUrl::fromLocalFile(semiCsvPath));
+        QVERIFY(!semiId.isEmpty());
+        QCOMPARE(store.findById(semiId)->name, QStringLiteral("excel_ru"));
+        QCOMPARE(store.findById(semiId)->entries.size(), 2);
+        QCOMPARE(store.findById(semiId)->entries.at(0).target, QStringLiteral("облако"));
+        QCOMPARE(store.findById(semiId)->entries.at(0).note, QStringLiteral("infra"));
+
+        const QString jsonPath = dir.filePath(QStringLiteral("legal_export.json"));
+        QVERIFY(store.exportFile(tsvId, QUrl::fromLocalFile(jsonPath)));
+        const QString jsonId = store.importGlossaryFile(QUrl::fromLocalFile(jsonPath));
+        QVERIFY(!jsonId.isEmpty());
+        QCOMPARE(store.findById(jsonId)->name, QStringLiteral("legal_terms (2)"));
+        QCOMPARE(store.findById(jsonId)->entries, store.findById(tsvId)->entries);
+
+        const int countBeforeErrors = store.listModel()->rowCount();
+
+        const QString emptyPath = dir.filePath(QStringLiteral("empty.tsv"));
+        {
+            QFile f(emptyPath);
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            f.write("   \n\n");
+            f.close();
+        }
+        QVERIFY(store.importGlossaryFile(QUrl::fromLocalFile(emptyPath)).isEmpty());
+        QVERIFY(!store.lastError().isEmpty());
+        QCOMPARE(store.listModel()->rowCount(), countBeforeErrors);
+
+        const QString badJsonPath = dir.filePath(QStringLiteral("bad.json"));
+        {
+            QFile f(badJsonPath);
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            f.write("{invalid");
+            f.close();
+        }
+        QVERIFY(store.importGlossaryFile(QUrl::fromLocalFile(badJsonPath)).isEmpty());
+        QVERIFY(!store.lastError().isEmpty());
+        QCOMPARE(store.listModel()->rowCount(), countBeforeErrors);
+
+        QVERIFY(!store.exportFile(tsvId, QUrl::fromLocalFile(dir.filePath(QStringLiteral("missing_dir/out.json")))));
+        QVERIFY(!store.lastError().isEmpty());
+    }
 };
 
 QTEST_MAIN(TestGlossaryStore)

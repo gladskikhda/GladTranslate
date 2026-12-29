@@ -31,7 +31,8 @@ public:
     Q_INVOKABLE QVariantList entriesVariant(const QString &id) const;
 
     Q_INVOKABLE bool importFile(const QString &id, const QUrl &fileUrl);
-    Q_INVOKABLE bool exportFile(const QString &id, const QUrl &fileUrl) const;
+    Q_INVOKABLE QString importGlossaryFile(const QUrl &fileUrl);
+    Q_INVOKABLE bool exportFile(const QString &id, const QUrl &fileUrl);
 
     std::optional<Glossary> findById(const QString &id) const;
     QList<Glossary> glossaries() const { return m_glossaries; }
@@ -48,6 +49,8 @@ signals:
 private:
     static QString defaultStorageDir();
     static QChar delimiterForPath(const QString &path);
+    static QChar delimiterForContent(const QString &path, const QString &content);
+    QString uniqueNameFor(const QString &baseName) const;
     QString filePathFor(const QString &id) const;
     bool writeGlossaryFile(const Glossary &glossary);
     void setLastError(const QString &error);

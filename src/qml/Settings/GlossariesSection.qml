@@ -13,6 +13,7 @@ Item {
 
     property string currentGlossaryId: ""
     property bool syncing: false
+    property int pendingFocusRow: -1
 
     readonly property bool hasGlossary: root.currentGlossaryId.length > 0
 
@@ -80,7 +81,9 @@ Item {
                 note: row.note || ""
             })
         }
+        root.syncing = true
         Glossaries.updateEntriesVariant(root.currentGlossaryId, list)
+        root.syncing = false
     }
 
     function updateEntryField(index, field, value) {
@@ -96,13 +99,16 @@ Item {
     function addEmptyRow() {
         if (!root.hasGlossary)
             return
+        root.flushActiveEdit()
         entriesModel.append({ source: "", target: "", note: "" })
-        saveEntries()
+        root.pendingFocusRow = entriesModel.count - 1
+        entriesList.positionViewAtEnd()
     }
 
     function removeRow(index) {
         if (index < 0 || index >= entriesModel.count)
             return
+        root.flushActiveEdit()
         entriesModel.remove(index)
         saveEntries()
     }
@@ -165,13 +171,16 @@ Item {
                 }
             }
             LLOButton {
-                text: qsTr("Import TSV/CSV")
-                enabled: root.hasGlossary
+                text: qsTr("Import")
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Load a glossary from a .tsv, .csv, or .json file")
                 onClicked: importDialog.open()
             }
             LLOButton {
                 text: qsTr("Export")
                 enabled: root.hasGlossary
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Export the selected glossary to a .tsv, .csv, or .json file")
                 onClicked: {
                     root.flushActiveEdit()
                     exportDialog.open()
@@ -266,6 +275,12 @@ Item {
                             selectByMouse: true
                             placeholderText: qsTr("Source")
                             text: entryRow.source
+                            Component.onCompleted: {
+                                if (root.pendingFocusRow === entryRow.index) {
+                                    root.pendingFocusRow = -1
+                                    forceActiveFocus()
+                                }
+                            }
                             onEditingFinished: root.updateEntryField(entryRow.index, "source", text)
                         }
 
@@ -331,7 +346,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         font.pixelSize: Theme.bodySmallSize
                         color: Theme.textMuted
-                        text: qsTr("No glossaries yet. Click \"+ New\" to create one.")
+                        text: qsTr("No glossaries yet. Click \"+ New\" or \"Import\" to add one.")
                     }
                 }
             }
@@ -476,15 +491,20 @@ Item {
 
     FileDialog {
         id: importDialog
-        title: qsTr("Import glossary entries")
+        title: qsTr("Import glossary")
         fileMode: FileDialog.OpenFile
         nameFilters: [
+            qsTr("Glossary files (*.tsv *.csv *.json)"),
             qsTr("TSV and CSV files (*.tsv *.csv)"),
+            qsTr("JSON files (*.json)"),
             qsTr("All files (*)")
         ]
         onAccepted: {
-            if (root.hasGlossary && Glossaries.importFile(root.currentGlossaryId, selectedFile))
-                root.loadEntriesForCurrent()
+            const id = Glossaries.importGlossaryFile(selectedFile)
+            if (id.length > 0) {
+                root.currentGlossaryId = id
+                root.syncGlossarySelection(id)
+            }
         }
     }
 
@@ -496,6 +516,7 @@ Item {
         nameFilters: [
             qsTr("TSV files (*.tsv)"),
             qsTr("CSV files (*.csv)"),
+            qsTr("JSON files (*.json)"),
             qsTr("All files (*)")
         ]
         onAccepted: {

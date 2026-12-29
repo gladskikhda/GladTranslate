@@ -194,24 +194,40 @@
         <translation>Экспорт глоссария</translation>
     </message>
     <message>
+        <source>Export the selected glossary to a .tsv, .csv, or .json file</source>
+        <translation>Экспортировать выбранный глоссарий в файл .tsv, .csv или .json</translation>
+    </message>
+    <message>
+        <source>Glossary files (*.tsv *.csv *.json)</source>
+        <translation>Файлы глоссариев (*.tsv *.csv *.json)</translation>
+    </message>
+    <message>
         <source>Glossary name</source>
         <translation>Название глоссария</translation>
     </message>
     <message>
-        <source>Import TSV/CSV</source>
-        <translation>Импорт TSV/CSV</translation>
+        <source>Import</source>
+        <translation>Импорт</translation>
     </message>
     <message>
-        <source>Import glossary entries</source>
-        <translation>Импорт записей глоссария</translation>
+        <source>Import glossary</source>
+        <translation>Импорт глоссария</translation>
+    </message>
+    <message>
+        <source>JSON files (*.json)</source>
+        <translation>Файлы JSON (*.json)</translation>
+    </message>
+    <message>
+        <source>Load a glossary from a .tsv, .csv, or .json file</source>
+        <translation>Загрузить глоссарий из файла .tsv, .csv или .json</translation>
     </message>
     <message>
         <source>New glossary</source>
         <translation>Новый глоссарий</translation>
     </message>
     <message>
-        <source>No glossaries yet. Click "+ New" to create one.</source>
-        <translation>Глоссариев пока нет. Нажмите «+ Новый», чтобы создать первый.</translation>
+        <source>No glossaries yet. Click "+ New" or "Import" to add one.</source>
+        <translation>Глоссариев пока нет. Нажмите «+ Новый» или «Импорт», чтобы добавить первый.</translation>
     </message>
     <message>
         <source>Note</source>
@@ -269,8 +285,32 @@
         <translation>Не удалось удалить файл глоссария: %1</translation>
     </message>
     <message>
+        <source>Glossary JSON file must contain an entries array</source>
+        <translation>JSON-файл глоссария должен содержать массив записей entries</translation>
+    </message>
+    <message>
+        <source>Glossary file is not valid JSON: %1</source>
+        <translation>Файл глоссария содержит некорректный JSON: %1</translation>
+    </message>
+    <message>
         <source>Glossary name cannot be empty</source>
         <translation>Название глоссария не может быть пустым</translation>
+    </message>
+    <message>
+        <source>Imported glossary</source>
+        <translation>Импортированный глоссарий</translation>
+    </message>
+    <message>
+        <source>No glossary entries found in %1</source>
+        <translation>В файле %1 не найдено записей глоссария</translation>
+    </message>
+    <message>
+        <source>Unable to open %1: %2</source>
+        <translation>Не удалось открыть %1: %2</translation>
+    </message>
+    <message>
+        <source>Unable to save %1: %2</source>
+        <translation>Не удалось сохранить %1: %2</translation>
     </message>
 </context>
 <context>

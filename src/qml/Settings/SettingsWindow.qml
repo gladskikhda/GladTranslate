@@ -119,6 +119,7 @@ ApplicationWindow {
             closeConfirmDialog.open()
             return
         }
+        glossariesSection.flushActiveEdit()
         window.sessionStarted = false
         if (window.pendingWizard) {
             window.pendingWizard = false

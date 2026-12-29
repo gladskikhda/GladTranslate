@@ -194,24 +194,40 @@
         <translation>Export glossary</translation>
     </message>
     <message>
+        <source>Export the selected glossary to a .tsv, .csv, or .json file</source>
+        <translation>Export the selected glossary to a .tsv, .csv, or .json file</translation>
+    </message>
+    <message>
+        <source>Glossary files (*.tsv *.csv *.json)</source>
+        <translation>Glossary files (*.tsv *.csv *.json)</translation>
+    </message>
+    <message>
         <source>Glossary name</source>
         <translation>Glossary name</translation>
     </message>
     <message>
-        <source>Import TSV/CSV</source>
-        <translation>Import TSV/CSV</translation>
+        <source>Import</source>
+        <translation>Import</translation>
     </message>
     <message>
-        <source>Import glossary entries</source>
-        <translation>Import glossary entries</translation>
+        <source>Import glossary</source>
+        <translation>Import glossary</translation>
+    </message>
+    <message>
+        <source>JSON files (*.json)</source>
+        <translation>JSON files (*.json)</translation>
+    </message>
+    <message>
+        <source>Load a glossary from a .tsv, .csv, or .json file</source>
+        <translation>Load a glossary from a .tsv, .csv, or .json file</translation>
     </message>
     <message>
         <source>New glossary</source>
         <translation>New glossary</translation>
     </message>
     <message>
-        <source>No glossaries yet. Click "+ New" to create one.</source>
-        <translation>No glossaries yet. Click "+ New" to create one.</translation>
+        <source>No glossaries yet. Click "+ New" or "Import" to add one.</source>
+        <translation>No glossaries yet. Click "+ New" or "Import" to add one.</translation>
     </message>
     <message>
         <source>Note</source>
@@ -269,8 +285,32 @@
         <translation>Could not remove glossary file: %1</translation>
     </message>
     <message>
+        <source>Glossary JSON file must contain an entries array</source>
+        <translation>Glossary JSON file must contain an entries array</translation>
+    </message>
+    <message>
+        <source>Glossary file is not valid JSON: %1</source>
+        <translation>Glossary file is not valid JSON: %1</translation>
+    </message>
+    <message>
         <source>Glossary name cannot be empty</source>
         <translation>Glossary name cannot be empty</translation>
+    </message>
+    <message>
+        <source>Imported glossary</source>
+        <translation>Imported glossary</translation>
+    </message>
+    <message>
+        <source>No glossary entries found in %1</source>
+        <translation>No glossary entries found in %1</translation>
+    </message>
+    <message>
+        <source>Unable to open %1: %2</source>
+        <translation>Unable to open %1: %2</translation>
+    </message>
+    <message>
+        <source>Unable to save %1: %2</source>
+        <translation>Unable to save %1: %2</translation>
     </message>
 </context>
 <context>
