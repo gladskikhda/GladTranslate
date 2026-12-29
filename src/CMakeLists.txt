@@ -93,6 +93,8 @@ qt_add_library(gladtranslate_app STATIC
     app/UiController.cpp
     app/WindowPlacement.h
     app/WindowPlacement.cpp
+    app/ImageEncoder.h
+    app/ImageEncoder.cpp
     app/TranslationController.h
     app/TranslationController.cpp
     app/AppController.h
@@ -103,6 +105,8 @@ target_link_libraries(gladtranslate_app PUBLIC gladtranslate_runtime Qt6::Gui)
 
 qt_add_executable(gladtranslate
     main.cpp
+    SourceImageProvider.h
+    SourceImageProvider.cpp
     "${CMAKE_SOURCE_DIR}/resources/resources.qrc"
 )
 

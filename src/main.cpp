@@ -24,6 +24,7 @@
 #include "QmlSingletons.h"
 #include "runtime/RuntimeHost.h"
 #include "runtime/SelfTestController.h"
+#include "SourceImageProvider.h"
 
 namespace {
 
@@ -142,6 +143,7 @@ int main(int argc, char *argv[])
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &runtimeHost, &gladtranslate::RuntimeHost::shutdown);
 
     QQmlApplicationEngine engine;
+    engine.addImageProvider(QStringLiteral("source"), new gladtranslate::SourceImageProvider());
     QObject::connect(&i18n, &gladtranslate::I18n::languageApplied, &engine, [&engine]() { engine.retranslate(); });
     QObject::connect(&i18n, &gladtranslate::I18n::languageApplied, &runtimeHost, &gladtranslate::RuntimeHost::retranslate);
     QObject::connect(&i18n, &gladtranslate::I18n::languageApplied, &selfTestController, &gladtranslate::SelfTestController::retranslate);
