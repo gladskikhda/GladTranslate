@@ -11,25 +11,25 @@ import "../Settings"
 Item {
     id: root
 
-    property bool complete: rtExternal.baseUrlText.trim().length > 0
+    readonly property bool complete: rtExternal.baseUrlText.trim().length > 0
     property bool valuesLoaded: false
 
     function saveValues() {
-        if (!valuesLoaded)
+        if (!root.valuesLoaded)
             return
         rtExternal.saveValues()
-        valuesLoaded = false
+        root.valuesLoaded = false
     }
 
     function revertValues() {
-        valuesLoaded = false
+        root.valuesLoaded = false
         rtExternal.loadValues()
     }
 
     onVisibleChanged: {
-        if (visible) {
+        if (root.visible) {
             rtExternal.loadValues()
-            valuesLoaded = true
+            root.valuesLoaded = true
         }
     }
 

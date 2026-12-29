@@ -12,7 +12,9 @@ Item {
 
     property var missingChoices: []
 
-    property bool complete: root.phase === "done"
+    signal modelsInstalled()
+
+    readonly property bool complete: root.phase === "done"
                             && Runtime.configValid
                             && SelfTest.selftestOk
                             && !SelfTest.selftestRunning
@@ -22,7 +24,7 @@ Item {
     property bool userCancelled: false
 
     readonly property bool needsRuntime: !Runtime.serverPathValid
-    readonly property bool needsModels: missingChoices.length > 0
+    readonly property bool needsModels: root.missingChoices.length > 0
     readonly property bool canResumeModels: root.phase === "failed" && root.failureKind === "modelDownloadFailed" && ModelInstaller.canResume
     readonly property bool chainBusy: RuntimeInstaller.busy || ModelInstaller.busy || ModelInstaller.taskQueueActive || SelfTest.selftestRunning
 
@@ -115,10 +117,10 @@ Item {
     implicitHeight: contentColumn.implicitHeight + 40
 
     onVisibleChanged: {
-        if (visible && !chainBusy) {
-            phase = "idle"
-            failureKind = ""
-            userCancelled = false
+        if (root.visible && !root.chainBusy) {
+            root.phase = "idle"
+            root.failureKind = ""
+            root.userCancelled = false
         }
     }
 
@@ -133,51 +135,61 @@ Item {
     }
 
     function startChain() {
-        if (chainBusy)
+        if (root.chainBusy)
             return
         const resumeModels = root.canResumeModels
-        userCancelled = false
-        failureKind = ""
-        if (needsRuntime) {
-            phase = "runtime"
+        root.userCancelled = false
+        root.failureKind = ""
+        if (root.needsRuntime) {
+            root.phase = "runtime"
             RuntimeInstaller.startDownloadAndInstall()
         } else {
-            startModelQueue(resumeModels)
+            root.startModelQueue(resumeModels)
         }
     }
 
     function startModelQueue(resumeModels) {
+        root.userCancelled = false
         if (resumeModels === true) {
-            phase = "models"
+            root.phase = "models"
             ModelInstaller.resumeInstall()
-        } else if (needsModels) {
-            phase = "models"
-            ModelInstaller.queueTaskInstalls(missingChoices)
+        } else if (root.needsModels) {
+            root.phase = "models"
+            ModelInstaller.queueTaskInstalls(root.missingChoices)
+            if (!ModelInstaller.taskQueueActive) {
+                if (ModelInstaller.state === ModelInstaller.Error) {
+                    root.failureKind = "modelDownloadFailed"
+                    root.phase = "failed"
+                } else {
+                    root.modelsInstalled()
+                    root.runCheck()
+                }
+            }
         } else {
-            runCheck()
+            root.runCheck()
         }
     }
 
     function runCheck() {
-        phase = "check"
+        root.phase = "check"
         SelfTest.runSelfTestQml()
     }
 
     Connections {
         target: RuntimeInstaller
         function onStateChanged() {
-            if (!root.visible || phase !== "runtime")
+            if (!root.visible || root.phase !== "runtime")
                 return
             if (RuntimeInstaller.state === RuntimeInstaller.Installed)
-                startModelQueue()
+                root.startModelQueue()
             else if (RuntimeInstaller.state === RuntimeInstaller.Error) {
                 if (root.userCancelled) {
                     root.userCancelled = false
-                    failureKind = ""
-                    phase = "idle"
+                    root.failureKind = ""
+                    root.phase = "idle"
                 } else {
-                    failureKind = "runtimeDownloadFailed"
-                    phase = "failed"
+                    root.failureKind = "runtimeDownloadFailed"
+                    root.phase = "failed"
                 }
             }
         }
@@ -186,17 +198,18 @@ Item {
     Connections {
         target: ModelInstaller
         function onTaskQueueStateChanged() {
-            if (!root.visible || phase !== "models" || ModelInstaller.taskQueueActive)
+            if (!root.visible || root.phase !== "models" || ModelInstaller.taskQueueActive)
                 return
             if (root.userCancelled) {
                 root.userCancelled = false
-                failureKind = ""
-                phase = "idle"
+                root.failureKind = ""
+                root.phase = "idle"
             } else if (ModelInstaller.state === ModelInstaller.Error) {
-                failureKind = "modelDownloadFailed"
-                phase = "failed"
+                root.failureKind = "modelDownloadFailed"
+                root.phase = "failed"
             } else {
-                runCheck()
+                root.modelsInstalled()
+                root.runCheck()
             }
         }
     }
@@ -204,14 +217,14 @@ Item {
     Connections {
         target: SelfTest
         function onSelftestFinished() {
-            if (!root.visible || phase !== "check" || SelfTest.selftestRunning)
+            if (!root.visible || root.phase !== "check" || SelfTest.selftestRunning)
                 return
             if (SelfTest.selftestOk) {
-                failureKind = ""
-                phase = "done"
+                root.failureKind = ""
+                root.phase = "done"
             } else {
-                failureKind = SelfTest.selftestFailure.length ? SelfTest.selftestFailure : "unknown"
-                phase = "failed"
+                root.failureKind = SelfTest.selftestFailure.length ? SelfTest.selftestFailure : "unknown"
+                root.phase = "failed"
             }
         }
     }
@@ -344,8 +357,10 @@ Item {
             visible: root.phase === "runtime" && RuntimeInstaller.busy
             busy: RuntimeInstaller.busy
             progress: RuntimeInstaller.progress
-            cancelVisible: true
+            cancelVisible: RuntimeInstaller.state === RuntimeInstaller.Downloading
             onCancelClicked: {
+                if (RuntimeInstaller.state !== RuntimeInstaller.Downloading)
+                    return
                 root.userCancelled = true
                 RuntimeInstaller.cancelInstall()
             }

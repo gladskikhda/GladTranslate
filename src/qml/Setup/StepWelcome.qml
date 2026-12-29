@@ -11,7 +11,7 @@ Item {
     id: root
 
     property int choice: -1
-    property bool complete: choice >= 0
+    readonly property bool complete: root.choice >= 0
 
     onChoiceChanged: {
         if (root.choice >= 0)
@@ -71,7 +71,7 @@ Item {
                 required property var modelData
 
                 Layout.fillWidth: true
-                Layout.preferredHeight: 78
+                Layout.preferredHeight: Math.max(78, cardContent.implicitHeight + Theme.spacingMedium * 2)
                 radius: Theme.radius
                 color: root.choice === choiceCard.index
                        ? Theme.surfaceSunken
@@ -88,8 +88,11 @@ Item {
                 }
 
                 RowLayout {
-                    anchors.fill: parent
-                    anchors.margins: Theme.spacingMedium
+                    id: cardContent
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.leftMargin: Theme.spacingMedium
                     anchors.rightMargin: 20
                     spacing: Theme.spacing
 

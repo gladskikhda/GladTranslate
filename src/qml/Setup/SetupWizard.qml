@@ -13,18 +13,26 @@ Dialog {
     parent: Overlay.overlay
     anchors.centerIn: parent
     width: 720
-    height: Math.max(520, Math.min(Overlay.overlay ? Overlay.overlay.height - 24 : 520,
-                                   implicitHeight))
+    height: {
+        const maxH = Overlay.overlay ? Math.max(320, Overlay.overlay.height - 24) : 520
+        return Math.min(maxH, Math.max(520, implicitHeight))
+    }
     title: qsTr("Setup")
+    closePolicy: (wizard.currentStep === stepCheck && stepCheck.chainBusy)
+                 ? Popup.NoAutoClose
+                 : (Popup.CloseOnEscape | Popup.CloseOnPressOutside)
 
     property int current: 0
     property bool completed: false
+    property bool dismissed: false
+    property string initialConnectionMode: ""
+    property var initialRoleModes: ({})
     property list<Item> steps: []
     property var missingChoices: []
 
     readonly property int lastStep: steps.length - 1
     readonly property var currentStep: steps.length ? steps[current] : null
-    readonly property var canProceed: !!(currentStep && currentStep.complete)
+    readonly property bool canProceed: !!(currentStep && currentStep.complete)
     readonly property bool canGoBack: current > 0
 
     function rebuildSteps() {
@@ -37,6 +45,13 @@ Dialog {
 
     function startWizard() {
         wizard.completed = false
+        wizard.dismissed = false
+        wizard.initialConnectionMode = Settings.connectionMode
+        const roleModes = {}
+        const roles = Settings.taskRoles
+        for (let i = 0; i < roles.length; ++i)
+            roleModes[roles[i]] = Settings.runtimeModeForRole(roles[i])
+        wizard.initialRoleModes = roleModes
         wizard.missingChoices = []
         stepWelcome.choice = -1
         rebuildSteps()
@@ -48,10 +63,22 @@ Dialog {
     }
 
     function dismissWizard() {
-        if (wizard.completed)
+        if (wizard.completed || wizard.dismissed)
             return
+        wizard.dismissed = true
+        if (wizard.initialConnectionMode.length > 0)
+            Settings.connectionMode = wizard.initialConnectionMode
+        const roleModes = wizard.initialRoleModes || {}
+        const roles = Settings.taskRoles
+        for (let i = 0; i < roles.length; ++i) {
+            const role = roles[i]
+            if (roleModes[role] !== undefined)
+                Settings.setRuntimeModeForRole(role, roleModes[role])
+        }
+        stepExternal.revertValues()
         Settings.setupDismissed = true
-        wizard.close()
+        if (wizard.opened)
+            wizard.close()
     }
 
     function finishWizard() {
@@ -64,32 +91,47 @@ Dialog {
         wizard.accept()
     }
 
+    onCurrentChanged: {
+        if (stepScroll.ScrollBar.vertical)
+            stepScroll.ScrollBar.vertical.position = 0
+    }
+
     Component.onCompleted: rebuildSteps()
 
-    contentItem: Item {
-        id: stepArea
+    contentItem: ScrollView {
+        id: stepScroll
         implicitHeight: wizard.currentStep ? wizard.currentStep.implicitHeight : 0
+        clip: true
+        contentWidth: availableWidth
+        contentHeight: Math.max(availableHeight, wizard.currentStep ? wizard.currentStep.implicitHeight : 0)
+        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
-        StepWelcome {
-            id: stepWelcome
-            anchors.fill: parent
-            visible: wizard.currentStep === stepWelcome
-        }
-        StepHardware {
-            id: stepHardware
-            anchors.fill: parent
-            visible: wizard.currentStep === stepHardware
-        }
-        StepExternal {
-            id: stepExternal
-            anchors.fill: parent
-            visible: wizard.currentStep === stepExternal
-        }
-        StepCheck {
-            id: stepCheck
-            anchors.fill: parent
-            visible: wizard.currentStep === stepCheck
-            missingChoices: wizard.missingChoices
+        Item {
+            width: stepScroll.availableWidth
+            height: stepScroll.contentHeight
+
+            StepWelcome {
+                id: stepWelcome
+                anchors.fill: parent
+                visible: wizard.currentStep === stepWelcome
+            }
+            StepHardware {
+                id: stepHardware
+                anchors.fill: parent
+                visible: wizard.currentStep === stepHardware
+            }
+            StepExternal {
+                id: stepExternal
+                anchors.fill: parent
+                visible: wizard.currentStep === stepExternal
+            }
+            StepCheck {
+                id: stepCheck
+                anchors.fill: parent
+                visible: wizard.currentStep === stepCheck
+                missingChoices: wizard.missingChoices
+                onModelsInstalled: wizard.missingChoices = []
+            }
         }
     }
 
@@ -123,6 +165,7 @@ Dialog {
             LLOButton {
                 text: qsTr("Skip")
                 subtle: true
+                enabled: !(wizard.currentStep === stepCheck && stepCheck.chainBusy)
                 onClicked: wizard.dismissWizard()
             }
             Item { Layout.fillWidth: true }

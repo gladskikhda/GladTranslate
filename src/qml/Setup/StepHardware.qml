@@ -10,7 +10,7 @@ import "../Common"
 Item {
     id: root
 
-    property bool complete: root.selectedKey.length > 0 && root.selectedQuantId.length > 0
+    readonly property bool complete: root.selectedKey.length > 0 && root.selectedQuantId.length > 0
     property var missingChoices: []
 
     property string selectedKey: ""
@@ -105,7 +105,7 @@ Item {
     implicitHeight: contentColumn.implicitHeight + 40
 
     onVisibleChanged: {
-        if (visible)
+        if (root.visible)
             root.refreshRecommendations()
     }
 
@@ -171,27 +171,24 @@ Item {
                 LLOComboBox {
                     id: backendBox
                     Layout.preferredWidth: 220
-                    model: RuntimeInstaller.availableBackends
-                    displayText: RuntimeInstaller.backendDisplayName(RuntimeInstaller.backend)
-
-                    delegate: MenuItem {
-                        required property string modelData
-                        required property int index
-                        font: Theme.button
-                        width: backendBox.width
-                        height: Theme.controlHeight
-                        highlighted: backendBox.highlightedIndex === index
-                        text: RuntimeInstaller.backendDisplayName(modelData)
-                        onTriggered: RuntimeInstaller.backend = modelData
+                    model: {
+                        const list = RuntimeInstaller.availableBackends
+                        const labels = []
+                        for (let i = 0; i < list.length; ++i)
+                            labels.push(RuntimeInstaller.backendDisplayName(list[i]))
+                        return labels
                     }
 
                     function sync() {
-                        currentIndex = RuntimeInstaller.availableBackends.indexOf(RuntimeInstaller.backend)
+                        backendBox.currentIndex = RuntimeInstaller.availableBackends.indexOf(RuntimeInstaller.backend)
                     }
 
-                    Component.onCompleted: sync()
+                    Component.onCompleted: backendBox.sync()
+                    onModelChanged: backendBox.sync()
                     onActivated: (index) => {
-                        RuntimeInstaller.backend = RuntimeInstaller.availableBackends[index]
+                        const list = RuntimeInstaller.availableBackends
+                        if (index >= 0 && index < list.length)
+                            RuntimeInstaller.backend = list[index]
                     }
                     Connections {
                         target: RuntimeInstaller
