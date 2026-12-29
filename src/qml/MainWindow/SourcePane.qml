@@ -60,13 +60,14 @@ Rectangle {
                 IconToolButton {
                     iconName: "trash-2"
                     text: root.width >= 560 ? qsTr("Clear") : ""
-                    enabled: !Controller.busy && Controller.sourceCharCount > 0
+                    enabled: !Controller.busy && (Controller.sourceCharCount > 0 || Controller.hasSourceImage)
                     ToolTip.visible: hovered
-                    ToolTip.text: qsTr("Clear source text")
+                    ToolTip.text: Controller.hasSourceImage ? qsTr("Clear source image") : qsTr("Clear source text")
                     onClicked: Controller.clearSource()
                 }
 
                 SegmentedControl {
+                    visible: !Controller.hasSourceImage
                     currentIndex: root.viewMode
                     options: [
                         { label: qsTr("Text (MD)") },
@@ -91,12 +92,14 @@ Rectangle {
 
             ScrollView {
                 anchors.fill: parent
-                visible: root.viewMode === 0
+                visible: !Controller.hasSourceImage && root.viewMode === 0
                 clip: true
 
                 TextArea {
                     id: sourceEditor
-                    placeholderText: qsTr("Paste or type text, or drop a .txt / .md file here…")
+                    placeholderText: Controller.visionSupported
+                                     ? qsTr("Paste or type text, paste an image, or drop a .txt / .md / image file here…")
+                                     : qsTr("Paste or type text, or drop a .txt / .md file here…")
                     textFormat: TextEdit.PlainText
                     wrapMode: TextEdit.Wrap
                     selectByMouse: true
@@ -109,6 +112,12 @@ Rectangle {
                     onTextChanged: {
                         if (Controller.sourceText !== text)
                             Controller.sourceText = text
+                    }
+                    Keys.onPressed: (event) => {
+                        if (event.matches(StandardKey.Paste) && !Controller.busy && Controller.clipboardHasImage()) {
+                            if (Controller.pasteImageFromClipboard())
+                                event.accepted = true
+                        }
                     }
 
                     Connections {
@@ -127,7 +136,7 @@ Rectangle {
 
             ScrollView {
                 anchors.fill: parent
-                visible: root.viewMode === 1
+                visible: !Controller.hasSourceImage && root.viewMode === 1
                 clip: true
 
                 TextArea {
@@ -138,10 +147,67 @@ Rectangle {
                     font: Theme.body
                     color: Theme.textPrimary
                     padding: Theme.spacingMedium
-                    text: root.viewMode === 1 ? Controller.sourceText : ""
+                    text: (!Controller.hasSourceImage && root.viewMode === 1) ? Controller.sourceText : ""
 
                     background: Rectangle {
                         color: Theme.surfaceAlt
+                    }
+                }
+            }
+
+            ColumnLayout {
+                anchors.fill: parent
+                visible: Controller.hasSourceImage
+                spacing: 0
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.margins: Theme.spacing
+                    Layout.preferredHeight: unsupportedBannerRow.implicitHeight + Theme.spacingSmall * 2
+                    visible: Controller.imageUnsupportedByActiveModel
+                    color: Theme.warningBg
+                    border.color: Theme.warning
+                    border.width: 1
+                    radius: Theme.radius
+
+                    RowLayout {
+                        id: unsupportedBannerRow
+                        anchors.fill: parent
+                        anchors.margins: Theme.spacingSmall
+                        anchors.leftMargin: Theme.spacing
+                        anchors.rightMargin: Theme.spacing
+                        spacing: Theme.spacing
+
+                        Icon {
+                            name: "info"
+                            size: Theme.iconSizeMedium
+                            color: Theme.warning
+                        }
+
+                        LLOLabel {
+                            Layout.fillWidth: true
+                            text: qsTr("The active model (%1) does not support image translation. Switch to a vision-capable model or clear the image.")
+                                  .arg(Controller.activeModelTitle)
+                            font: Theme.bodySmall
+                            color: Theme.textPrimary
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+                }
+
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+
+                    Image {
+                        anchors.fill: parent
+                        anchors.margins: Theme.spacingMedium
+                        source: Controller.sourceImageUrl
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: false
+                        cache: false
+                        smooth: true
+                        mipmap: true
                     }
                 }
             }
@@ -167,9 +233,11 @@ Rectangle {
                 spacing: Theme.spacingMedium
 
                 LLOLabel {
-                    text: Controller.sourceFileName.length > 0
-                          ? Controller.sourceFileName
-                          : qsTr("Untitled")
+                    text: Controller.hasSourceImage
+                          ? Controller.sourceImageLabel
+                          : (Controller.sourceFileName.length > 0
+                             ? Controller.sourceFileName
+                             : qsTr("Untitled"))
                     font: Theme.caption
                     color: Theme.textMuted
                     wrapMode: Text.NoWrap
@@ -178,9 +246,13 @@ Rectangle {
                 }
 
                 LLOLabel {
-                    text: qsTr("%1 chars · ~%2 tokens")
-                          .arg(Controller.sourceCharCount)
-                          .arg(Controller.sourceEstimatedTokens)
+                    text: Controller.hasSourceImage
+                          ? qsTr("%1 × %2 px")
+                            .arg(Controller.sourceImageWidth)
+                            .arg(Controller.sourceImageHeight)
+                          : qsTr("%1 chars · ~%2 tokens")
+                            .arg(Controller.sourceCharCount)
+                            .arg(Controller.sourceEstimatedTokens)
                     font: Theme.caption
                     color: Theme.textMuted
                 }

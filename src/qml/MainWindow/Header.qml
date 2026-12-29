@@ -113,7 +113,9 @@ ToolBar {
                     iconName: "folder"
                     enabled: !Controller.busy
                     ToolTip.visible: hovered
-                    ToolTip.text: qsTr("Open a .txt or .md file")
+                    ToolTip.text: Controller.visionSupported
+                                  ? qsTr("Open a text or image file")
+                                  : qsTr("Open a .txt or .md file")
                     onClicked: headerRoot.openFileRequested()
                 }
 
@@ -260,8 +262,11 @@ ToolBar {
                     ToolTip.visible: hovered
                     ToolTip.text: Controller.busy
                                   ? qsTr("Stop translation")
-                                  : qsTr("Translate text (%1)").arg(
-                                      Qt.platform.os === "osx" ? "⌘↵" : "Ctrl+Enter")
+                                  : (Controller.hasSourceImage
+                                     ? qsTr("Translate image (%1)").arg(
+                                         Qt.platform.os === "osx" ? "⌘↵" : "Ctrl+Enter")
+                                     : qsTr("Translate text (%1)").arg(
+                                         Qt.platform.os === "osx" ? "⌘↵" : "Ctrl+Enter"))
                     onClicked: Controller.busy ? Controller.stop() : Controller.translate()
                 }
 

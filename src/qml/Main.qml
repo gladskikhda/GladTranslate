@@ -16,9 +16,10 @@ ApplicationWindow {
     minimumWidth: 960
     minimumHeight: 520
     visible: true
-    title: Controller.sourceFileName !== ""
-           ? qsTr("GladTranslate — %1").arg(Controller.sourceFileName)
-           : qsTr("GladTranslate")
+    title: {
+        const name = Controller.hasSourceImage ? Controller.sourceImageLabel : Controller.sourceFileName
+        return name !== "" ? qsTr("GladTranslate — %1").arg(name) : qsTr("GladTranslate")
+    }
 
     color: Theme.background
 
@@ -121,7 +122,9 @@ ApplicationWindow {
 
         LLOLabel {
             anchors.centerIn: parent
-            text: qsTr("Drop .txt or .md file to open")
+            text: Controller.visionSupported
+                  ? qsTr("Drop .txt, .md, or image file to open")
+                  : qsTr("Drop .txt or .md file to open")
             font.pixelSize: Theme.headingSize2
             color: Theme.accent
         }
@@ -129,13 +132,29 @@ ApplicationWindow {
 
     FileDialog {
         id: openFileDialog
-        title: qsTr("Open text file")
+        title: Controller.visionSupported
+               ? qsTr("Open text or image file")
+               : qsTr("Open text file")
         fileMode: FileDialog.OpenFile
-        nameFilters: [
-            qsTr("Text and Markdown (*.txt *.md)"),
-            qsTr("All files (*)")
-        ]
+        nameFilters: Controller.visionSupported
+                     ? [
+                         qsTr("Supported files (*.txt *.md *.png *.jpg *.jpeg *.webp *.bmp)"),
+                         qsTr("Text and Markdown (*.txt *.md)"),
+                         qsTr("Images (*.png *.jpg *.jpeg *.webp *.bmp)"),
+                         qsTr("All files (*)")
+                     ]
+                     : [
+                         qsTr("Text and Markdown (*.txt *.md)"),
+                         qsTr("All files (*)")
+                     ]
         onAccepted: Controller.openFile(selectedFile)
+    }
+
+    Shortcut {
+        sequences: [StandardKey.Paste]
+        context: Qt.WindowShortcut
+        enabled: !mainWindow.wizardOpen && !Controller.busy && Controller.hasSourceImage
+        onActivated: Controller.pasteSource()
     }
 
     FileDialog {
