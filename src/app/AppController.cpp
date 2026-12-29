@@ -14,6 +14,8 @@
 #include "config/SettingsStore.h"
 #include "core/LanguageCatalog.h"
 #include "core/TextChunker.h"
+#include "gladllm/ModelInstaller.h"
+#include "gladllm/ModelQuantModel.h"
 #include "gladllm/RuntimePaths.h"
 #include "runtime/RuntimeHost.h"
 
@@ -79,6 +81,9 @@ AppController::AppController(SettingsStore &settings, RuntimeHost &runtime, Requ
     connect(&m_settings, &SettingsStore::modelIdChanged, this, &AppController::recomputeCapabilities);
     connect(&m_settings, &SettingsStore::connectionModeChanged, this, &AppController::recomputeCapabilities);
     connect(&m_settings, &SettingsStore::taskRuntimeModesChanged, this, &AppController::recomputeCapabilities);
+    connect(&m_settings, &SettingsStore::connectionModeChanged, this, &AppController::recomputeInstalledModels);
+    connect(&m_settings, &SettingsStore::taskRuntimeModesChanged, this, &AppController::recomputeInstalledModels);
+    connect(&m_runtime.modelInstaller(), &gladllm::ModelInstaller::installedChanged, this, &AppController::recomputeInstalledModels);
     connect(&m_settings, &SettingsStore::sourceLangChanged, this, [this]() {
         if (!m_recomputing)
             recomputeCapabilities();
@@ -106,12 +111,16 @@ AppController::AppController(SettingsStore &settings, RuntimeHost &runtime, Requ
         setStatusMessage(total > 1 ? tr("Translating chunk %1 of %2…").arg(current).arg(total) : tr("Translating…"));
     });
     connect(&m_translator, &TranslationController::deltaReceived, this, [this](const QString &delta) {
+        if (delta.isEmpty())
+            return;
         m_targetText += delta;
+        emit targetTextDelta(delta);
         emit targetTextChanged();
     });
     connect(&m_translator, &TranslationController::chunkFinished, this, [this](const QString &trailingSeparator) {
         if (!trailingSeparator.isEmpty()) {
             m_targetText += trailingSeparator;
+            emit targetTextDelta(trailingSeparator);
             emit targetTextChanged();
         }
     });
@@ -130,6 +139,7 @@ AppController::AppController(SettingsStore &settings, RuntimeHost &runtime, Requ
     });
 
     recomputeCapabilities();
+    recomputeInstalledModels();
 }
 
 void AppController::setSourceText(const QString &text)
@@ -159,6 +169,7 @@ void AppController::setSourceLang(const QString &code)
         return;
     m_settings.setSourceLang(code);
     recomputeCapabilities();
+    recomputeInstalledModels();
 }
 
 void AppController::setTargetLang(const QString &code)
@@ -167,6 +178,7 @@ void AppController::setTargetLang(const QString &code)
         return;
     m_settings.setTargetLang(code);
     recomputeCapabilities();
+    recomputeInstalledModels();
 }
 
 void AppController::setStyleId(const QString &id)
@@ -175,6 +187,7 @@ void AppController::setStyleId(const QString &id)
         return;
     m_settings.setStyleId(id);
     recomputeCapabilities();
+    recomputeInstalledModels();
 }
 
 void AppController::setGlossaryId(const QString &id)
@@ -236,6 +249,7 @@ void AppController::swapLanguages()
     m_settings.setTargetLang(oldSource);
     m_recomputing = false;
     recomputeCapabilities();
+    recomputeInstalledModels();
 }
 
 void AppController::openFile(const QUrl &url)
@@ -307,6 +321,30 @@ void AppController::pasteSource()
         setSourceText(cb->text());
 }
 
+void AppController::selectInstalledModel(const QString &key, const QString &quantId)
+{
+    const QString task = QString::fromLatin1(SettingsStore::kTaskTranslate);
+    if (m_busy || !m_settings.isManagedRole(task) || key.isEmpty() || quantId.isEmpty())
+        return;
+
+    auto *quantModel = qobject_cast<gladllm::ModelQuantModel *>(m_runtime.modelInstaller().quantModel(task));
+    if (!quantModel || quantModel->entryIndexFor(key, quantId) < 0)
+        return;
+
+    m_runtime.modelInstaller().applyTaskChoices({
+        QVariantMap{
+            {QStringLiteral("task"), task},
+            {QStringLiteral("key"), key},
+            {QStringLiteral("quantId"), quantId},
+        },
+    });
+    if (ModelProfiles::find(m_runtime.profiles(), key) && m_settings.modelId() != key) {
+        m_settings.setModelId(key);
+        m_settings.setRequestProfileId(key);
+        m_settings.forceSave();
+    }
+}
+
 QString AppController::openModelsFolder() const
 {
     const QString dir = gladllm::RuntimePaths(m_settings.runtimeRootDir(), m_settings.runtimeModelsDir()).modelsDir();
@@ -323,6 +361,7 @@ QString AppController::openModelsFolder() const
 void AppController::retranslate()
 {
     recomputeCapabilities();
+    recomputeInstalledModels();
 }
 
 const ModelProfiles::Profile *AppController::resolveActiveProfile() const
@@ -445,6 +484,55 @@ void AppController::recomputeCapabilities()
         emit styleIdChanged();
     if (prevGlossarySupported != m_glossarySupported)
         emit glossaryIdChanged();
+}
+
+void AppController::recomputeInstalledModels()
+{
+    QVariantList nextModels;
+    int nextActiveIndex = -1;
+
+    const QString task = QString::fromLatin1(SettingsStore::kTaskTranslate);
+    if (m_settings.isManagedRole(task)) {
+        auto *model = qobject_cast<gladllm::ModelQuantModel *>(m_runtime.modelInstaller().quantModel(task));
+        if (model) {
+            const int rows = model->rowCount();
+            for (int row = 0; row < rows; ++row) {
+                const QModelIndex idx = model->index(row, 0);
+                const QString key = model->data(idx, gladllm::ModelQuantModel::KeyRole).toString();
+                const QString title = model->data(idx, gladllm::ModelQuantModel::TitleRole).toString();
+                const QVariantList quants = model->data(idx, gladllm::ModelQuantModel::QuantsRole).toList();
+
+                QList<QVariantMap> installed;
+                for (const QVariant &quantVar : quants) {
+                    const QVariantMap q = quantVar.toMap();
+                    if (q.value(QStringLiteral("installed")).toBool())
+                        installed.append(q);
+                }
+
+                const bool showQuant = installed.size() > 1;
+                for (const QVariantMap &q : std::as_const(installed)) {
+                    const QString quantId = q.value(QStringLiteral("id")).toString();
+                    const bool active = q.value(QStringLiteral("active")).toBool();
+                    const QString label = showQuant ? QStringLiteral("%1 · %2").arg(title, quantId) : title;
+                    nextModels.append(QVariantMap{
+                        {QStringLiteral("key"), key},
+                        {QStringLiteral("quantId"), quantId},
+                        {QStringLiteral("label"), label},
+                        {QStringLiteral("active"), active},
+                    });
+                    if (active)
+                        nextActiveIndex = static_cast<int>(nextModels.size()) - 1;
+                }
+            }
+        }
+    }
+
+    if (m_installedModels == nextModels && m_activeInstalledModelIndex == nextActiveIndex)
+        return;
+
+    m_installedModels = std::move(nextModels);
+    m_activeInstalledModelIndex = nextActiveIndex;
+    emit installedModelsChanged();
 }
 
 void AppController::setErrorMessage(const QString &message)

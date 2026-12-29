@@ -8,11 +8,34 @@ import GladTranslate
 ComboBox {
     id: control
     implicitHeight: Theme.controlHeight
+    implicitWidth: Math.max(120, control.widestTextWidth + control.leftPadding + control.rightPadding)
     font.pixelSize: Theme.bodySize
 
     padding: 0
     leftPadding: Theme.spacing
-    rightPadding: Theme.spacing + 14
+    rightPadding: Theme.spacing * 2 + Theme.iconSizeSmall
+
+    FontMetrics {
+        id: fontMetrics
+        font: control.font
+    }
+
+    function measureTextWidth(text) {
+        if (!text || text.length === 0)
+            return 0
+        return Math.ceil(Math.max(fontMetrics.advanceWidth(text), fontMetrics.boundingRect(text).width))
+    }
+
+    readonly property real widestTextWidth: {
+        // Read model, textRole, count, and displayText so the binding re-evaluates on updates.
+        const _m = control.model
+        const _r = control.textRole
+        const n = control.count
+        let maxW = control.measureTextWidth(control.displayText)
+        for (let i = 0; i < n; ++i)
+            maxW = Math.max(maxW, control.measureTextWidth(control.textAt(i)))
+        return maxW > 0 ? maxW + 4 : 0
+    }
 
     background: Rectangle {
         implicitWidth: 120
@@ -43,7 +66,7 @@ ComboBox {
         id: entry
 
         required property int index
-        font: Theme.button
+        font: control.font
         width: ListView.view ? ListView.view.width : control.width
         implicitHeight: Theme.controlHeight
         padding: 0
@@ -70,7 +93,9 @@ ComboBox {
 
     popup: Popup {
         y: control.height + 2
-        width: control.width
+        width: Math.min(Math.max(control.width, control.implicitWidth),
+                        Overlay.overlay ? Overlay.overlay.width - Theme.spacingLarge
+                                        : Math.max(control.width, control.implicitWidth))
         height: Math.min(contentItem.implicitHeight + padding * 2,
                          Overlay.overlay ? Overlay.overlay.height - topMargin - bottomMargin : 300)
         topMargin: 6

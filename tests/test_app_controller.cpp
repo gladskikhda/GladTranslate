@@ -306,6 +306,8 @@ private slots:
         const QString p2 = QStringLiteral("Second paragraph long enough.");
         controller.setSourceText(p1 + QStringLiteral("\n\n") + p2);
 
+        QSignalSpy deltaSpy(&controller, &AppController::targetTextDelta);
+
         controller.translate();
         QVERIFY(controller.busy());
 
@@ -314,6 +316,11 @@ private slots:
         QCOMPARE(controller.currentChunk(), 2);
         QCOMPARE(controller.totalChunks(), 2);
         QCOMPARE(controller.targetText(), QStringLiteral("SELFTEST_OK\n\nSELFTEST_OK"));
+
+        QString joinedDeltas;
+        for (const QList<QVariant> &call : deltaSpy)
+            joinedDeltas += call.at(0).toString();
+        QCOMPARE(joinedDeltas, controller.targetText());
 
         const QString outPath = dir.filePath(QStringLiteral("translated.md"));
         controller.saveTranslation(QUrl::fromLocalFile(outPath));
@@ -515,6 +522,91 @@ private slots:
         QCOMPARE(activeTemperature(), 0.7);
         settings.setRuntimeModeForAllRoles(QStringLiteral("external"));
         QCOMPARE(activeTemperature(), 0.2);
+    }
+
+    void installedModelsListAndSwitch()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        const QString modelsDir = dir.filePath(QStringLiteral("models"));
+        const auto writeDummyGguf = [&](const QString &repoDir, const QString &fileName) -> QString {
+            const QString subDir = modelsDir + QLatin1Char('/') + repoDir;
+            if (!QDir().mkpath(subDir))
+                return {};
+            QFile file(subDir + QLatin1Char('/') + fileName);
+            if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+                return {};
+            file.write("GGUF");
+            file.close();
+            return file.fileName();
+        };
+
+        const QString wideQ4Path = writeDummyGguf(QStringLiteral("org__hy-mt3-7b"), QStringLiteral("hy-mt3-7b-Q4_K_M.gguf"));
+        QVERIFY(!wideQ4Path.isEmpty());
+        const QString narrowQ4Path = writeDummyGguf(QStringLiteral("org__yandex-8b-wmt26"), QStringLiteral("yandex-8b-wmt26-Q4_K_M.gguf"));
+        QVERIFY(!narrowQ4Path.isEmpty());
+
+        ModelProfiles::Profile wide = makeWideProfile();
+        ModelProfiles::Quant wideQ8;
+        wideQ8.id = QStringLiteral("Q8_0");
+        wideQ8.file = QStringLiteral("hy-mt3-7b-Q8_0.gguf");
+        wideQ8.sizeBytes = 2048;
+        wide.files.quants.append(wideQ8);
+
+        SettingsStore settings;
+        settings.setRuntimeRootDir(dir.path());
+        settings.setRuntimeModelsDir(modelsDir);
+        settings.setRuntimeModeForAllRoles(QStringLiteral("managed"));
+        settings.setModelId(QStringLiteral("hy-mt3-7b"));
+        settings.setModelPath(wideQ4Path);
+
+        const QList<ModelProfiles::Profile> profiles = {wide, makeNarrowProfile()};
+        RuntimeHost runtime(settings, profiles);
+        runtime.modelInstaller().rescanRegistry();
+        RequestProfileStore requestProfiles(settings);
+        requestProfiles.setModelProfiles(profiles);
+        GlossaryStore glossaryStore(dir.filePath(QStringLiteral("glossaries")));
+        UiController ui(settings);
+        AppController controller(settings, runtime, requestProfiles, glossaryStore, ui);
+
+        QCOMPARE(controller.installedModels().size(), 2);
+        QCOMPARE(controller.installedModels().at(0).toMap().value(QStringLiteral("label")).toString(), QStringLiteral("HY-MT3 7B"));
+        QCOMPARE(controller.installedModels().at(1).toMap().value(QStringLiteral("label")).toString(), QStringLiteral("Yandex 8B WMT26"));
+        QCOMPARE(controller.activeInstalledModelIndex(), 0);
+        QCOMPARE(controller.activeModelId(), QStringLiteral("hy-mt3-7b"));
+        QCOMPARE(controller.stylesSupported(), true);
+        QCOMPARE(controller.glossarySupported(), true);
+
+        controller.selectInstalledModel(QStringLiteral("yandex-8b-wmt26"), QStringLiteral("Q4_K_M"));
+        QCOMPARE(controller.activeModelId(), QStringLiteral("yandex-8b-wmt26"));
+        QCOMPARE(QFileInfo(settings.modelPath()).canonicalFilePath(), QFileInfo(narrowQ4Path).canonicalFilePath());
+        QCOMPARE(controller.activeInstalledModelIndex(), 1);
+        QCOMPARE(controller.stylesSupported(), false);
+        QCOMPARE(controller.glossarySupported(), false);
+
+        // Uninstalled quant must be ignored without changing active model.
+        controller.selectInstalledModel(QStringLiteral("hy-mt3-7b"), QStringLiteral("Q8_0"));
+        QCOMPARE(controller.activeModelId(), QStringLiteral("yandex-8b-wmt26"));
+        QCOMPARE(QFileInfo(settings.modelPath()).canonicalFilePath(), QFileInfo(narrowQ4Path).canonicalFilePath());
+
+        // Adding a second quant for one model appends the quant suffix to both entries.
+        const QString wideQ8Path = writeDummyGguf(QStringLiteral("org__hy-mt3-7b"), QStringLiteral("hy-mt3-7b-Q8_0.gguf"));
+        QVERIFY(!wideQ8Path.isEmpty());
+        runtime.modelInstaller().rescanRegistry();
+        QCOMPARE(controller.installedModels().size(), 3);
+        QCOMPARE(controller.installedModels().at(0).toMap().value(QStringLiteral("label")).toString(), QStringLiteral("HY-MT3 7B · Q4_K_M"));
+        QCOMPARE(controller.installedModels().at(1).toMap().value(QStringLiteral("label")).toString(), QStringLiteral("HY-MT3 7B · Q8_0"));
+        QCOMPARE(controller.installedModels().at(2).toMap().value(QStringLiteral("label")).toString(), QStringLiteral("Yandex 8B WMT26"));
+
+        controller.selectInstalledModel(QStringLiteral("hy-mt3-7b"), QStringLiteral("Q8_0"));
+        QCOMPARE(controller.activeModelId(), QStringLiteral("hy-mt3-7b"));
+        QCOMPARE(QFileInfo(settings.modelPath()).canonicalFilePath(), QFileInfo(wideQ8Path).canonicalFilePath());
+        QCOMPARE(controller.activeInstalledModelIndex(), 1);
+
+        settings.setRuntimeModeForAllRoles(QStringLiteral("external"));
+        QVERIFY(controller.installedModels().isEmpty());
+        QCOMPARE(controller.activeInstalledModelIndex(), -1);
     }
 };
 

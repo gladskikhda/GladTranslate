@@ -135,6 +135,7 @@ ToolBar {
                 spacing: Theme.spacing
 
                 Rectangle {
+                    visible: Controller.installedModels.length <= 1
                     implicitHeight: Theme.controlHeight
                     implicitWidth: modelLabel.implicitWidth + Theme.spacingMedium * 2
                     radius: Theme.controlRadius
@@ -155,9 +156,36 @@ ToolBar {
                 }
 
                 LLOComboBox {
+                    id: modelCombo
+                    visible: Controller.installedModels.length > 1
+                    Layout.minimumWidth: 120
+                    Layout.maximumWidth: 280
+                    model: Controller.installedModels
+                    textRole: "label"
+                    displayText: currentIndex >= 0
+                                 ? currentText
+                                 : (Controller.activeModelTitle.length > 0
+                                    ? Controller.activeModelTitle
+                                    : qsTr("No model selected"))
+                    enabled: !Controller.busy
+                    function syncIndex() {
+                        currentIndex = Controller.activeInstalledModelIndex
+                    }
+                    Component.onCompleted: syncIndex()
+                    onModelChanged: syncIndex()
+                    onActivated: (index) => {
+                        if (index >= 0 && index < Controller.installedModels.length) {
+                            const item = Controller.installedModels[index]
+                            Controller.selectInstalledModel(item.key, item.quantId)
+                        }
+                    }
+                }
+
+                LLOComboBox {
                     id: styleCombo
                     visible: Controller.stylesSupported
-                    Layout.preferredWidth: 150
+                    Layout.minimumWidth: 120
+                    Layout.maximumWidth: 280
                     model: Controller.styles
                     textRole: "label"
                     valueRole: "id"
@@ -176,7 +204,8 @@ ToolBar {
                 LLOComboBox {
                     id: glossaryCombo
                     visible: Controller.glossarySupported
-                    Layout.preferredWidth: 160
+                    Layout.minimumWidth: 110
+                    Layout.maximumWidth: 220
                     model: headerRoot.glossaryModel
                     textRole: "label"
                     valueRole: "id"
@@ -194,6 +223,7 @@ ToolBar {
 
                 Connections {
                     target: Controller
+                    function onInstalledModelsChanged() { modelCombo.syncIndex() }
                     function onStyleIdChanged() { styleCombo.syncIndex() }
                     function onGlossaryIdChanged() { glossaryCombo.syncIndex() }
                     function onModelCapabilitiesChanged() {

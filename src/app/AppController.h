@@ -35,6 +35,8 @@ class AppController : public QObject
 
     Q_PROPERTY(QString activeModelId READ activeModelId NOTIFY modelCapabilitiesChanged)
     Q_PROPERTY(QString activeModelTitle READ activeModelTitle NOTIFY modelCapabilitiesChanged)
+    Q_PROPERTY(QVariantList installedModels READ installedModels NOTIFY installedModelsChanged)
+    Q_PROPERTY(int activeInstalledModelIndex READ activeInstalledModelIndex NOTIFY installedModelsChanged)
     Q_PROPERTY(QVariantList sourceLanguages READ sourceLanguages NOTIFY modelCapabilitiesChanged)
     Q_PROPERTY(QVariantList targetLanguages READ targetLanguages NOTIFY modelCapabilitiesChanged)
     Q_PROPERTY(QString sourceLang READ sourceLang WRITE setSourceLang NOTIFY sourceLangChanged)
@@ -67,6 +69,8 @@ public:
 
     QString activeModelId() const { return m_activeModelId; }
     QString activeModelTitle() const { return m_activeModelTitle; }
+    QVariantList installedModels() const { return m_installedModels; }
+    int activeInstalledModelIndex() const { return m_activeInstalledModelIndex; }
     QVariantList sourceLanguages() const { return m_sourceLanguages; }
     QVariantList targetLanguages() const { return m_targetLanguages; }
     QString sourceLang() const { return m_sourceLang; }
@@ -92,12 +96,14 @@ public:
     Q_INVOKABLE void clearSource();
     Q_INVOKABLE void copyTranslation();
     Q_INVOKABLE void pasteSource();
+    Q_INVOKABLE void selectInstalledModel(const QString &key, const QString &quantId);
     Q_INVOKABLE QString openModelsFolder() const;
     void retranslate();
 
 signals:
     void sourceTextChanged();
     void targetTextChanged();
+    void targetTextDelta(const QString &delta);
     void sourceFileNameChanged();
     void busyChanged();
     void progressChanged();
@@ -105,6 +111,7 @@ signals:
     void errorMessageChanged();
     void elapsedMsChanged();
     void modelCapabilitiesChanged();
+    void installedModelsChanged();
     void sourceLangChanged();
     void targetLangChanged();
     void canSwapLanguagesChanged();
@@ -114,6 +121,7 @@ signals:
 private:
     const ModelProfiles::Profile *resolveActiveProfile() const;
     void recomputeCapabilities();
+    void recomputeInstalledModels();
     void setErrorMessage(const QString &message);
     void setStatusMessage(const QString &message);
     void setBusy(bool busy);
@@ -139,6 +147,8 @@ private:
 
     QString m_activeModelId;
     QString m_activeModelTitle;
+    QVariantList m_installedModels;
+    int m_activeInstalledModelIndex = -1;
     QVariantList m_sourceLanguages;
     QVariantList m_targetLanguages;
     QString m_sourceLang;
