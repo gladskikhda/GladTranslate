@@ -50,8 +50,8 @@ ModelProfiles::Profile makeHyMt3Profile()
     role.glossaryFooter = QStringLiteral("\n\n");
 
     role.stylesSupported = true;
-    role.styles.append({QStringLiteral("default"), QStringLiteral("Default"), QStringLiteral("По умолчанию"), QString()});
-    role.styles.append({QStringLiteral("formal"), QStringLiteral("Formal"), QStringLiteral("Официальный"), QStringLiteral("Use a formal register.\n")});
+    role.styles.append({QStringLiteral("default"), QStringLiteral("Default"), QStringLiteral("По умолчанию"), QString(), {}});
+    role.styles.append({QStringLiteral("formal"), QStringLiteral("Formal"), QStringLiteral("Официальный"), QStringLiteral("Use a formal register.\n"), {}});
 
     role.systemPrompt = QString();
     role.userPrompt = QStringLiteral("{glossary_block}{style_block}Translate the following text into {target_lang}, and output only the translated text.\n\n{source_text}");
@@ -86,13 +86,14 @@ ModelProfiles::Profile makeYandexWmt26Profile()
     role.alias = QStringLiteral("yandex-8b-wmt26");
     role.wireProtocol = QStringLiteral("completion");
     role.endpoint = QStringLiteral("/v1/completions");
+    role.trimsLeadingWhitespace = true;
     role.languageMode = QStringLiteral("pairs");
     role.languagePairs = {{QStringLiteral("en"), QStringLiteral("ru")}, {QStringLiteral("ru"), QStringLiteral("en")}};
     role.targetHeaders.insert(QStringLiteral("ru"), QStringLiteral("Текст для перевода на русский:"));
     role.targetHeaders.insert(QStringLiteral("en"), QStringLiteral("Text to translate into English:"));
 
     role.stylesSupported = true;
-    role.styles.append({QStringLiteral("software"), QStringLiteral("Software"), QStringLiteral("ПО"), QStringLiteral("Translate as software UI text.")});
+    role.styles.append({QStringLiteral("software"), QStringLiteral("Software"), QStringLiteral("ПО"), QStringLiteral("Translate as software UI text."), {}});
 
     role.completionPrompt = QStringLiteral("{style_block}\n{target_header}\n{source_text}");
 
@@ -516,6 +517,130 @@ private slots:
         QCOMPARE(compObj.value(QStringLiteral("stream")).toBool(), true);
         QCOMPARE(compObj.value(QStringLiteral("model")).toString(), QStringLiteral("yandex-8b-wmt26"));
         QVERIFY(compObj.value(QStringLiteral("prompt")).toString().contains(QStringLiteral("Hello")));
+    }
+
+    void completionModelRendersPfml3WithCodesGlossaryAndTargetScopedStyle()
+    {
+        ModelProfiles::Profile profile;
+        profile.id = QStringLiteral("plamo-test");
+        profile.title = QStringLiteral("PLaMo Test");
+        ModelProfiles::TranslateRole role;
+        role.alias = profile.id;
+        role.wireProtocol = QStringLiteral("completion");
+        role.endpoint = QStringLiteral("/v1/completions");
+        role.trimsLeadingWhitespace = false;
+        role.autoDetectSource = true;
+        role.stylesSupported = true;
+        role.styles.append({QStringLiteral("default"), QStringLiteral("Standard"), QStringLiteral("Стандартный"), QString(), {}});
+        role.styles.append({QStringLiteral("polite"), QStringLiteral("Polite"), QStringLiteral("Вежливый"), QStringLiteral("<|plamo:key|>form<|plamo:val|>polite"), {QStringLiteral("ja")}});
+        role.glossarySupported = true;
+        role.glossaryHeader = QStringLiteral("<|plamo:tag|>glossary");
+        role.glossaryEntryTemplate = QStringLiteral("<|plamo:index|>{source}<|plamo:item|>{target}");
+        role.glossarySeparator = QString();
+        role.glossaryFooter = QString();
+        role.completionPrompt = QStringLiteral("<|plamo:tag|>dataset<|plamo:msg|>translation{glossary_block}<|plamo:tag|>input<|plamo:msg|>{source_text}<|plamo:tag|>output<|plamo:key|>lang<|plamo:"
+                                               "val|>{target_code}{style_block}<|plamo:msg|>");
+        role.completionPromptWithSource = QStringLiteral("<|plamo:tag|>dataset<|plamo:msg|>translation{glossary_block}<|plamo:tag|>input<|plamo:key|>lang<|plamo:val|>{source_code}<|plamo:msg|>{"
+                                                         "source_text}<|plamo:tag|>output<|plamo:key|>lang<|plamo:val|>{target_code}{style_block}<|plamo:msg|>");
+
+        RequestParameter stopParam;
+        stopParam.name = QStringLiteral("stop");
+        stopParam.order = 1;
+        stopParam.kind = RequestValueKind::StringList;
+        stopParam.value = QStringList{QStringLiteral("<|plamo:tag|>"), QStringLiteral("<|plamo:bos|>")};
+        role.request.append(stopParam);
+        profile.roles.insert(QLatin1String(ModelProfiles::kTranslateRole), role);
+
+        auto model = TranslationModel::create(profile);
+        QVERIFY(model != nullptr);
+        QVERIFY(!model->trimsLeadingWhitespace());
+
+        TranslationRequest reqAuto;
+        reqAuto.sourceText = QStringLiteral("Open dashboard");
+        reqAuto.sourceLang = QStringLiteral("auto");
+        reqAuto.targetLang = QStringLiteral("zh-Hans");
+        reqAuto.styleId = QStringLiteral("polite");
+        reqAuto.matchedGlossary = {GlossaryEntry{QStringLiteral("dashboard"), QStringLiteral("仪表盘"), QString()}};
+
+        const QJsonObject objAuto = QJsonDocument::fromJson(model->buildRequestBody(reqAuto, true)).object();
+        QCOMPARE(objAuto.value(QStringLiteral("prompt")).toString(),
+                 QStringLiteral("<|plamo:tag|>dataset<|plamo:msg|>translation<|plamo:tag|>glossary<|plamo:index|>dashboard<|plamo:item|>仪表盘<|plamo:tag|>input<|plamo:msg|>Open "
+                                "dashboard<|plamo:tag|>output<|plamo:key|>lang<|plamo:val|>zh-hans<|plamo:msg|>"));
+        QCOMPARE(objAuto.value(QStringLiteral("stop")).toArray(), (QJsonArray{QStringLiteral("<|plamo:tag|>"), QStringLiteral("<|plamo:bos|>")}));
+
+        TranslationRequest reqJa;
+        reqJa.sourceText = QStringLiteral("Open dashboard");
+        reqJa.sourceLang = QStringLiteral("en");
+        reqJa.targetLang = QStringLiteral("ja");
+        reqJa.styleId = QStringLiteral("polite");
+        const QJsonObject objJa = QJsonDocument::fromJson(model->buildRequestBody(reqJa, true)).object();
+        QCOMPARE(objJa.value(QStringLiteral("prompt")).toString(),
+                 QStringLiteral("<|plamo:tag|>dataset<|plamo:msg|>translation<|plamo:tag|>input<|plamo:key|>lang<|plamo:val|>en<|plamo:msg|>Open "
+                                "dashboard<|plamo:tag|>output<|plamo:key|>lang<|plamo:val|>ja<|plamo:key|>form<|plamo:val|>polite<|plamo:msg|>"));
+
+        LocalSseServer server;
+        QVERIFY(server.listen());
+        server.setHandler([](QTcpSocket *socket) {
+            socket->write("HTTP/1.1 200 OK\r\n"
+                          "Content-Type: text/event-stream\r\n"
+                          "Connection: close\r\n\r\n");
+            QJsonObject choice;
+            choice.insert(QStringLiteral("text"), QStringLiteral("  indented"));
+            QJsonObject root;
+            root.insert(QStringLiteral("choices"), QJsonArray{choice});
+            socket->write("data: " + QJsonDocument(root).toJson(QJsonDocument::Compact) + "\n\n");
+            socket->write("data: [DONE]\n\n");
+            socket->flush();
+            socket->disconnectFromHost();
+        });
+
+        ConnectionConfig conn;
+        conn.baseUrl = server.baseUrl();
+        conn.modelId = QStringLiteral("plamo-test");
+        QString streamed;
+        QFuture<TranslationResult> future = model->translateStream(reqJa, conn, [&streamed](const QString &delta) { streamed += delta; });
+        QEventLoop loop;
+        QFutureWatcher<TranslationResult> watcher;
+        connect(&watcher, &QFutureWatcher<TranslationResult>::finished, &loop, &QEventLoop::quit);
+        watcher.setFuture(future);
+        loop.exec();
+        const TranslationResult result = future.result();
+        QVERIFY2(result.ok, qPrintable(result.error));
+        QCOMPARE(streamed, QStringLiteral("  indented"));
+        QCOMPARE(result.text, QStringLiteral("  indented"));
+    }
+
+    void chatModelBuildsMultimodalImageRequestAndStreams()
+    {
+        ModelProfiles::Profile profile = makeHyMt3Profile();
+        auto &role = profile.roles[QLatin1String(ModelProfiles::kTranslateRole)];
+        role.visionSupported = true;
+        role.imageUserPrompt = QStringLiteral("{glossary_block}{style_block}Translate image into {target_lang}.");
+        role.imageUserPromptWithSource = QStringLiteral("{glossary_block}{style_block}Translate {source_lang} image into {target_lang}.");
+
+        auto model = TranslationModel::create(profile);
+        QVERIFY(model != nullptr);
+
+        TranslationRequest req;
+        req.sourceLang = QStringLiteral("en");
+        req.targetLang = QStringLiteral("ru");
+        req.imageDataUrl = QStringLiteral("data:image/png;base64,iVBORw0KGgo=");
+        req.matchedGlossary = {GlossaryEntry{QStringLiteral("Save"), QStringLiteral("Сохранить"), QString()}};
+
+        const QJsonObject obj = QJsonDocument::fromJson(model->buildRequestBody(req, true)).object();
+        const QJsonArray content = obj.value(QStringLiteral("messages")).toArray().at(0).toObject().value(QStringLiteral("content")).toArray();
+        QCOMPARE(content.size(), 2);
+        QCOMPARE(content.at(0).toObject().value(QStringLiteral("type")).toString(), QStringLiteral("text"));
+        QVERIFY(content.at(0).toObject().value(QStringLiteral("text")).toString().contains(QStringLiteral("Save translated into Сохранить")));
+        QVERIFY(content.at(0).toObject().value(QStringLiteral("text")).toString().contains(QStringLiteral("Translate English image into Russian.")));
+        QCOMPARE(content.at(1).toObject().value(QStringLiteral("type")).toString(), QStringLiteral("image_url"));
+        QCOMPARE(content.at(1).toObject().value(QStringLiteral("image_url")).toObject().value(QStringLiteral("url")).toString(), req.imageDataUrl);
+
+        req.sourceLang = QStringLiteral("auto");
+        const QJsonObject objAuto = QJsonDocument::fromJson(model->buildRequestBody(req, true)).object();
+        const QString autoText =
+            objAuto.value(QStringLiteral("messages")).toArray().at(0).toObject().value(QStringLiteral("content")).toArray().at(0).toObject().value(QStringLiteral("text")).toString();
+        QVERIFY(autoText.contains(QStringLiteral("Translate image into Russian.")));
     }
 };
 

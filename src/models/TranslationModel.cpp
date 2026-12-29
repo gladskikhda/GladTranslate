@@ -247,13 +247,13 @@ QString TranslationModel::formatGlossaryBlock(const QList<GlossaryEntry> &entrie
     return m_role.glossaryHeader + formatted.join(separator) + m_role.glossaryFooter;
 }
 
-QString TranslationModel::formatStyleBlock(const QString &styleId) const
+QString TranslationModel::formatStyleBlock(const QString &styleId, const QString &targetLang) const
 {
     if (!m_role.stylesSupported || styleId.isEmpty())
         return {};
     for (const ModelProfiles::StylePreset &preset : m_role.styles) {
         if (preset.id == styleId)
-            return preset.prompt;
+            return ModelProfiles::styleAppliesToTarget(preset, targetLang) ? preset.prompt : QString();
     }
     return {};
 }
@@ -268,17 +268,20 @@ QString TranslationModel::resolveTargetHeader(const QString &targetLang) const
 
 QString TranslationModel::renderTemplate(const QString &tmpl, const TranslationRequest &req) const
 {
+    const bool hasExplicitSource = !req.sourceLang.isEmpty() && req.sourceLang.compare(QLatin1String("auto"), Qt::CaseInsensitive) != 0;
     const QHash<QString, QString> values = {
         {QStringLiteral("glossary_block"), formatGlossaryBlock(req.matchedGlossary)},
-        {QStringLiteral("style_block"), formatStyleBlock(req.styleId)},
-        {QStringLiteral("source_lang"), req.sourceLang.isEmpty() ? QString() : LanguageCatalog::englishNameFor(req.sourceLang)},
+        {QStringLiteral("style_block"), formatStyleBlock(req.styleId, req.targetLang)},
+        {QStringLiteral("source_lang"), hasExplicitSource ? LanguageCatalog::englishNameFor(req.sourceLang) : QString()},
         {QStringLiteral("target_lang"), LanguageCatalog::englishNameFor(req.targetLang)},
+        {QStringLiteral("source_code"), hasExplicitSource ? req.sourceLang.toLower() : QString()},
+        {QStringLiteral("target_code"), req.targetLang.toLower()},
         {QStringLiteral("target_header"), resolveTargetHeader(req.targetLang)},
         {QStringLiteral("source_text"), req.sourceText},
     };
 
     // Single-pass substitution prevents source text containing brace tokens from being expanded.
-    static const QRegularExpression kTokenPattern(QStringLiteral(R"(\{(glossary_block|style_block|source_lang|target_lang|target_header|source_text)\})"));
+    static const QRegularExpression kTokenPattern(QStringLiteral(R"(\{(glossary_block|style_block|source_lang|target_lang|source_code|target_code|target_header|source_text)\})"));
     return replaceTokens(tmpl, kTokenPattern, values, req.sourceText.size());
 }
 

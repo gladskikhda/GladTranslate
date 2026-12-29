@@ -23,10 +23,33 @@ QByteArray ChatTranslationModel::buildRequestBody(const TranslationRequest &req,
         messages.append(systemMessage);
     }
 
-    const QString &userTemplate = (!req.sourceLang.isEmpty() && !m_role.userPromptWithSource.isEmpty()) ? m_role.userPromptWithSource : m_role.userPrompt;
+    const bool hasExplicitSource = !req.sourceLang.isEmpty() && req.sourceLang.compare(QLatin1String("auto"), Qt::CaseInsensitive) != 0;
     QJsonObject userMessage;
     userMessage.insert(QStringLiteral("role"), QStringLiteral("user"));
-    userMessage.insert(QStringLiteral("content"), renderTemplate(userTemplate, req));
+    if (!req.imageDataUrl.isEmpty()) {
+        QString imageTemplate;
+        if (hasExplicitSource && !m_role.imageUserPromptWithSource.isEmpty())
+            imageTemplate = m_role.imageUserPromptWithSource;
+        else if (!m_role.imageUserPrompt.isEmpty())
+            imageTemplate = m_role.imageUserPrompt;
+        else if (hasExplicitSource && !m_role.userPromptWithSource.isEmpty())
+            imageTemplate = m_role.userPromptWithSource;
+        else
+            imageTemplate = m_role.userPrompt;
+
+        const QJsonObject textPart{
+            {QStringLiteral("type"), QStringLiteral("text")},
+            {QStringLiteral("text"), renderTemplate(imageTemplate, req)},
+        };
+        const QJsonObject imagePart{
+            {QStringLiteral("type"), QStringLiteral("image_url")},
+            {QStringLiteral("image_url"), QJsonObject{{QStringLiteral("url"), req.imageDataUrl}}},
+        };
+        userMessage.insert(QStringLiteral("content"), QJsonArray{textPart, imagePart});
+    } else {
+        const QString &userTemplate = (hasExplicitSource && !m_role.userPromptWithSource.isEmpty()) ? m_role.userPromptWithSource : m_role.userPrompt;
+        userMessage.insert(QStringLiteral("content"), renderTemplate(userTemplate, req));
+    }
     messages.append(userMessage);
 
     QJsonObject body;

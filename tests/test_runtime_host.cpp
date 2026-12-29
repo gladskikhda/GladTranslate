@@ -223,6 +223,29 @@ private slots:
         settings.setBaseUrl(QStringLiteral("http://127.0.0.1:9999"));
         QCOMPARE(changedSpy.count(), 1);
     }
+
+    void visionRoleSetsWholePageBindingAndHonorsVisionTokens()
+    {
+        SettingsStore settings;
+        ModelProfiles::Profile vision = makeFixtureProfile(QStringLiteral("index-translate-2b"), 0, QStringLiteral("IndexTeam/Index-Translate-2B-GGUF"), QStringLiteral("Q4_K_M"));
+        vision.memory.visionTokens = 2048;
+        vision.memory.visionBytesPerToken = 110600;
+        vision.roles[QStringLiteral("translate")].visionSupported = true;
+
+        ModelProfiles::Profile textOnly = makeFixtureProfile(QStringLiteral("hy-mt3-7b"), 1, QStringLiteral("tencent/Hy-MT3-7B-GGUF"), QStringLiteral("Q4_K_M"));
+
+        RuntimeHost host(settings, {vision, textOnly});
+        const gladllm::ModelDescriptor *visionDesc = host.knownModels().find(QStringLiteral("index-translate-2b"));
+        QVERIFY(visionDesc != nullptr);
+        const gladllm::ModelTaskBinding *visionBinding = host.knownModels().binding(QStringLiteral("index-translate-2b"), QStringLiteral("translate"));
+        QVERIFY(visionBinding != nullptr);
+        QVERIFY(visionBinding->wholePage);
+        QCOMPARE(host.knownModels().visionTokensFor(*visionDesc, QStringLiteral("translate")), 2048);
+
+        const gladllm::ModelTaskBinding *textBinding = host.knownModels().binding(QStringLiteral("hy-mt3-7b"), QStringLiteral("translate"));
+        QVERIFY(textBinding != nullptr);
+        QVERIFY(!textBinding->wholePage);
+    }
 };
 
 QTEST_MAIN(TestRuntimeHost)

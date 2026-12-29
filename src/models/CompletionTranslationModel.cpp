@@ -13,14 +13,21 @@ QString CompletionTranslationModel::endpointPath() const
     return m_role.endpoint.isEmpty() ? QStringLiteral("/v1/completions") : m_role.endpoint;
 }
 
+bool CompletionTranslationModel::trimsLeadingWhitespace() const
+{
+    return m_role.trimsLeadingWhitespace;
+}
+
 QByteArray CompletionTranslationModel::buildRequestBody(const TranslationRequest &req, bool stream) const
 {
+    const bool hasExplicitSource = !req.sourceLang.isEmpty() && req.sourceLang.compare(QLatin1String("auto"), Qt::CaseInsensitive) != 0;
+    const QString &promptTemplate = (hasExplicitSource && !m_role.completionPromptWithSource.isEmpty()) ? m_role.completionPromptWithSource : m_role.completionPrompt;
     QJsonObject body;
     mergeParameters(body, req.parameters);
     const QString modelId = !req.modelId.isEmpty() ? req.modelId : m_role.alias;
     if (!modelId.isEmpty())
         body.insert(QStringLiteral("model"), modelId);
-    body.insert(QStringLiteral("prompt"), renderTemplate(m_role.completionPrompt, req));
+    body.insert(QStringLiteral("prompt"), renderTemplate(promptTemplate, req));
     body.insert(QStringLiteral("stream"), stream);
     return QJsonDocument(body).toJson(QJsonDocument::Compact);
 }

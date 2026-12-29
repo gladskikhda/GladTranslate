@@ -20,6 +20,7 @@ public:
         QString titleEn;
         QString titleRu;
         QString prompt;
+        QStringList targetLangs;
     };
 
     struct TranslateRole {
@@ -28,6 +29,7 @@ public:
         int defaultRank = 0;
         QString wireProtocol = QStringLiteral("chat");
         QString endpoint;
+        bool trimsLeadingWhitespace = false;
         int maxOutput = 0;
         int maxContextTokens = 0;
         bool visionSupported = false;
@@ -46,7 +48,10 @@ public:
         QString systemPrompt;
         QString userPrompt;
         QString userPromptWithSource;
+        QString imageUserPrompt;
+        QString imageUserPromptWithSource;
         QString completionPrompt;
+        QString completionPromptWithSource;
         QList<gladllm::LaunchParameter> launch;
         QList<RequestParameter> request;
     };
@@ -153,6 +158,7 @@ public:
     static QStringList sourceLanguagesFor(const TranslateRole &role);
     static QStringList targetLanguagesFor(const TranslateRole &role, const QString &sourceCode);
     static bool canSwap(const TranslateRole &role, const QString &sourceCode, const QString &targetCode);
+    static bool styleAppliesToTarget(const StylePreset &preset, const QString &targetLang);
 };
 
 }  // namespace gladtranslate

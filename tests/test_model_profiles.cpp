@@ -384,6 +384,83 @@ private slots:
         QVERIFY(ModelProfiles::loadFrom(dir.path(), error).isEmpty());
         QVERIFY(!error.isEmpty());
     }
+
+    void parsesStyleTargetLangsImagePromptsAndWhitespaceFlag()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        const QByteArray pfmlJson = R"({
+  "schemaVersion": 1,
+  "id": "pfml-test",
+  "title": "PFML Test",
+  "roles": {
+    "translate": {
+      "alias": "pfml-test",
+      "wireProtocol": "completion",
+      "endpoint": "/v1/completions",
+      "trimsLeadingWhitespace": false,
+      "languages": {
+        "autoDetectSource": true,
+        "mode": "list",
+        "codes": ["en", "ja", "zh-Hans"]
+      },
+      "styles": {
+        "supported": true,
+        "presets": [
+          { "id": "default", "titleEn": "Standard", "titleRu": "Стандартный", "prompt": "" },
+          { "id": "polite", "titleEn": "Polite", "titleRu": "Вежливый", "targetLangs": ["ja"], "prompt": "<|plamo:key|>form<|plamo:val|>polite" }
+        ]
+      },
+      "prompts": {
+        "completion": "AUTO {target_code} {style_block} {source_text}",
+        "completionWithSource": "SRC {source_code}->{target_code} {style_block} {source_text}"
+      }
+    }
+  }
+})";
+        QVERIFY(writeFile(dir.filePath(QStringLiteral("pfml-test.json")), pfmlJson));
+        QVERIFY(writeFile(dir.filePath(QStringLiteral("chat-test.json")), chatListProfileJson()));
+        QVERIFY(writeFile(dir.filePath(QStringLiteral("comp-default-test.json")), completionPairsProfileJson()));
+
+        QString error;
+        const QList<ModelProfiles::Profile> profiles = ModelProfiles::loadFrom(dir.path(), error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+
+        const ModelProfiles::TranslateRole *pfml = ModelProfiles::translateRole(*ModelProfiles::find(profiles, QStringLiteral("pfml-test")));
+        QVERIFY(pfml != nullptr);
+        QCOMPARE(pfml->trimsLeadingWhitespace, false);
+        QCOMPARE(pfml->completionPromptWithSource, QStringLiteral("SRC {source_code}->{target_code} {style_block} {source_text}"));
+        QCOMPARE(pfml->styles.size(), 2);
+        QCOMPARE(pfml->styles[1].targetLangs, QStringList{QStringLiteral("ja")});
+        QVERIFY(ModelProfiles::styleAppliesToTarget(pfml->styles[0], QStringLiteral("en")));
+        QVERIFY(ModelProfiles::styleAppliesToTarget(pfml->styles[1], QStringLiteral("ja")));
+        QVERIFY(ModelProfiles::styleAppliesToTarget(pfml->styles[1], QStringLiteral("JA")));
+        QVERIFY(!ModelProfiles::styleAppliesToTarget(pfml->styles[1], QStringLiteral("en")));
+
+        const ModelProfiles::TranslateRole *chatRole = ModelProfiles::translateRole(*ModelProfiles::find(profiles, QStringLiteral("hy-mt3-7b")));
+        QVERIFY(chatRole != nullptr);
+        QCOMPARE(chatRole->trimsLeadingWhitespace, false);
+
+        const ModelProfiles::TranslateRole *compDefault = ModelProfiles::translateRole(*ModelProfiles::find(profiles, QStringLiteral("yandex-8b-wmt26")));
+        QVERIFY(compDefault != nullptr);
+        QCOMPARE(compDefault->trimsLeadingWhitespace, true);
+
+        QByteArray visionJson = chatListProfileJson();
+        visionJson.replace("\"userWithSource\": \"{glossary_block}{style_block}Translate from {source_lang} into {target_lang}:\\n{source_text}\"",
+                           "\"userWithSource\": \"{glossary_block}{style_block}Translate from {source_lang} into {target_lang}:\\n{source_text}\","
+                           "\n        \"imageUser\": \"IMG {target_lang}\","
+                           "\n        \"imageUserWithSource\": \"IMG {source_lang}->{target_lang}\"");
+        QTemporaryDir visionDir;
+        QVERIFY(visionDir.isValid());
+        QVERIFY(writeFile(visionDir.filePath(QStringLiteral("vision.json")), visionJson));
+        const QList<ModelProfiles::Profile> visionProfiles = ModelProfiles::loadFrom(visionDir.path(), error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        const ModelProfiles::TranslateRole *visionRole = ModelProfiles::translateRole(visionProfiles.first());
+        QVERIFY(visionRole != nullptr);
+        QCOMPARE(visionRole->imageUserPrompt, QStringLiteral("IMG {target_lang}"));
+        QCOMPARE(visionRole->imageUserPromptWithSource, QStringLiteral("IMG {source_lang}->{target_lang}"));
+    }
 };
 
 QTEST_MAIN(TestModelProfiles)

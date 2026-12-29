@@ -43,7 +43,7 @@ public:
 
 protected:
     QString formatGlossaryBlock(const QList<GlossaryEntry> &entries) const;
-    QString formatStyleBlock(const QString &styleId) const;
+    QString formatStyleBlock(const QString &styleId, const QString &targetLang) const;
     QString resolveTargetHeader(const QString &targetLang) const;
     QString renderTemplate(const QString &tmpl, const TranslationRequest &req) const;
     void mergeParameters(QJsonObject &body, const QList<RequestParameter> &overrides) const;

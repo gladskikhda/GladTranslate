@@ -10,6 +10,7 @@ namespace gladtranslate {
 
 struct TranslationRequest {
     QString sourceText;
+    QString imageDataUrl;
     QString sourceLang;
     QString targetLang;
     QString styleId;

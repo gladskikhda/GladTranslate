@@ -131,6 +131,8 @@ ModelProfiles::TranslateRole readTranslateRole(const QJsonObject &roleObject, co
         error = trProfile("Model profile %1 has an endpoint without leading '/': %2").arg(profileId, role.endpoint);
         return role;
     }
+    const bool defaultTrimLeading = (role.wireProtocol == QLatin1String("completion"));
+    role.trimsLeadingWhitespace = roleObject.value(QStringLiteral("trimsLeadingWhitespace")).toBool(defaultTrimLeading);
     role.maxOutput = roleObject.value(QStringLiteral("maxOutput")).toInt(0);
     role.maxContextTokens = roleObject.value(QStringLiteral("maxContextTokens")).toInt(0);
     if (role.maxOutput < 0 || role.maxContextTokens < 0) {
@@ -179,6 +181,11 @@ ModelProfiles::TranslateRole readTranslateRole(const QJsonObject &roleObject, co
         preset.titleEn = presetObject.value(QStringLiteral("titleEn")).toString();
         preset.titleRu = presetObject.value(QStringLiteral("titleRu")).toString();
         preset.prompt = presetObject.value(QStringLiteral("prompt")).toString();
+        const QJsonArray targetLangsArray = presetObject.value(QStringLiteral("targetLangs")).toArray();
+        for (const QJsonValue &langVal : targetLangsArray) {
+            if (langVal.isString() && !langVal.toString().isEmpty())
+                preset.targetLangs.append(langVal.toString());
+        }
         if (preset.id.isEmpty()) {
             error = trProfile("Model profile %1 has a style preset without an id").arg(profileId);
             return role;
@@ -197,7 +204,10 @@ ModelProfiles::TranslateRole readTranslateRole(const QJsonObject &roleObject, co
     role.systemPrompt = prompts.value(QStringLiteral("system")).toString();
     role.userPrompt = prompts.value(QStringLiteral("user")).toString();
     role.userPromptWithSource = prompts.value(QStringLiteral("userWithSource")).toString();
+    role.imageUserPrompt = prompts.value(QStringLiteral("imageUser")).toString();
+    role.imageUserPromptWithSource = prompts.value(QStringLiteral("imageUserWithSource")).toString();
     role.completionPrompt = prompts.value(QStringLiteral("completion")).toString();
+    role.completionPromptWithSource = prompts.value(QStringLiteral("completionWithSource")).toString();
 
     role.launch = LaunchProfile::parseParameters(roleObject.value(QStringLiteral("launch")).toArray(), error, trProfile("Model profile"));
     if (!error.isEmpty())
@@ -565,6 +575,17 @@ bool ModelProfiles::canSwap(const TranslateRole &role, const QString &sourceCode
         return role.languageCodes.contains(sourceCode) && role.languageCodes.contains(targetCode);
     for (const auto &pair : role.languagePairs) {
         if (pair.first == targetCode && pair.second == sourceCode)
+            return true;
+    }
+    return false;
+}
+
+bool ModelProfiles::styleAppliesToTarget(const StylePreset &preset, const QString &targetLang)
+{
+    if (preset.targetLangs.isEmpty())
+        return true;
+    for (const QString &allowed : preset.targetLangs) {
+        if (allowed.compare(targetLang, Qt::CaseInsensitive) == 0)
             return true;
     }
     return false;
