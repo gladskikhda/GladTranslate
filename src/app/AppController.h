@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QElapsedTimer>
+#include <QImage>
 #include <QObject>
 #include <QString>
 #include <QTimer>
@@ -52,6 +53,14 @@ class AppController : public QObject
     Q_PROPERTY(bool glossarySupported READ glossarySupported NOTIFY modelCapabilitiesChanged)
     Q_PROPERTY(QString glossaryId READ glossaryId WRITE setGlossaryId NOTIFY glossaryIdChanged)
 
+    Q_PROPERTY(bool visionSupported READ visionSupported NOTIFY modelCapabilitiesChanged)
+    Q_PROPERTY(bool hasSourceImage READ hasSourceImage NOTIFY sourceImageChanged)
+    Q_PROPERTY(QString sourceImageUrl READ sourceImageUrl NOTIFY sourceImageChanged)
+    Q_PROPERTY(int sourceImageWidth READ sourceImageWidth NOTIFY sourceImageChanged)
+    Q_PROPERTY(int sourceImageHeight READ sourceImageHeight NOTIFY sourceImageChanged)
+    Q_PROPERTY(QString sourceImageLabel READ sourceImageLabel NOTIFY sourceImageChanged)
+    Q_PROPERTY(bool imageUnsupportedByActiveModel READ imageUnsupportedByActiveModel NOTIFY imageUnsupportedChanged)
+
 public:
     AppController(SettingsStore &settings, RuntimeHost &runtime, RequestProfileStore &requestProfiles, GlossaryStore &glossaryStore, UiController &ui, QObject *parent = nullptr);
     ~AppController() override;
@@ -93,6 +102,17 @@ public:
     QString glossaryId() const { return m_glossarySupported ? m_glossaryId : QString(); }
     void setGlossaryId(const QString &id);
 
+    bool visionSupported() const { return m_visionSupported; }
+    bool hasSourceImage() const { return m_hasSourceImage; }
+    QString sourceImageUrl() const;
+    int sourceImageWidth() const { return m_hasSourceImage ? m_sourceImage.width() : 0; }
+    int sourceImageHeight() const { return m_hasSourceImage ? m_sourceImage.height() : 0; }
+    QString sourceImageLabel() const { return m_sourceImageLabel; }
+    bool imageUnsupportedByActiveModel() const { return m_imageUnsupportedByActiveModel; }
+
+    Q_INVOKABLE bool clipboardHasImage() const;
+    Q_INVOKABLE bool pasteImageFromClipboard();
+
     Q_INVOKABLE void translate();
     Q_INVOKABLE void stop();
     Q_INVOKABLE void swapLanguages();
@@ -124,6 +144,9 @@ signals:
     void canSwapLanguagesChanged();
     void styleIdChanged();
     void glossaryIdChanged();
+    void sourceImageChanged();
+    void sourceImageUpdated(const QImage &image);
+    void imageUnsupportedChanged();
 
 private:
     const ModelProfiles::Profile *resolveActiveProfile() const;
@@ -135,6 +158,9 @@ private:
     void updateElapsed();
     void syncTargetEmptyState();
     void syncSourceTranslatableState();
+    void syncImageUnsupportedState();
+    void setSourceImage(const QImage &image, const QString &label, bool fromClipboard);
+    void clearSourceImage();
     static QString localPathFromUrl(const QUrl &url);
 
     SettingsStore &m_settings;
@@ -169,9 +195,17 @@ private:
     QString m_styleId;
     bool m_glossarySupported = false;
     QString m_glossaryId;
+    bool m_visionSupported = false;
+    QImage m_sourceImage;
+    bool m_hasSourceImage = false;
+    QString m_sourceImageLabel;
+    bool m_sourceImageFromClipboard = false;
+    quint64 m_sourceImageRevision = 0;
+    bool m_imageUnsupportedByActiveModel = false;
     QString m_cachedCapsModelId;
     QString m_cachedCapsUiLang;
     QString m_cachedCapsTargetSourceLang;
+    QString m_cachedCapsStyleTargetLang;
     bool m_recomputing = false;
     // Declared last so it tears down before sibling state and timers.
     TranslationController m_translator;

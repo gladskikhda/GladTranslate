@@ -27,6 +27,7 @@ class TranslationController : public QObject
 public:
     struct Job {
         QString sourceText;
+        QString imageDataUrl;
         QString sourceLang;
         QString targetLang;
         QString styleId;

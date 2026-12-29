@@ -1,5 +1,6 @@
 #include <QElapsedTimer>
 #include <QFile>
+#include <QImage>
 #include <QProcess>
 #include <QRegularExpression>
 #include <QSignalSpy>
@@ -46,8 +47,8 @@ ModelProfiles::Profile makeWideProfile(int maxOutput = 0)
     role.languageCodes = {QStringLiteral("en"), QStringLiteral("ru"), QStringLiteral("de"), QStringLiteral("fr")};
     role.stylesSupported = true;
     role.styles = {
-        {QStringLiteral("default"), QStringLiteral("Default"), QStringLiteral("По умолчанию"), QString()},
-        {QStringLiteral("formal"), QStringLiteral("Formal"), QStringLiteral("Официальный"), QStringLiteral("Use formal tone.")},
+        {QStringLiteral("default"), QStringLiteral("Default"), QStringLiteral("По умолчанию"), QString(), {}},
+        {QStringLiteral("formal"), QStringLiteral("Formal"), QStringLiteral("Официальный"), QStringLiteral("Use formal tone."), {}},
     };
     role.glossarySupported = true;
     role.glossaryHeader = QStringLiteral("Glossary:");
@@ -106,12 +107,13 @@ ModelProfiles::Profile makeExternalProfile()
     role.defaultRank = 100;
     role.wireProtocol = QStringLiteral("chat");
     role.endpoint = QStringLiteral("/v1/chat/completions");
+    role.visionSupported = true;
     role.autoDetectSource = true;
     role.languageMode = QStringLiteral("list");
     role.languageCodes = {QStringLiteral("en"), QStringLiteral("ru"), QStringLiteral("es")};
     role.stylesSupported = true;
     role.styles = {
-        {QStringLiteral("neutral"), QStringLiteral("Neutral"), QStringLiteral("Нейтральный"), QString()},
+        {QStringLiteral("neutral"), QStringLiteral("Neutral"), QStringLiteral("Нейтральный"), QString(), {}},
     };
     role.glossarySupported = true;
     role.glossaryHeader = QStringLiteral("Glossary:");
@@ -120,6 +122,8 @@ ModelProfiles::Profile makeExternalProfile()
     role.systemPrompt = QStringLiteral("Translate.");
     role.userPrompt = QStringLiteral("{source_text}");
     role.userPromptWithSource = QStringLiteral("{source_text}");
+    role.imageUserPrompt = QStringLiteral("Translate image to {target_lang}.");
+    role.imageUserPromptWithSource = QStringLiteral("Translate {source_lang} image to {target_lang}.");
 
     RequestParameter temp;
     temp.name = QStringLiteral("temperature");
@@ -755,6 +759,264 @@ private slots:
         // Changing language in list mode must not rebuild or re-emit modelCapabilitiesChanged.
         controller.setTargetLang(QStringLiteral("de"));
         QCOMPARE(capsSpy.count(), 0);
+    }
+
+    void targetScopedStylesShowOnlyForMatchingTargetLang()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        ModelProfiles::Profile plamo = makeWideProfile();
+        plamo.id = QStringLiteral("plamo-3-translate-8b");
+        plamo.title = QStringLiteral("PLaMo-3-Translate-8B");
+        auto &role = plamo.roles[QStringLiteral("translate")];
+        role.languageCodes = {QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("ja")};
+        role.styles = {
+            {QStringLiteral("default"), QStringLiteral("Standard"), QStringLiteral("Стандартный"), QString(), {}},
+            {QStringLiteral("polite"), QStringLiteral("Polite"), QStringLiteral("Вежливый"), QStringLiteral("polite"), {QStringLiteral("ja")}},
+            {QStringLiteral("plain"), QStringLiteral("Plain"), QStringLiteral("Простой"), QStringLiteral("plain"), {QStringLiteral("ja")}},
+        };
+
+        SettingsStore settings;
+        settings.setRuntimeModeForAllRoles(QStringLiteral("managed"));
+        settings.setSourceLang(QStringLiteral("en"));
+        settings.setTargetLang(QStringLiteral("de"));
+        settings.setModelId(plamo.id);
+
+        RuntimeHost runtime(settings, {plamo});
+        RequestProfileStore requestProfiles(settings);
+        requestProfiles.setModelProfiles({plamo});
+        GlossaryStore glossaryStore(dir.filePath(QStringLiteral("glossaries")));
+        UiController ui(settings);
+        AppController controller(settings, runtime, requestProfiles, glossaryStore, ui);
+
+        QCOMPARE(controller.targetLang(), QStringLiteral("de"));
+        QCOMPARE(controller.stylesSupported(), false);
+        controller.setTargetLang(QStringLiteral("ja"));
+        QCOMPARE(controller.stylesSupported(), true);
+        QCOMPARE(controller.styles().size(), 3);
+        controller.setStyleId(QStringLiteral("polite"));
+        QCOMPARE(controller.styleId(), QStringLiteral("polite"));
+        controller.setTargetLang(QStringLiteral("de"));
+        QCOMPARE(controller.stylesSupported(), false);
+    }
+
+    void opensAndTranslatesImageOnVisionModelViaMockServer()
+    {
+        MockServerGuard server;
+        const QString baseUrl = server.start({QStringLiteral("--stream-chunks"), QStringLiteral("2")});
+        QVERIFY2(!baseUrl.isEmpty(), "mock_llama_server failed to start");
+
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString imgPath = dir.filePath(QStringLiteral("sample.png"));
+        QImage img(80, 60, QImage::Format_RGB32);
+        img.fill(Qt::white);
+        QVERIFY(img.save(imgPath, "PNG"));
+
+        ModelProfiles::Profile vision = makeWideProfile();
+        vision.id = QStringLiteral("index-translate-2b");
+        vision.title = QStringLiteral("Index-Translate-2B");
+        vision.roles[QStringLiteral("translate")].visionSupported = true;
+        vision.roles[QStringLiteral("translate")].imageUserPrompt = QStringLiteral("Translate image to {target_lang}.");
+
+        SettingsStore settings;
+        settings.setConnectionMode(QStringLiteral("external"));
+        settings.setBaseUrl(baseUrl);
+        settings.setModelId(vision.id);
+        settings.setModelName(vision.id);
+        settings.setRuntimeModeForAllRoles(QStringLiteral("external"));
+
+        ModelProfiles::Profile extVision = makeWideProfile();
+        extVision.id = QStringLiteral("index-translate-2b");
+        extVision.title = QStringLiteral("Index-Translate-2B");
+        extVision.externalOnly = true;
+        extVision.roles[QStringLiteral("translate")].visionSupported = true;
+        extVision.roles[QStringLiteral("translate")].imageUserPrompt = QStringLiteral("Translate image to {target_lang}.");
+
+        const QList<ModelProfiles::Profile> extProfiles = {extVision};
+        RuntimeHost extRuntime(settings, extProfiles);
+        RequestProfileStore extReqProfiles(settings);
+        extReqProfiles.setModelProfiles(extProfiles);
+        GlossaryStore glossaryStore(dir.filePath(QStringLiteral("glossaries")));
+        UiController ui(settings);
+
+        AppController controller(settings, extRuntime, extReqProfiles, glossaryStore, ui);
+        QVERIFY(controller.visionSupported());
+        QSignalSpy imgSpy(&controller, &AppController::sourceImageChanged);
+
+        controller.openFile(QUrl::fromLocalFile(imgPath));
+        QVERIFY(controller.hasSourceImage());
+        QCOMPARE(controller.sourceImageWidth(), 80);
+        QCOMPARE(controller.sourceImageHeight(), 60);
+        QCOMPARE(controller.sourceImageLabel(), QStringLiteral("sample.png"));
+        QVERIFY(controller.sourceImageUrl().startsWith(QStringLiteral("image://source/current?")));
+        QVERIFY(controller.hasTranslatableSource());
+        QVERIFY(!controller.imageUnsupportedByActiveModel());
+        QVERIFY(imgSpy.count() >= 1);
+
+        controller.translate();
+        QVERIFY(controller.busy());
+        QTRY_VERIFY_WITH_TIMEOUT(!controller.busy(), 10000);
+        QVERIFY2(controller.errorMessage().isEmpty(), qPrintable(controller.errorMessage()));
+        QCOMPARE(controller.targetText(), QStringLiteral("SELFTEST_OK"));
+
+        controller.clearSource();
+        QVERIFY(!controller.hasSourceImage());
+        QVERIFY(controller.sourceImageUrl().isEmpty());
+        QVERIFY(!controller.hasTranslatableSource());
+    }
+
+    void switchingFromVisionToTextModelMarksImageUnsupportedAndBlocksTranslate()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString imgPath = dir.filePath(QStringLiteral("sample.png"));
+        QImage img(40, 30, QImage::Format_RGB32);
+        img.fill(Qt::black);
+        QVERIFY(img.save(imgPath, "PNG"));
+
+        ModelProfiles::Profile vision = makeWideProfile();
+        vision.id = QStringLiteral("index-translate-2b");
+        vision.title = QStringLiteral("Index-Translate-2B");
+        vision.roles[QStringLiteral("translate")].visionSupported = true;
+        vision.roles[QStringLiteral("translate")].imageUserPrompt = QStringLiteral("Translate image.");
+
+        ModelProfiles::Profile textOnly = makeNarrowProfile();
+        textOnly.id = QStringLiteral("plamo-text");
+        textOnly.title = QStringLiteral("PLaMo Text");
+        textOnly.roles[QStringLiteral("translate")].visionSupported = false;
+
+        SettingsStore settings;
+        settings.setRuntimeModeForAllRoles(QStringLiteral("managed"));
+        settings.setModelId(vision.id);
+
+        const QList<ModelProfiles::Profile> profiles = {vision, textOnly};
+        RuntimeHost runtime(settings, profiles);
+        RequestProfileStore requestProfiles(settings);
+        requestProfiles.setModelProfiles(profiles);
+        GlossaryStore glossaryStore(dir.filePath(QStringLiteral("glossaries")));
+        UiController ui(settings);
+        AppController controller(settings, runtime, requestProfiles, glossaryStore, ui);
+
+        controller.openFile(QUrl::fromLocalFile(imgPath));
+        QVERIFY(controller.hasSourceImage());
+        QVERIFY(controller.hasTranslatableSource());
+
+        settings.setModelId(textOnly.id);
+        QVERIFY(!controller.visionSupported());
+        QVERIFY(controller.hasSourceImage());
+        QVERIFY(controller.imageUnsupportedByActiveModel());
+        QVERIFY(!controller.hasTranslatableSource());
+
+        controller.translate();
+        QVERIFY(!controller.busy());
+        QVERIFY(!controller.errorMessage().isEmpty());
+    }
+
+    void openingImageOnTextOnlyModelReportsErrorWithoutClearingText()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString imgPath = dir.filePath(QStringLiteral("sample.png"));
+        QImage img(32, 32, QImage::Format_RGB32);
+        img.fill(Qt::red);
+        QVERIFY(img.save(imgPath, "PNG"));
+
+        SettingsStore settings;
+        settings.setRuntimeModeForAllRoles(QStringLiteral("managed"));
+        settings.setModelId(QStringLiteral("hy-mt3-7b"));
+
+        const QList<ModelProfiles::Profile> profiles = {makeWideProfile()};
+        RuntimeHost runtime(settings, profiles);
+        RequestProfileStore requestProfiles(settings);
+        requestProfiles.setModelProfiles(profiles);
+        GlossaryStore glossaryStore(dir.filePath(QStringLiteral("glossaries")));
+        UiController ui(settings);
+        AppController controller(settings, runtime, requestProfiles, glossaryStore, ui);
+
+        controller.setSourceText(QStringLiteral("Keep me"));
+        controller.openFile(QUrl::fromLocalFile(imgPath));
+        QVERIFY(!controller.errorMessage().isEmpty());
+        QVERIFY(!controller.hasSourceImage());
+        QCOMPARE(controller.sourceText(), QStringLiteral("Keep me"));
+    }
+
+    void openingTextFileClearsLoadedImage()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString imgPath = dir.filePath(QStringLiteral("sample.png"));
+        QImage img(24, 24, QImage::Format_RGB32);
+        img.fill(Qt::blue);
+        QVERIFY(img.save(imgPath, "PNG"));
+
+        const QString txtPath = dir.filePath(QStringLiteral("notes.txt"));
+        QFile txtFile(txtPath);
+        QVERIFY(txtFile.open(QIODevice::WriteOnly));
+        txtFile.write("Hello from file");
+        txtFile.close();
+
+        ModelProfiles::Profile vision = makeWideProfile();
+        vision.roles[QStringLiteral("translate")].visionSupported = true;
+        vision.roles[QStringLiteral("translate")].imageUserPrompt = QStringLiteral("Translate image.");
+
+        SettingsStore settings;
+        settings.setRuntimeModeForAllRoles(QStringLiteral("managed"));
+        settings.setModelId(vision.id);
+
+        const QList<ModelProfiles::Profile> profiles = {vision};
+        RuntimeHost runtime(settings, profiles);
+        RequestProfileStore requestProfiles(settings);
+        requestProfiles.setModelProfiles(profiles);
+        GlossaryStore glossaryStore(dir.filePath(QStringLiteral("glossaries")));
+        UiController ui(settings);
+        AppController controller(settings, runtime, requestProfiles, glossaryStore, ui);
+
+        controller.openFile(QUrl::fromLocalFile(imgPath));
+        QVERIFY(controller.hasSourceImage());
+
+        controller.openFile(QUrl::fromLocalFile(txtPath));
+        QVERIFY(!controller.hasSourceImage());
+        QCOMPARE(controller.sourceText(), QStringLiteral("Hello from file"));
+    }
+
+    void externalModeSupportsImageTranslation()
+    {
+        MockServerGuard server;
+        const QString baseUrl = server.start({QStringLiteral("--stream-chunks"), QStringLiteral("2")});
+        QVERIFY2(!baseUrl.isEmpty(), "mock_llama_server failed to start");
+
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString imgPath = dir.filePath(QStringLiteral("ext.png"));
+        QImage img(50, 40, QImage::Format_RGB32);
+        img.fill(Qt::green);
+        QVERIFY(img.save(imgPath, "PNG"));
+
+        SettingsStore settings;
+        settings.setConnectionMode(QStringLiteral("external"));
+        settings.setRuntimeModeForAllRoles(QStringLiteral("external"));
+        settings.setBaseUrl(baseUrl);
+        settings.setModelName(QStringLiteral("gpt-4o-mini"));
+
+        const QList<ModelProfiles::Profile> profiles = {makeWideProfile(), makeExternalProfile()};
+        RuntimeHost runtime(settings, profiles);
+        RequestProfileStore requestProfiles(settings);
+        requestProfiles.setModelProfiles(profiles);
+        GlossaryStore glossaryStore(dir.filePath(QStringLiteral("glossaries")));
+        UiController ui(settings);
+        AppController controller(settings, runtime, requestProfiles, glossaryStore, ui);
+
+        QCOMPARE(controller.activeModelId(), QStringLiteral("external-universal"));
+        QVERIFY(controller.visionSupported());
+        controller.openFile(QUrl::fromLocalFile(imgPath));
+        QVERIFY(controller.hasSourceImage());
+        controller.translate();
+        QVERIFY(controller.busy());
+        QTRY_VERIFY_WITH_TIMEOUT(!controller.busy(), 10000);
+        QVERIFY2(controller.errorMessage().isEmpty(), qPrintable(controller.errorMessage()));
+        QCOMPARE(controller.targetText(), QStringLiteral("SELFTEST_OK"));
     }
 };
 

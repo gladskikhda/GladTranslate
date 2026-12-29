@@ -10,9 +10,11 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QLocale>
+#include <QMimeData>
 #include <QSaveFile>
 #include <QVariantMap>
 
+#include "app/ImageEncoder.h"
 #include "app/UiController.h"
 #include "config/GlossaryStore.h"
 #include "config/RequestProfileStore.h"
@@ -303,7 +305,20 @@ void AppController::translate()
 {
     if (m_busy)
         return;
-    if (m_sourceText.trimmed().isEmpty()) {
+
+    QString imageDataUrl;
+    if (m_hasSourceImage) {
+        if (!m_visionSupported) {
+            setErrorMessage(tr("The active model (%1) does not support image translation.").arg(m_activeModelTitle));
+            return;
+        }
+        QString encodeError;
+        imageDataUrl = ImageEncoder::encodeDataUrl(m_sourceImage, encodeError);
+        if (imageDataUrl.isEmpty()) {
+            setErrorMessage(encodeError);
+            return;
+        }
+    } else if (m_sourceText.trimmed().isEmpty()) {
         setErrorMessage(tr("Enter text to translate"));
         return;
     }
@@ -323,7 +338,8 @@ void AppController::translate()
     setStatusMessage(tr("Starting translation…"));
 
     TranslationController::Job job;
-    job.sourceText = m_sourceText;
+    job.sourceText = m_hasSourceImage ? QString() : m_sourceText;
+    job.imageDataUrl = std::move(imageDataUrl);
     job.sourceLang = m_sourceLang;
     job.targetLang = m_targetLang;
     job.styleId = m_stylesSupported ? m_styleId : QString();
@@ -363,8 +379,25 @@ void AppController::openFile(const QUrl &url)
 
     const QFileInfo info(path);
     const QString ext = info.suffix().toLower();
+    if (ImageEncoder::isSupportedImageExtension(ext)) {
+        if (!m_visionSupported) {
+            setErrorMessage(tr("The active model (%1) does not support image translation.").arg(m_activeModelTitle));
+            return;
+        }
+        QString loadError;
+        const QImage image = ImageEncoder::loadFromFile(path, loadError);
+        if (image.isNull()) {
+            setErrorMessage(loadError);
+            return;
+        }
+        setErrorMessage(QString());
+        setSourceImage(image, info.fileName(), false);
+        return;
+    }
+
     if (ext != QLatin1String("txt") && ext != QLatin1String("md")) {
-        setErrorMessage(tr("Unsupported file type: .%1. Only .txt and .md files are supported.").arg(ext));
+        setErrorMessage(m_visionSupported ? tr("Unsupported file type: .%1. Supported formats: .txt, .md, .png, .jpg, .jpeg, .webp, .bmp.").arg(ext)
+                                          : tr("Unsupported file type: .%1. Only .txt and .md files are supported.").arg(ext));
         return;
     }
     if (!info.exists() || !info.isFile()) {
@@ -389,6 +422,7 @@ void AppController::openFile(const QUrl &url)
     }
 
     setErrorMessage(QString());
+    clearSourceImage();
     m_sourceFileName = info.fileName();
     emit sourceFileNameChanged();
     setSourceText(QString::fromUtf8(bytes));
@@ -423,6 +457,7 @@ void AppController::clearSource()
         m_sourceFileName.clear();
         emit sourceFileNameChanged();
     }
+    clearSourceImage();
     setSourceText(QString());
 }
 
@@ -432,10 +467,54 @@ void AppController::copyTranslation()
         cb->setText(m_targetText);
 }
 
+QString AppController::sourceImageUrl() const
+{
+    return m_hasSourceImage ? QStringLiteral("image://source/current?%1").arg(m_sourceImageRevision) : QString();
+}
+
+bool AppController::clipboardHasImage() const
+{
+    const QClipboard *cb = QGuiApplication::clipboard();
+    const QMimeData *mime = cb ? cb->mimeData() : nullptr;
+    return mime && mime->hasImage();
+}
+
+bool AppController::pasteImageFromClipboard()
+{
+    if (m_busy)
+        return false;
+    const QClipboard *cb = QGuiApplication::clipboard();
+    const QMimeData *mime = cb ? cb->mimeData() : nullptr;
+    if (!mime || !mime->hasImage())
+        return false;
+
+    const QImage image = cb->image();
+    if (image.isNull())
+        return false;
+
+    if (m_visionSupported) {
+        setErrorMessage(QString());
+        setSourceImage(image, tr("Clipboard image"), true);
+        return true;
+    }
+
+    if (!mime->hasText() || cb->text().isEmpty()) {
+        setErrorMessage(tr("The active model (%1) does not support image translation.").arg(m_activeModelTitle));
+        return true;
+    }
+    return false;
+}
+
 void AppController::pasteSource()
 {
-    if (QClipboard *cb = QGuiApplication::clipboard())
+    if (m_busy)
+        return;
+    if (pasteImageFromClipboard())
+        return;
+    if (QClipboard *cb = QGuiApplication::clipboard()) {
+        clearSourceImage();
         setSourceText(cb->text());
+    }
 }
 
 void AppController::selectInstalledModel(const QString &key, const QString &quantId)
@@ -480,6 +559,11 @@ void AppController::retranslate()
     m_cachedCapsModelId.clear();
     m_cachedCapsUiLang.clear();
     m_cachedCapsTargetSourceLang.clear();
+    m_cachedCapsStyleTargetLang.clear();
+    if (m_hasSourceImage && m_sourceImageFromClipboard) {
+        m_sourceImageLabel = tr("Clipboard image");
+        emit sourceImageChanged();
+    }
     recomputeCapabilities();
     recomputeInstalledModels();
 }
@@ -512,6 +596,9 @@ void AppController::recomputeCapabilities()
     const QString prevStyle = m_styleId;
     const bool prevCanSwap = m_canSwapLanguages;
     const bool prevGlossarySupported = m_glossarySupported;
+    const bool prevVisionSupported = m_visionSupported;
+    const bool prevStylesSupported = m_stylesSupported;
+    const QVariantList prevStyles = m_styles;
 
     if (!profile || !role) {
         m_activeModelId.clear();
@@ -521,11 +608,15 @@ void AppController::recomputeCapabilities()
         m_styles.clear();
         m_stylesSupported = false;
         m_glossarySupported = false;
+        m_visionSupported = false;
         m_canSwapLanguages = false;
         m_cachedCapsModelId.clear();
         m_cachedCapsUiLang.clear();
         m_cachedCapsTargetSourceLang.clear();
+        m_cachedCapsStyleTargetLang.clear();
         m_recomputing = false;
+        syncImageUnsupportedState();
+        syncSourceTranslatableState();
         emit modelCapabilitiesChanged();
         if (prevCanSwap != m_canSwapLanguages)
             emit canSwapLanguagesChanged();
@@ -535,10 +626,11 @@ void AppController::recomputeCapabilities()
     }
 
     const bool rebuildLists = (m_cachedCapsModelId != profile->id || m_cachedCapsUiLang != uiLang);
-    bool capabilitiesChanged = rebuildLists || m_activeModelId != profile->id || m_activeModelTitle != profile->title;
+    bool capabilitiesChanged = rebuildLists || m_activeModelId != profile->id || m_activeModelTitle != profile->title || prevVisionSupported != role->visionSupported;
 
     m_activeModelId = profile->id;
     m_activeModelTitle = profile->title;
+    m_visionSupported = role->visionSupported;
 
     QStringList sourceCodes = ModelProfiles::sourceLanguagesFor(*role);
     if (role->autoDetectSource && !sourceCodes.contains(QStringLiteral("auto")))
@@ -585,21 +677,43 @@ void AppController::recomputeCapabilities()
 
     m_canSwapLanguages = ModelProfiles::canSwap(*role, nextSource, nextTarget);
 
-    m_stylesSupported = role->stylesSupported && !role->styles.isEmpty();
+    bool hasTargetScopedStyles = false;
+    for (const ModelProfiles::StylePreset &preset : role->styles) {
+        if (!preset.targetLangs.isEmpty()) {
+            hasTargetScopedStyles = true;
+            break;
+        }
+    }
+
+    QList<ModelProfiles::StylePreset> applicableStyles;
+    applicableStyles.reserve(role->styles.size());
+    bool hasNonEmptyStylePrompt = false;
+    for (const ModelProfiles::StylePreset &preset : role->styles) {
+        if (!ModelProfiles::styleAppliesToTarget(preset, nextTarget))
+            continue;
+        applicableStyles.append(preset);
+        if (!preset.prompt.isEmpty())
+            hasNonEmptyStylePrompt = true;
+    }
+
+    m_stylesSupported = role->stylesSupported && !applicableStyles.isEmpty() && (!hasTargetScopedStyles || hasNonEmptyStylePrompt);
     QStringList styleIds;
     if (m_stylesSupported) {
-        styleIds.reserve(role->styles.size());
-        for (const ModelProfiles::StylePreset &preset : role->styles)
+        styleIds.reserve(applicableStyles.size());
+        for (const ModelProfiles::StylePreset &preset : applicableStyles)
             styleIds.append(preset.id);
     }
-    if (rebuildLists) {
+    if (rebuildLists || (hasTargetScopedStyles && m_cachedCapsStyleTargetLang != nextTarget)) {
         QVariantList styleList;
         if (m_stylesSupported) {
-            styleList.reserve(role->styles.size());
-            for (const ModelProfiles::StylePreset &preset : role->styles)
+            styleList.reserve(applicableStyles.size());
+            for (const ModelProfiles::StylePreset &preset : applicableStyles)
                 styleList.append(QVariantMap{{QStringLiteral("id"), preset.id}, {QStringLiteral("label"), styleLabel(preset, uiLang)}});
         }
         m_styles = std::move(styleList);
+        m_cachedCapsStyleTargetLang = nextTarget;
+        if (!rebuildLists && (m_styles != prevStyles || m_stylesSupported != prevStylesSupported))
+            capabilitiesChanged = true;
     }
 
     QString nextStyle = QStringLiteral("default");
@@ -618,6 +732,9 @@ void AppController::recomputeCapabilities()
     m_glossaryId = m_settings.glossaryId();
 
     m_recomputing = false;
+
+    syncImageUnsupportedState();
+    syncSourceTranslatableState();
 
     if (capabilitiesChanged)
         emit modelCapabilitiesChanged();
@@ -728,11 +845,56 @@ void AppController::syncTargetEmptyState()
 
 void AppController::syncSourceTranslatableState()
 {
-    const bool hasText = !m_sourceText.trimmed().isEmpty();
+    const bool hasText = m_hasSourceImage ? m_visionSupported : !m_sourceText.trimmed().isEmpty();
     if (m_hasTranslatableSource == hasText)
         return;
     m_hasTranslatableSource = hasText;
     emit hasTranslatableSourceChanged();
+}
+
+void AppController::syncImageUnsupportedState()
+{
+    const bool unsupported = m_hasSourceImage && !m_visionSupported;
+    if (m_imageUnsupportedByActiveModel == unsupported)
+        return;
+    m_imageUnsupportedByActiveModel = unsupported;
+    emit imageUnsupportedChanged();
+}
+
+void AppController::setSourceImage(const QImage &image, const QString &label, bool fromClipboard)
+{
+    if (!m_sourceFileName.isEmpty()) {
+        m_sourceFileName.clear();
+        emit sourceFileNameChanged();
+    }
+    if (!m_sourceText.isEmpty()) {
+        m_sourceText.clear();
+        emit sourceTextChanged();
+    }
+    m_sourceImage = image;
+    m_hasSourceImage = !image.isNull();
+    m_sourceImageLabel = label;
+    m_sourceImageFromClipboard = fromClipboard;
+    ++m_sourceImageRevision;
+    emit sourceImageUpdated(m_sourceImage);
+    emit sourceImageChanged();
+    syncImageUnsupportedState();
+    syncSourceTranslatableState();
+}
+
+void AppController::clearSourceImage()
+{
+    if (!m_hasSourceImage && m_sourceImageLabel.isEmpty())
+        return;
+    m_sourceImage = QImage();
+    m_hasSourceImage = false;
+    m_sourceImageLabel.clear();
+    m_sourceImageFromClipboard = false;
+    ++m_sourceImageRevision;
+    emit sourceImageUpdated(QImage());
+    emit sourceImageChanged();
+    syncImageUnsupportedState();
+    syncSourceTranslatableState();
 }
 
 QString AppController::localPathFromUrl(const QUrl &url)

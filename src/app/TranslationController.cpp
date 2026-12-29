@@ -64,11 +64,16 @@ void TranslationController::start(const Job &job)
         return;
     }
 
-    const int budget = job.maxChunkChars > 0 ? job.maxChunkChars : chunkCharBudget(*role);
-    m_chunks = TextChunker::split(job.sourceText, budget);
-    if (m_chunks.isEmpty()) {
-        emit finished(true, false, QString());
-        return;
+    const bool isImageJob = !job.imageDataUrl.isEmpty();
+    if (isImageJob) {
+        m_chunks = {TextChunk{QString(), QString()}};
+    } else {
+        const int budget = job.maxChunkChars > 0 ? job.maxChunkChars : chunkCharBudget(*role);
+        m_chunks = TextChunker::split(job.sourceText, budget);
+        if (m_chunks.isEmpty()) {
+            emit finished(true, false, QString());
+            return;
+        }
     }
 
     m_model = std::shared_ptr<TranslationModel>(TranslationModel::create(*profile));
@@ -130,17 +135,20 @@ void TranslationController::startNextChunk(quint64 runId)
     if (runId != m_runId || m_cancelled)
         return;
 
-    while (m_chunkIndex < m_chunks.size()) {
-        const TextChunk &candidate = m_chunks.at(m_chunkIndex);
-        if (!candidate.text.trimmed().isEmpty())
-            break;
-        emit chunkProgress(m_chunkIndex + 1, static_cast<int>(m_chunks.size()));
-        if (!candidate.text.isEmpty())
-            emit deltaReceived(candidate.text);
-        emit chunkFinished(candidate.trailingSeparator);
-        ++m_chunkIndex;
-        if (runId != m_runId || m_cancelled)
-            return;
+    const bool isImageJob = !m_job.imageDataUrl.isEmpty();
+    if (!isImageJob) {
+        while (m_chunkIndex < m_chunks.size()) {
+            const TextChunk &candidate = m_chunks.at(m_chunkIndex);
+            if (!candidate.text.trimmed().isEmpty())
+                break;
+            emit chunkProgress(m_chunkIndex + 1, static_cast<int>(m_chunks.size()));
+            if (!candidate.text.isEmpty())
+                emit deltaReceived(candidate.text);
+            emit chunkFinished(candidate.trailingSeparator);
+            ++m_chunkIndex;
+            if (runId != m_runId || m_cancelled)
+                return;
+        }
     }
 
     if (m_chunkIndex >= m_chunks.size()) {
@@ -153,13 +161,17 @@ void TranslationController::startNextChunk(quint64 runId)
 
     TranslationRequest req;
     req.sourceText = chunk.text;
+    req.imageDataUrl = m_job.imageDataUrl;
     req.sourceLang = m_job.sourceLang;
     req.targetLang = m_job.targetLang;
     req.styleId = m_job.styleId;
     req.modelId = m_conn.modelId;
     req.parameters = m_requestParams;
-    if (m_glossary.has_value())
-        req.matchedGlossary = m_glossary->matchForText(chunk.text);
+    if (m_glossary.has_value()) {
+        // An image cannot be scanned for matching terms beforehand, so cap injected entries.
+        constexpr qsizetype kMaxImageGlossaryEntries = 50;
+        req.matchedGlossary = isImageJob ? m_glossary->entries.mid(0, kMaxImageGlossaryEntries) : m_glossary->matchForText(chunk.text);
+    }
 
     auto *watch = new QFutureWatcher<TranslationResult>(this);
     const std::shared_ptr<TranslationModel> model = m_model;

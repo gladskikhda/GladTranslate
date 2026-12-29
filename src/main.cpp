@@ -143,7 +143,10 @@ int main(int argc, char *argv[])
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &runtimeHost, &gladtranslate::RuntimeHost::shutdown);
 
     QQmlApplicationEngine engine;
-    engine.addImageProvider(QStringLiteral("source"), new gladtranslate::SourceImageProvider());
+    auto *sourceImageProvider = new gladtranslate::SourceImageProvider();
+    engine.addImageProvider(QStringLiteral("source"), sourceImageProvider);
+    // Scoped to engine lifetime so the provider is never touched after QML teardown.
+    QObject::connect(&appController, &gladtranslate::AppController::sourceImageUpdated, &engine, [sourceImageProvider](const QImage &image) { sourceImageProvider->setImage(image); });
     QObject::connect(&i18n, &gladtranslate::I18n::languageApplied, &engine, [&engine]() { engine.retranslate(); });
     QObject::connect(&i18n, &gladtranslate::I18n::languageApplied, &runtimeHost, &gladtranslate::RuntimeHost::retranslate);
     QObject::connect(&i18n, &gladtranslate::I18n::languageApplied, &selfTestController, &gladtranslate::SelfTestController::retranslate);
