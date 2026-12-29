@@ -33,8 +33,10 @@
 - [x] Проверка в приложении GladTranslate, публикация [`gladskikh/Yandex-8B-WMT26-GGUF`](https://huggingface.co/gladskikh/Yandex-8B-WMT26-GGUF) (с `LICENSE` и атрибуцией из раздела III) и фиксация `files.revision` / `provenance.published.revision` (`b55f1ff98a0eac84f1ecb40878fea42b9f29c85c`). ✅
 - [ ] Живая проверка переводов (сырой текст, длинный `.md`, словари, стили, кнопка Стоп) на macOS.
 
-## Этап 5 — Развитие после MVP — ⏸ ОТЛОЖЕНО
-- [ ] **Прямой перевод с изображений (`mmproj`):** вставка/перетаскивание картинок в левую панель при активной модели с `vision.supported: true` (без промежуточного OCR); профили `TranslateGemma-4B/12B`, `Qwen3.5-4B/9B`, `Gemma 4 E4B/12B`.
+## Этап 5 — Развитие после MVP — 🟡 В РАБОТЕ
+- [x] **Прямой перевод с изображений (`mmproj` и external):** вставка/перетаскивание/открытие одного изображения в левой панели при активной модели с `vision.supported: true` (без промежуточного OCR); включено для `external-universal` и профилей `Index-Translate-2B/9B` (вместе с исправлением сброса проектора в `GladLLM v0.3.1`). ✅
+- [x] **Дополнительные модели перевода (`PLaMo-3-Translate`):** добавлены закреплённые профили `plamo-3-translate-{0.8b,2b,8b}` (PFML3 через `/v1/completions`, нативный глоссарий и японские стили `polite`/`plain`). ✅
+- [ ] **Другие vision-профили перевода:** проверить и добавить `TranslateGemma-4B/12B`, `Qwen3.5-4B/9B` и `Gemma 4 E4B/12B`.
 - [ ] **Крупные модели (>8B):** проверка и добавление `Hy-MT3-30B-A3B` (MoE) и `ATH-MaaS/Qwen-MT-Lumen` (14.8B) при наличии подходящего железа.
 - [ ] **Финальная иконка приложения** (замена заглушки на Windows/macOS/Linux).
 - [ ] **Дистрибуция и CI:** установщики Windows/macOS/Linux, подпись бинарников, GitHub Actions.

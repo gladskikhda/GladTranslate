@@ -24,10 +24,13 @@ GladTranslate запускает управляемый локальный се�
 - **Явный запуск перевода** — перевод стартует только по кнопке **«Перевести»**
   (`Ctrl+Enter` / `Cmd+Enter`, во время работы превращается в **«Стоп»**), чтобы
   случайная вставка текста не нагружала CPU/GPU.
-- **Работа с текстом и Markdown** — ввод/вставка текста, открытие и
-  перетаскивание `.txt` и `.md` в левое окно; редактирование, копирование и
-  сохранение результата в `.txt` и `.md`; переключатель `Текст (MD) | Просмотр`
-  в обеих панелях на базе встроенного рендерера Qt Quick.
+- **Работа с текстом, Markdown и изображениями** — ввод/вставка текста,
+  открытие и перетаскивание `.txt` и `.md` в левое окно; для моделей с
+  поддержкой изображений (`Index-Translate-2B/9B` или `External`) — открытие,
+  перетаскивание или вставка из буфера одного изображения PNG, JPEG, WebP или
+  BMP для прямого перевода без промежуточного OCR. Редактирование, копирование
+  и сохранение результата в `.txt` и `.md`; переключатель `Текст (MD) |
+  Просмотр` в текстовом режиме.
 - **Поблочный потоковый перевод (SSE)** — длинные `.txt` и `.md` автоматически
   разбиваются по абзацам и блокам Markdown (без разрыва fenced-блоков кода) и
   переводятся последовательно с живым выводом токенов.
@@ -53,12 +56,17 @@ GladTranslate запускает управляемый локальный се�
 
 ## Стартовый каталог моделей
 
-| ID модели | Источник / веса | Языки | Стили | Словарь | Протокол | Примечание |
-| --- | --- | --- | --- | --- | --- | --- |
-| `hy-mt3-7b` *(по умолчанию)* | `tencent/Hy-MT3-7B-GGUF` | 102 (авто-язык) | Да | Да | Chat | Баланс качества и памяти (~5.5 ГБ Q4_K_M) |
-| `hy-mt3-1.8b` *(резервная)* | `tencent/Hy-MT3-1.8B-GGUF` | 102 (авто-язык) | Да | Да | Chat | Для слабых ПК и CPU (~2 ГБ) |
-| `yandex-8b-wmt26` | `gladskikh/Yandex-8B-WMT26-GGUF` *(из `yandex/Yandex-8B-WMT26`)* | EN → RU/BE/KK/HY | 4 домена | Нет | Completion | Активируется после публикации квантов через `scripts/convert-hf-gguf.py` |
-| `external-universal` | Внешний сервер | Широкий список (авто) | Да | Да | Chat | Профиль без локальных весов |
+| ID модели | Источник / веса | Языки | Стили | Словарь | Изображения | Протокол | Примечание |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `hy-mt3-7b` *(по умолчанию)* | `tencent/Hy-MT3-7B-GGUF` | 102 (авто-язык) | Да | Да | Нет | Chat | Баланс качества и памяти (~5.1 ГБ Q4_K_M) |
+| `hy-mt3-1.8b` *(резервная)* | `tencent/Hy-MT3-1.8B-GGUF` | 102 (авто-язык) | Да | Да | Нет | Chat | Для слабых ПК и CPU (~1.3 ГБ Q4_K_M) |
+| `yandex-8b-wmt26` | `gladskikh/Yandex-8B-WMT26-GGUF` *(из `yandex/Yandex-8B-WMT26`)* | EN → RU/BE/KK/HY | 4 домена | Нет | Нет | Completion | Опубликованные GGUF (`Q8_0` / `Q4_K_M`) |
+| `plamo-3-translate-8b` | `pfnet/plamo-3-translate-8b-GGUF` | 53 (авто-язык) | JA простой/вежливый | Да | Нет | Completion | PFML3 (`minBuild: b11960`) |
+| `plamo-3-translate-2b` | `pfnet/plamo-3-translate-2b-GGUF` | 53 (авто-язык) | JA простой/вежливый | Да | Нет | Completion | PFML3 (`minBuild: b11960`) |
+| `plamo-3-translate-0.8b` | `pfnet/plamo-3-translate-0.8b-GGUF` | 53 (авто-язык) | JA простой/вежливый | Да | Нет | Completion | Лёгкая PFML3 (`minBuild: b11960`) |
+| `index-translate-9b` | `IndexTeam/Index-Translate-9B-GGUF` | Мультиязычная (авто) | Да | Да | Да (`mmproj`) | Chat | Qwen3.5 + vision (`minBuild: b8200`) |
+| `index-translate-2b` | `IndexTeam/Index-Translate-2B-GGUF` | Мультиязычная (авто) | Да | Да | Да (`mmproj`) | Chat | Компактная Qwen3.5 + vision (`minBuild: b8200`) |
+| `external-universal` | Внешний сервер | Широкий список (авто) | Да | Да | Да | Chat | Профиль без локальных весов |
 
 Добавление новых моделей в будущем сводится к добавлению JSON-профиля в
 `resources/profiles/models/` (или пользовательскую папку `<AppDataLocation>/profiles/models/`).
@@ -69,7 +77,7 @@ GladTranslate запускает управляемый локальный се�
 | --- | --- |
 | Ядро / UI | Qt 6.10 · C++20 · QML (`qt_add_qml_module`) |
 | Предпросмотр Markdown | Встроенный Qt Quick `TextEdit.MarkdownText` (без `QtWebEngine`) |
-| Рантайм LLM и HTTP | `llama.cpp` (`llama-server`) через подмодуль `gladllm` (`extern/gladllm`, `v0.2.0`) |
+| Рантайм LLM и HTTP | `llama.cpp` (`llama-server`) через подмодуль `gladllm` (`extern/gladllm`, `v0.3.1`) |
 | Секреты | macOS Keychain · Windows Credential Manager · Linux Secret Service |
 | Сборка | CMake ≥ 3.21 (`Unix Makefiles` на macOS; `Ninja` + MSVC 2022 + vcpkg ZLIB на Windows) |
 

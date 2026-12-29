@@ -57,9 +57,16 @@
   `resources/profiles/models/yandex-8b-wmt26.json`).
   `CompletionTranslationModel` обрезает ведущие пробелы SentencePiece до
   первого видимого токена стрима (как `inference.py`).
-- **ADR 10 — Прямой перевод картинок вынесен в Этап 5 (без промежуточного OCR):**
-  ввод изображений появится только для мультимодальных моделей с
-  `vision.supported: true` (`mmproj`); отдельный шаг OCR не добавляется.
+- **ADR 10 — Прямой перевод изображений (без промежуточного OCR):**
+  поддерживается ввод одного изображения за раз (PNG, JPEG, WebP, BMP через
+  «Открыть», drag-and-drop, кнопку «Вставить» или `Ctrl/Cmd+V`), когда у
+  активной модели указано `vision.supported: true` (`Index-Translate-2B/9B` с
+  `mmproj`, а также `external-universal`). `ImageEncoder` применяет
+  EXIF-ориентацию, уменьшает длинную сторону свыше 2048 px и кодирует PNG data
+  URL (переход на JPEG q=90 при размере PNG > 2 МБ); `SourceImageProvider`
+  отдаёт превью в `SourcePane.qml` из исполняемого таргета, оставляя
+  `gladtranslate_app` без зависимости от `Qt6::Quick`. Отдельный шаг OCR не
+  используется.
 - **ADR 11 — Возобновляемое скачивание и очистка при закрытии (`GladLLM v0.3.0`):**
   `ModelInstallTransaction` сохраняет staging-каталог (`.part`, `.part.meta` и
   уже проверенные части/проекторы) при обрыве соединения и предоставляет
@@ -69,3 +76,20 @@
   также обрабатывает `416` и полностью докачанный `.part`. При явной отмене,
   закрытии приложения или запуске после аварийного завершения (если свободен
   `install.lock`) недокачанные файлы удаляются.
+- **ADR 12 — `PLaMo-3-Translate`, `Index-Translate` и `GladLLM v0.3.1`:**
+  в `ModelProfiles` и `TranslationModel` добавлены общие декларативные поля:
+  `prompts.completionWithSource`, `prompts.imageUser`,
+  `prompts.imageUserWithSource`, плейсхолдеры `{source_code}` / `{target_code}`,
+  фильтр `targetLangs` на пресетах стилей (японские стили `polite`/`plain`
+  скрываются для остальных целевых языков) и `trimsLeadingWhitespace` (по
+  умолчанию `true` для `completion` в JSON; явно `true` в `yandex-8b-wmt26` и
+  `false` в `plamo-3-translate-{0.8b,2b,8b}`). `PLaMo-3-Translate` использует
+  PFML3 напрямую через `/v1/completions`; `Index-Translate-{2B,9B}` (Qwen3.5 +
+  `mmproj-Q8_0.gguf`, `minBuild: b8200`, `reasoning-budget: 0`) и
+  `external-universal` используют мультимодальный OpenAI `image_url`.
+  `ModelDescriptors` теперь задаёт `binding.wholePage = role.visionSupported`,
+  чтобы `KnownModels::visionTokensFor()` учитывал `memory.visionTokens`. В
+  `GladLLM v0.3.1` методы `ModelInstaller::setActiveModel` и
+  `ModelInstallTransaction::finishInstall` вызывают
+  `setProjectorPathForTask(task, e.mmprojPath)` безусловно, очищая устаревший
+  `--mmproj` при переключении с vision-модели на текстовую.

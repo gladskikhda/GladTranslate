@@ -33,8 +33,10 @@ Status legend: ✅ done · 🟡 in progress · ⬜ todo · ⏸ deferred
 - [x] Verify in GladTranslate UI, publish [`gladskikh/Yandex-8B-WMT26-GGUF`](https://huggingface.co/gladskikh/Yandex-8B-WMT26-GGUF) (with `LICENSE` and Section III attribution), and pin `files.revision` / `provenance.published.revision` (`b55f1ff98a0eac84f1ecb40878fea42b9f29c85c`). ✅
 - [ ] Smoke-test live local translations (raw text, long `.md`, glossaries, styles, Stop/cancel) on macOS.
 
-## Stage 5 — Post-MVP Extensions — ⏸ DEFERRED
-- [ ] **Direct image-to-translation (`mmproj`):** enable image paste/drop in `SourcePane` when the active model declares `vision.supported: true` (no intermediate OCR stage); add `TranslateGemma-4B/12B`, `Qwen3.5-4B/9B`, and `Gemma 4 E4B/12B` profiles.
+## Stage 5 — Post-MVP Extensions — 🟡 IN PROGRESS
+- [x] **Direct image-to-translation (`mmproj` & external):** single-image paste/drop/open in `SourcePane` when the active model declares `vision.supported: true` (no intermediate OCR stage); enabled on `external-universal` and shipped `Index-Translate-2B/9B` profiles (with `GladLLM v0.3.1` projector-reset fix). ✅
+- [x] **Additional translation models (`PLaMo-3-Translate`):** added pinned `plamo-3-translate-{0.8b,2b,8b}` profiles using PFML3 over `/v1/completions`, native glossary, and target-scoped Japanese `polite`/`plain` styles. ✅
+- [ ] **More vision translation profiles:** evaluate and add `TranslateGemma-4B/12B`, `Qwen3.5-4B/9B`, and `Gemma 4 E4B/12B`.
 - [ ] **Larger translation models (>8B):** evaluate and add `Hy-MT3-30B-A3B` (MoE) and `ATH-MaaS/Qwen-MT-Lumen` (14.8B) on capable hardware.
 - [ ] **Final application icon** (replace placeholder across Windows/macOS/Linux).
 - [ ] **Packaging & CI:** Windows/macOS/Linux installers, code signing, GitHub Actions matrix.

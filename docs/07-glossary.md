@@ -56,10 +56,15 @@
   attribution, and SHA-256 hashes in `resources/profiles/models/yandex-8b-wmt26.json`).
   `CompletionTranslationModel` trims leading SentencePiece whitespace before the
   first visible streamed token to match `inference.py`.
-- **ADR 10 — Direct image translation deferred to Stage 5 (no intermediate OCR):**
-  image input will be enabled only for multimodal models declaring
-  `vision.supported: true` (`mmproj`); GladTranslate will never add a separate
-  OCR stage.
+- **ADR 10 — Direct image-to-translation (no intermediate OCR):**
+  single-image input (PNG, JPEG, WebP, BMP via Open, drag-and-drop, Paste button,
+  or `Ctrl/Cmd+V`) is enabled when the active model declares
+  `vision.supported: true` (`Index-Translate-2B/9B` with `mmproj`, plus
+  `external-universal`). `ImageEncoder` normalizes EXIF orientation, downscales
+  above 2048 px on the long edge, and encodes PNG data URLs (JPEG q=90 fallback
+  above 2 MB); `SourceImageProvider` serves previews to `SourcePane.qml` from
+  the executable target so `gladtranslate_app` stays free of `Qt6::Quick`. No
+  separate OCR stage is used.
 - **ADR 11 — Resumable downloads with exit cleanup (`GladLLM v0.3.0`):**
   `ModelInstallTransaction` preserves the staging directory (`.part`,
   `.part.meta`, and already-verified shards/projectors) across transient
@@ -69,3 +74,20 @@
   and handles `416` and already-complete `.part` files. On explicit cancel,
   application shutdown, or startup after a crash (when `install.lock` is free),
   incomplete staging/partial files are removed.
+- **ADR 12 — `PLaMo-3-Translate`, `Index-Translate` & `GladLLM v0.3.1`:**
+  `ModelProfiles` and `TranslationModel` gained generic declarative fields:
+  `prompts.completionWithSource`, `prompts.imageUser`,
+  `prompts.imageUserWithSource`, `{source_code}` / `{target_code}` placeholders,
+  per-preset `targetLangs` filtering (hiding Japanese `polite`/`plain` styles on
+  other target languages), and `trimsLeadingWhitespace` (defaulting to `true`
+  for completion profiles in JSON; explicitly `true` for `yandex-8b-wmt26` and
+  `false` for `plamo-3-translate-{0.8b,2b,8b}`). `PLaMo-3-Translate` uses PFML3
+  directly over `/v1/completions`; `Index-Translate-{2B,9B}` (Qwen3.5 +
+  `mmproj-Q8_0.gguf`, `minBuild: b8200`, `reasoning-budget: 0`) and
+  `external-universal` use OpenAI multimodal `image_url` payloads.
+  `ModelDescriptors` now sets `binding.wholePage = role.visionSupported` so
+  `KnownModels::visionTokensFor()` honors `memory.visionTokens`. In `GladLLM
+  v0.3.1`, `ModelInstaller::setActiveModel` and
+  `ModelInstallTransaction::finishInstall` unconditionally call
+  `setProjectorPathForTask(task, e.mmprojPath)` so switching from a vision model
+  to a text-only model clears stale `--mmproj` paths.

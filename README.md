@@ -24,9 +24,12 @@ the machine unless you explicitly configure an external endpoint.
 - **Explicit translation trigger** — translation runs only when you press
   **Translate** (`Ctrl+Enter` / `Cmd+Enter`, turning into **Stop** while
   active), so pasting text never blocks CPU or GPU resources.
-- **Plain text and Markdown I/O** — open or drag-and-drop `.txt` and `.md`
-  files into the left pane; edit, copy, or save the translation to `.txt` or
-  `.md`; switch either pane between `Text (MD)` and native `Preview`.
+- **Plain text, Markdown, and image I/O** — open or drag-and-drop `.txt` and
+  `.md` files into the left pane; for vision-capable models
+  (`Index-Translate-2B/9B` or `External`), open, drag-and-drop, or paste a
+  single PNG, JPEG, WebP, or BMP image for direct end-to-end translation
+  (no intermediate OCR). Edit, copy, or save the translation to `.txt` or `.md`;
+  switch either pane between `Text (MD)` and native `Preview` in text mode.
 - **Chunked streaming output** — long `.txt` and `.md` files are split at
   paragraph and Markdown block boundaries (never breaking fenced code blocks)
   and translated sequentially with live token streaming (SSE).
@@ -51,12 +54,17 @@ the machine unless you explicitly configure an external endpoint.
 
 ## Starter Model Catalog
 
-| Model ID | Source / Weights | Languages | Styles | Glossary | Protocol | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| `hy-mt3-7b` *(default)* | `tencent/Hy-MT3-7B-GGUF` | 102 (auto source) | Yes | Yes | Chat | Balanced default (~5.5 GB Q4_K_M) |
-| `hy-mt3-1.8b` *(fallback)* | `tencent/Hy-MT3-1.8B-GGUF` | 102 (auto source) | Yes | Yes | Chat | Lightweight / CPU-friendly (~2 GB) |
-| `yandex-8b-wmt26` | `gladskikh/Yandex-8B-WMT26-GGUF` *(from `yandex/Yandex-8B-WMT26`)* | EN → RU/BE/KK/HY | 4 domains | No | Completion | Activated once GGUFs are published via `scripts/convert-hf-gguf.py` |
-| `external-universal` | External server | Broad (auto source) | Yes | Yes | Chat | Weights-less external profile |
+| Model ID | Source / Weights | Languages | Styles | Glossary | Vision | Protocol | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `hy-mt3-7b` *(default)* | `tencent/Hy-MT3-7B-GGUF` | 102 (auto source) | Yes | Yes | No | Chat | Balanced default (~5.1 GB Q4_K_M) |
+| `hy-mt3-1.8b` *(fallback)* | `tencent/Hy-MT3-1.8B-GGUF` | 102 (auto source) | Yes | Yes | No | Chat | Lightweight / CPU-friendly (~1.3 GB Q4_K_M) |
+| `yandex-8b-wmt26` | `gladskikh/Yandex-8B-WMT26-GGUF` *(from `yandex/Yandex-8B-WMT26`)* | EN → RU/BE/KK/HY | 4 domains | No | No | Completion | Published GGUF (`Q8_0` / `Q4_K_M`) |
+| `plamo-3-translate-8b` | `pfnet/plamo-3-translate-8b-GGUF` | 53 (auto source) | JA plain/polite | Yes | No | Completion | PFML3 (`minBuild: b11960`) |
+| `plamo-3-translate-2b` | `pfnet/plamo-3-translate-2b-GGUF` | 53 (auto source) | JA plain/polite | Yes | No | Completion | PFML3 (`minBuild: b11960`) |
+| `plamo-3-translate-0.8b` | `pfnet/plamo-3-translate-0.8b-GGUF` | 53 (auto source) | JA plain/polite | Yes | No | Completion | Ultra-light PFML3 (`minBuild: b11960`) |
+| `index-translate-9b` | `IndexTeam/Index-Translate-9B-GGUF` | Multilingual (auto source) | Yes | Yes | Yes (`mmproj`) | Chat | Qwen3.5 + vision (`minBuild: b8200`) |
+| `index-translate-2b` | `IndexTeam/Index-Translate-2B-GGUF` | Multilingual (auto source) | Yes | Yes | Yes (`mmproj`) | Chat | Compact Qwen3.5 + vision (`minBuild: b8200`) |
+| `external-universal` | External server | Broad (auto source) | Yes | Yes | Yes | Chat | Weights-less external profile |
 
 Adding future models requires only a new JSON profile in
 `resources/profiles/models/` (or `<AppDataLocation>/profiles/models/`).
@@ -67,7 +75,7 @@ Adding future models requires only a new JSON profile in
 | --- | --- |
 | Core / UI | Qt 6.10 · C++20 · QML (`qt_add_qml_module`) |
 | Markdown preview | Native Qt Quick `TextEdit.MarkdownText` (no `QtWebEngine`) |
-| LLM runtime & HTTP | `llama.cpp` (`llama-server`) via `gladllm` submodule (`extern/gladllm`, `v0.2.0`) |
+| LLM runtime & HTTP | `llama.cpp` (`llama-server`) via `gladllm` submodule (`extern/gladllm`, `v0.3.1`) |
 | Secrets | macOS Keychain · Windows Credential Manager · Linux Secret Service |
 | Build system | CMake ≥ 3.21 (`Unix Makefiles` on macOS; `Ninja` + MSVC 2022 + vcpkg ZLIB on Windows) |
 
