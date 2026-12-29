@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladTranslate
@@ -55,7 +54,7 @@ Item {
             }
         }
 
-        const qm = ModelInstaller.quantModel("translate")
+        const qm = ModelInstaller.quantModel("translate") as ModelQuantModel
         const list = []
         if (qm) {
             for (let i = 0; i < qm.count; ++i) {

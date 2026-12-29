@@ -17,7 +17,7 @@ class GlossaryListModel;
 class GlossaryStore : public QObject
 {
     Q_OBJECT
-    Q_PROPERTY(GlossaryListModel *listModel READ listModel CONSTANT)
+    Q_PROPERTY(gladtranslate::GlossaryListModel *listModel READ listModel CONSTANT)
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
 
 public:

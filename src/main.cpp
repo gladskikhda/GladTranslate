@@ -21,6 +21,7 @@
 #include "gladllm/InstallTransaction.h"
 #include "gladllm/ModuleResources.h"
 #include "gladllm/RuntimePaths.h"
+#include "QmlSingletons.h"
 #include "runtime/RuntimeHost.h"
 #include "runtime/SelfTestController.h"
 
@@ -104,42 +105,39 @@ int main(int argc, char *argv[])
     gladtranslate::ModelProfiles::loadInstance(userProfilesDir);
 
     gladtranslate::SettingsStore settingsStore;
-    qmlRegisterSingletonInstance("GladTranslate", 1, 0, "Settings", &settingsStore);
-
     gladtranslate::I18n i18n(settingsStore);
-    qmlRegisterSingletonInstance("GladTranslate", 1, 0, "I18n", &i18n);
-
     gladtranslate::GlossaryStore glossaryStore;
-    qmlRegisterSingletonInstance("GladTranslate", 1, 0, "Glossaries", &glossaryStore);
-
     gladtranslate::RequestProfileStore requestProfiles(settingsStore);
-    qmlRegisterSingletonInstance("GladTranslate", 1, 0, "RequestProfiles", &requestProfiles);
 
     gladllm::RuntimePaths runtimePaths(settingsStore.runtimeRootDir(), settingsStore.runtimeModelsDir());
     prepareRuntimeDirectories(runtimePaths);
 
     gladtranslate::RuntimeHost runtimeHost(settingsStore);
-    qmlRegisterSingletonInstance("GladTranslate", 1, 0, "Runtime", &runtimeHost.runtime());
-    qmlRegisterSingletonInstance("GladTranslate", 1, 0, "RuntimeInstaller", &runtimeHost.runtimeInstaller());
-    qmlRegisterSingletonInstance("GladTranslate", 1, 0, "ModelInstaller", &runtimeHost.modelInstaller());
-    qmlRegisterSingletonInstance("GladTranslate", 1, 0, "ConnectionProbe", &runtimeHost.connectionProbe());
-    qmlRegisterSingletonInstance("GladTranslate", 1, 0, "LaunchProfiles", &runtimeHost.launchProfiles());
-    qmlRegisterSingletonInstance("GladTranslate", 1, 0, "RuntimeLog", &runtimeHost.runtimeLog());
-
     gladllm::HardwareInfo hardwareInfo;
-    qmlRegisterSingletonInstance("GladTranslate", 1, 0, "HardwareInfo", &hardwareInfo);
-
     gladtranslate::SelfTestController selfTestController(settingsStore, runtimeHost.runtime(), runtimeHost.profiles());
-    qmlRegisterSingletonInstance("GladTranslate", 1, 0, "SelfTest", &selfTestController);
-
     gladtranslate::UiController uiController(settingsStore);
-    qmlRegisterSingletonInstance("GladTranslate", 1, 0, "UiController", &uiController);
-
     gladtranslate::WindowPlacement windowPlacement;
-    qmlRegisterSingletonInstance("GladTranslate", 1, 0, "WindowPlacement", &windowPlacement);
-
     gladtranslate::AppController appController(settingsStore, runtimeHost, requestProfiles, glossaryStore, uiController);
-    qmlRegisterSingletonInstance("GladTranslate", 1, 0, "Controller", &appController);
+
+    // Declared before QQmlApplicationEngine so the engine tears down before
+    // the static singleton pointers are cleared.
+    gladtranslate::QmlSingletonsScope qmlSingletons({
+        .settings = &settingsStore,
+        .i18n = &i18n,
+        .glossaries = &glossaryStore,
+        .requestProfiles = &requestProfiles,
+        .runtime = &runtimeHost.runtime(),
+        .runtimeInstaller = &runtimeHost.runtimeInstaller(),
+        .modelInstaller = &runtimeHost.modelInstaller(),
+        .connectionProbe = &runtimeHost.connectionProbe(),
+        .launchProfiles = &runtimeHost.launchProfiles(),
+        .runtimeLog = &runtimeHost.runtimeLog(),
+        .hardwareInfo = &hardwareInfo,
+        .selfTest = &selfTestController,
+        .uiController = &uiController,
+        .windowPlacement = &windowPlacement,
+        .controller = &appController,
+    });
 
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &runtimeHost, &gladtranslate::RuntimeHost::shutdown);
 

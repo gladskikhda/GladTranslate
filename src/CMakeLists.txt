@@ -69,7 +69,7 @@ add_library(gladtranslate_models STATIC
 target_include_directories(gladtranslate_models PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(gladtranslate_models PUBLIC gladtranslate_config)
 
-add_library(gladtranslate_runtime STATIC
+qt_add_library(gladtranslate_runtime STATIC
     runtime/RuntimeSettingsAdapter.h
     runtime/RuntimeSettingsAdapter.cpp
     runtime/ModelDescriptors.h
@@ -86,7 +86,7 @@ add_library(gladtranslate_runtime STATIC
 target_include_directories(gladtranslate_runtime PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(gladtranslate_runtime PUBLIC gladtranslate_models gladtranslate_config gladllm Qt6::Core Qt6::Gui Qt6::Network Qt6::Concurrent PRIVATE Qt6::Quick)
 
-add_library(gladtranslate_app STATIC
+qt_add_library(gladtranslate_app STATIC
     app/I18n.h
     app/I18n.cpp
     app/UiController.h
@@ -204,6 +204,9 @@ set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/qml/Theme.qml"
 qt_add_qml_module(gladtranslate
     URI GladTranslate
     VERSION 1.0
+    SOURCES
+        QmlSingletons.h
+        QmlSingletons.cpp
     QML_FILES ${GLADTRANSLATE_QML_FILES}
 )
 
