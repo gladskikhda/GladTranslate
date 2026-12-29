@@ -8,6 +8,7 @@
 #include "core/ModelProfiles.h"
 #include "gladllm/ModelQuantModel.h"
 #include "runtime/RuntimeHost.h"
+#include "runtime/RuntimeSettingsAdapter.h"
 #include "runtime/SelfTestController.h"
 #include "testsettings.h"
 
@@ -202,6 +203,25 @@ private slots:
         QVERIFY(selfTest.selftestOk());
         QVERIFY(!selfTest.selftestMessage().trimmed().isEmpty());
         QVERIFY(finishedSpy.count() >= 1);
+    }
+
+    void runtimeSettingsAdapterIgnoresUiOnlySignals()
+    {
+        SettingsStore settings;
+        RuntimeSettingsAdapter adapter(settings);
+        QSignalSpy changedSpy(&adapter, &gladllm::RuntimeSettings::changed);
+
+        settings.setWindowX(100);
+        settings.setWindowWidth(900);
+        settings.setThemeMode(2);
+        settings.setSourceLang(QStringLiteral("en"));
+        settings.setTargetLang(QStringLiteral("de"));
+        settings.setStyleId(QStringLiteral("formal"));
+        settings.setGlossaryId(QStringLiteral("g1"));
+        QCOMPARE(changedSpy.count(), 0);
+
+        settings.setBaseUrl(QStringLiteral("http://127.0.0.1:9999"));
+        QCOMPARE(changedSpy.count(), 1);
     }
 };
 

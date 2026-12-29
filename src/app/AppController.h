@@ -23,6 +23,8 @@ class AppController : public QObject
 
     Q_PROPERTY(QString sourceText READ sourceText WRITE setSourceText NOTIFY sourceTextChanged)
     Q_PROPERTY(QString targetText READ targetText WRITE setTargetText NOTIFY targetTextChanged)
+    Q_PROPERTY(bool hasTargetText READ hasTargetText NOTIFY hasTargetTextChanged)
+    Q_PROPERTY(bool hasTranslatableSource READ hasTranslatableSource NOTIFY hasTranslatableSourceChanged)
     Q_PROPERTY(QString sourceFileName READ sourceFileName NOTIFY sourceFileNameChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(int currentChunk READ currentChunk NOTIFY progressChanged)
@@ -58,6 +60,8 @@ public:
     void setSourceText(const QString &text);
     QString targetText() const { return m_targetText; }
     void setTargetText(const QString &text);
+    bool hasTargetText() const { return m_hasTargetText; }
+    bool hasTranslatableSource() const { return m_hasTranslatableSource; }
     QString sourceFileName() const { return m_sourceFileName; }
     bool busy() const { return m_busy; }
     int currentChunk() const { return m_currentChunk; }
@@ -104,6 +108,8 @@ public:
 signals:
     void sourceTextChanged();
     void targetTextChanged();
+    void hasTargetTextChanged();
+    void hasTranslatableSourceChanged();
     void targetTextDelta(const QString &delta);
     void sourceFileNameChanged();
     void busyChanged();
@@ -127,6 +133,8 @@ private:
     void setStatusMessage(const QString &message);
     void setBusy(bool busy);
     void updateElapsed();
+    void syncTargetEmptyState();
+    void syncSourceTranslatableState();
     static QString localPathFromUrl(const QUrl &url);
 
     SettingsStore &m_settings;
@@ -135,6 +143,8 @@ private:
 
     QString m_sourceText;
     QString m_targetText;
+    bool m_hasTargetText = false;
+    bool m_hasTranslatableSource = false;
     QString m_sourceFileName;
     bool m_busy = false;
     int m_currentChunk = 0;
@@ -159,6 +169,9 @@ private:
     QString m_styleId;
     bool m_glossarySupported = false;
     QString m_glossaryId;
+    QString m_cachedCapsModelId;
+    QString m_cachedCapsUiLang;
+    QString m_cachedCapsTargetSourceLang;
     bool m_recomputing = false;
     // Declared last so it tears down before sibling state and timers.
     TranslationController m_translator;

@@ -715,6 +715,47 @@ private slots:
         QCOMPARE(modeSpy.count(), 1);
         QCOMPARE(darkSpy.count(), 1);
     }
+
+    void hasTargetTextAndTranslatableSourceEmitOnlyOnTransitions()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        SettingsStore settings;
+        const QList<ModelProfiles::Profile> profiles = {makeWideProfile()};
+        RuntimeHost runtime(settings, profiles);
+        RequestProfileStore requestProfiles(settings);
+        requestProfiles.setModelProfiles(profiles);
+        GlossaryStore glossaryStore(dir.filePath(QStringLiteral("glossaries")));
+        UiController ui(settings);
+        AppController controller(settings, runtime, requestProfiles, glossaryStore, ui);
+
+        QSignalSpy srcSpy(&controller, &AppController::hasTranslatableSourceChanged);
+        QSignalSpy dstSpy(&controller, &AppController::hasTargetTextChanged);
+        QSignalSpy capsSpy(&controller, &AppController::modelCapabilitiesChanged);
+
+        controller.setSourceText(QStringLiteral("   "));
+        QCOMPARE(controller.hasTranslatableSource(), false);
+        QCOMPARE(srcSpy.count(), 0);
+        controller.setSourceText(QStringLiteral("Hello"));
+        QCOMPARE(controller.hasTranslatableSource(), true);
+        QCOMPARE(srcSpy.count(), 1);
+        controller.setSourceText(QStringLiteral("Hello world"));
+        QCOMPARE(srcSpy.count(), 1);
+
+        controller.setTargetText(QStringLiteral("A"));
+        QCOMPARE(controller.hasTargetText(), true);
+        QCOMPARE(dstSpy.count(), 1);
+        controller.setTargetText(QStringLiteral("AB"));
+        QCOMPARE(dstSpy.count(), 1);
+        controller.setTargetText(QString());
+        QCOMPARE(controller.hasTargetText(), false);
+        QCOMPARE(dstSpy.count(), 2);
+
+        // Changing language in list mode must not rebuild or re-emit modelCapabilitiesChanged.
+        controller.setTargetLang(QStringLiteral("de"));
+        QCOMPARE(capsSpy.count(), 0);
+    }
 };
 
 QTEST_MAIN(TestAppController)

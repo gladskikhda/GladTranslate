@@ -1,5 +1,7 @@
 #include "runtime/LogDocumentSync.h"
 
+#include <algorithm>
+
 #include <QTextCursor>
 #include <QTextDocument>
 
@@ -46,8 +48,8 @@ void LogDocumentSync::apply(const QStringList &lines, int dropped, const QString
             return;
         }
         cur.removeSelectedText();
-        m_inDoc = qMax(0, m_inDoc - dropped);
-        m_docLines = qMax(0, m_docLines - dropped);
+        m_inDoc = (std::max)(0, m_inDoc - dropped);
+        m_docLines = (std::max)(0, m_docLines - dropped);
     }
 
     const bool wantHeader = !header.isEmpty();
@@ -62,13 +64,11 @@ void LogDocumentSync::apply(const QStringList &lines, int dropped, const QString
             m_headerText = header;
             ++m_docLines;
         } else {
-            QTextCursor cur2(doc);
-            cur2.movePosition(QTextCursor::Start);
-            if (cur2.movePosition(QTextCursor::NextBlock, QTextCursor::KeepAnchor))
-                cur2.removeSelectedText();
+            if (cur.movePosition(QTextCursor::NextBlock, QTextCursor::KeepAnchor))
+                cur.removeSelectedText();
             m_hasHeader = false;
             m_headerText.clear();
-            m_docLines = qMax(0, m_docLines - 1);
+            m_docLines = (std::max)(0, m_docLines - 1);
         }
     } else if (wantHeader && m_headerText != header) {
         QTextCursor cur(doc);
@@ -84,15 +84,19 @@ void LogDocumentSync::apply(const QStringList &lines, int dropped, const QString
         return;
     }
 
-    QTextCursor cur(doc);
-    cur.movePosition(QTextCursor::End);
-    for (int i = m_inDoc; i < lines.size(); ++i) {
-        if (m_docLines > 0)
-            cur.insertBlock();
-        cur.insertText(lines.at(i));
-        ++m_docLines;
+    if (m_inDoc < lines.size()) {
+        QTextCursor cur(doc);
+        cur.beginEditBlock();
+        cur.movePosition(QTextCursor::End);
+        for (qsizetype i = m_inDoc; i < lines.size(); ++i) {
+            if (m_docLines > 0)
+                cur.insertBlock();
+            cur.insertText(lines.at(i));
+            ++m_docLines;
+        }
+        cur.endEditBlock();
     }
-    m_inDoc = lines.size();
+    m_inDoc = static_cast<int>(lines.size());
 }
 
 void LogDocumentSync::setPaused(bool paused)
@@ -111,7 +115,7 @@ void LogDocumentSync::rebuild(QTextDocument &doc, const QStringList &lines, cons
     if (!header.isEmpty())
         text = text.isEmpty() ? header : header + QLatin1Char('\n') + text;
     doc.setPlainText(text);
-    m_docLines = lines.size();
+    m_docLines = static_cast<int>(lines.size());
     m_hasHeader = false;
     m_headerText.clear();
     if (!header.isEmpty()) {
@@ -119,7 +123,7 @@ void LogDocumentSync::rebuild(QTextDocument &doc, const QStringList &lines, cons
         m_headerText = header;
         ++m_docLines;
     }
-    m_inDoc = lines.size();
+    m_inDoc = static_cast<int>(lines.size());
 }
 
 }  // namespace gladtranslate

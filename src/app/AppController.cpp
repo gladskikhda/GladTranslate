@@ -66,29 +66,31 @@ QVariantList buildSortedLanguageList(const QStringList &codes, const QString &ui
     QCollator collator(locale);
     collator.setCaseSensitivity(Qt::CaseInsensitive);
 
-    QVariantList items;
-    items.reserve(sortable.size());
+    struct SortEntry {
+        QString code;
+        QString label;
+        QString enName;
+        QString ruName;
+        QCollatorSortKey sortKey;
+    };
+    QList<SortEntry> entries;
+    entries.reserve(sortable.size());
     for (const QString &code : sortable) {
         const QString label = languageLabel(code, uiLang);
-        const QString enName = LanguageCatalog::englishNameFor(code);
-        const QString ruName = LanguageCatalog::russianNameFor(code);
-        const QString searchText = QStringLiteral("%1 %2 %3 %4").arg(label, enName, ruName, code).toLower();
-        items.append(QVariantMap{
-            {QStringLiteral("code"), code},
-            {QStringLiteral("label"), label},
-            {QStringLiteral("englishName"), enName},
-            {QStringLiteral("russianName"), ruName},
-            {QStringLiteral("searchText"), searchText},
+        entries.append(SortEntry{
+            code,
+            label,
+            LanguageCatalog::englishNameFor(code),
+            LanguageCatalog::russianNameFor(code),
+            collator.sortKey(label),
         });
     }
 
-    std::sort(items.begin(), items.end(), [&collator](const QVariant &a, const QVariant &b) {
-        const QVariantMap ma = a.toMap();
-        const QVariantMap mb = b.toMap();
-        const int cmp = collator.compare(ma.value(QStringLiteral("label")).toString(), mb.value(QStringLiteral("label")).toString());
+    std::sort(entries.begin(), entries.end(), [](const SortEntry &a, const SortEntry &b) {
+        const int cmp = a.sortKey.compare(b.sortKey);
         if (cmp != 0)
             return cmp < 0;
-        return ma.value(QStringLiteral("code")).toString() < mb.value(QStringLiteral("code")).toString();
+        return a.code < b.code;
     });
 
     if (hasAuto) {
@@ -101,8 +103,29 @@ QVariantList buildSortedLanguageList(const QStringList &codes, const QString &ui
             {QStringLiteral("searchText"), QStringLiteral("%1 auto-detect автоопределение auto").arg(autoLabel).toLower()},
         });
     }
-    result.append(items);
+    for (const SortEntry &entry : entries) {
+        const QString searchText = QStringLiteral("%1 %2 %3 %4").arg(entry.label, entry.enName, entry.ruName, entry.code).toLower();
+        result.append(QVariantMap{
+            {QStringLiteral("code"), entry.code},
+            {QStringLiteral("label"), entry.label},
+            {QStringLiteral("englishName"), entry.enName},
+            {QStringLiteral("russianName"), entry.ruName},
+            {QStringLiteral("searchText"), searchText},
+        });
+    }
     return result;
+}
+
+QVariantMap makeAutoLanguageItem(const QString &uiLang)
+{
+    const QString autoLabel = languageLabel(QStringLiteral("auto"), uiLang);
+    return QVariantMap{
+        {QStringLiteral("code"), QStringLiteral("auto")},
+        {QStringLiteral("label"), autoLabel},
+        {QStringLiteral("englishName"), QStringLiteral("Auto-detect")},
+        {QStringLiteral("russianName"), QStringLiteral("Автоопределение")},
+        {QStringLiteral("searchText"), QStringLiteral("%1 auto-detect автоопределение auto").arg(autoLabel).toLower()},
+    };
 }
 
 QString pickSourceLang(const QString &current, const QStringList &codes, bool autoDetect)
@@ -178,12 +201,14 @@ AppController::AppController(SettingsStore &settings, RuntimeHost &runtime, Requ
         if (delta.isEmpty())
             return;
         m_targetText += delta;
+        syncTargetEmptyState();
         emit targetTextDelta(delta);
         emit targetTextChanged();
     });
     connect(&m_translator, &TranslationController::chunkFinished, this, [this](const QString &trailingSeparator) {
         if (!trailingSeparator.isEmpty()) {
             m_targetText += trailingSeparator;
+            syncTargetEmptyState();
             emit targetTextDelta(trailingSeparator);
             emit targetTextChanged();
         }
@@ -217,6 +242,7 @@ void AppController::setSourceText(const QString &text)
     if (m_sourceText == text)
         return;
     m_sourceText = text;
+    syncSourceTranslatableState();
     emit sourceTextChanged();
 }
 
@@ -225,6 +251,7 @@ void AppController::setTargetText(const QString &text)
     if (m_targetText == text)
         return;
     m_targetText = text;
+    syncTargetEmptyState();
     emit targetTextChanged();
 }
 
@@ -237,27 +264,30 @@ void AppController::setSourceLang(const QString &code)
 {
     if (m_sourceLang == code)
         return;
+    m_recomputing = true;
     m_settings.setSourceLang(code);
+    m_recomputing = false;
     recomputeCapabilities();
-    recomputeInstalledModels();
 }
 
 void AppController::setTargetLang(const QString &code)
 {
     if (m_targetLang == code)
         return;
+    m_recomputing = true;
     m_settings.setTargetLang(code);
+    m_recomputing = false;
     recomputeCapabilities();
-    recomputeInstalledModels();
 }
 
 void AppController::setStyleId(const QString &id)
 {
     if (m_styleId == id)
         return;
+    m_recomputing = true;
     m_settings.setStyleId(id);
+    m_recomputing = false;
     recomputeCapabilities();
-    recomputeInstalledModels();
 }
 
 void AppController::setGlossaryId(const QString &id)
@@ -280,6 +310,7 @@ void AppController::translate()
 
     setErrorMessage(QString());
     m_targetText.clear();
+    syncTargetEmptyState();
     emit targetTextChanged();
     m_currentChunk = 0;
     m_totalChunks = 0;
@@ -319,7 +350,6 @@ void AppController::swapLanguages()
     m_settings.setTargetLang(oldSource);
     m_recomputing = false;
     recomputeCapabilities();
-    recomputeInstalledModels();
 }
 
 void AppController::openFile(const QUrl &url)
@@ -447,6 +477,9 @@ QString AppController::openModelsFolder() const
 
 void AppController::retranslate()
 {
+    m_cachedCapsModelId.clear();
+    m_cachedCapsUiLang.clear();
+    m_cachedCapsTargetSourceLang.clear();
     recomputeCapabilities();
     recomputeInstalledModels();
 }
@@ -489,6 +522,9 @@ void AppController::recomputeCapabilities()
         m_stylesSupported = false;
         m_glossarySupported = false;
         m_canSwapLanguages = false;
+        m_cachedCapsModelId.clear();
+        m_cachedCapsUiLang.clear();
+        m_cachedCapsTargetSourceLang.clear();
         m_recomputing = false;
         emit modelCapabilitiesChanged();
         if (prevCanSwap != m_canSwapLanguages)
@@ -498,6 +534,9 @@ void AppController::recomputeCapabilities()
         return;
     }
 
+    const bool rebuildLists = (m_cachedCapsModelId != profile->id || m_cachedCapsUiLang != uiLang);
+    bool capabilitiesChanged = rebuildLists || m_activeModelId != profile->id || m_activeModelTitle != profile->title;
+
     m_activeModelId = profile->id;
     m_activeModelTitle = profile->title;
 
@@ -505,15 +544,39 @@ void AppController::recomputeCapabilities()
     if (role->autoDetectSource && !sourceCodes.contains(QStringLiteral("auto")))
         sourceCodes.prepend(QStringLiteral("auto"));
 
-    m_sourceLanguages = buildSortedLanguageList(sourceCodes, uiLang);
-
     const QString nextSource = pickSourceLang(m_settings.sourceLang(), sourceCodes, role->autoDetectSource);
     m_sourceLang = nextSource;
     if (m_settings.sourceLang() != nextSource)
         m_settings.setSourceLang(nextSource);
 
     const QStringList targetCodes = ModelProfiles::targetLanguagesFor(*role, nextSource);
-    m_targetLanguages = buildSortedLanguageList(targetCodes, uiLang);
+    const bool isPairsMode = (role->languageMode == QLatin1String("pairs"));
+
+    if (rebuildLists) {
+        if (!isPairsMode) {
+            QVariantList sortedTargets = buildSortedLanguageList(targetCodes, uiLang);
+            m_targetLanguages = sortedTargets;
+            if (role->autoDetectSource) {
+                QVariantList sortedSources;
+                sortedSources.reserve(sortedTargets.size() + 1);
+                sortedSources.append(makeAutoLanguageItem(uiLang));
+                sortedSources.append(sortedTargets);
+                m_sourceLanguages = std::move(sortedSources);
+            } else {
+                m_sourceLanguages = sortedTargets;
+            }
+        } else {
+            m_sourceLanguages = buildSortedLanguageList(sourceCodes, uiLang);
+            m_targetLanguages = buildSortedLanguageList(targetCodes, uiLang);
+        }
+        m_cachedCapsModelId = profile->id;
+        m_cachedCapsUiLang = uiLang;
+        m_cachedCapsTargetSourceLang = nextSource;
+    } else if (isPairsMode && m_cachedCapsTargetSourceLang != nextSource) {
+        m_targetLanguages = buildSortedLanguageList(targetCodes, uiLang);
+        m_cachedCapsTargetSourceLang = nextSource;
+        capabilitiesChanged = true;
+    }
 
     const QString nextTarget = pickTargetLang(m_settings.targetLang(), nextSource, targetCodes);
     m_targetLang = nextTarget;
@@ -523,17 +586,21 @@ void AppController::recomputeCapabilities()
     m_canSwapLanguages = ModelProfiles::canSwap(*role, nextSource, nextTarget);
 
     m_stylesSupported = role->stylesSupported && !role->styles.isEmpty();
-    QVariantList styleList;
     QStringList styleIds;
     if (m_stylesSupported) {
-        styleList.reserve(role->styles.size());
         styleIds.reserve(role->styles.size());
-        for (const ModelProfiles::StylePreset &preset : role->styles) {
+        for (const ModelProfiles::StylePreset &preset : role->styles)
             styleIds.append(preset.id);
-            styleList.append(QVariantMap{{QStringLiteral("id"), preset.id}, {QStringLiteral("label"), styleLabel(preset, uiLang)}});
-        }
     }
-    m_styles = styleList;
+    if (rebuildLists) {
+        QVariantList styleList;
+        if (m_stylesSupported) {
+            styleList.reserve(role->styles.size());
+            for (const ModelProfiles::StylePreset &preset : role->styles)
+                styleList.append(QVariantMap{{QStringLiteral("id"), preset.id}, {QStringLiteral("label"), styleLabel(preset, uiLang)}});
+        }
+        m_styles = std::move(styleList);
+    }
 
     QString nextStyle = QStringLiteral("default");
     if (m_stylesSupported) {
@@ -552,7 +619,8 @@ void AppController::recomputeCapabilities()
 
     m_recomputing = false;
 
-    emit modelCapabilitiesChanged();
+    if (capabilitiesChanged)
+        emit modelCapabilitiesChanged();
     if (prevSource != m_sourceLang)
         emit sourceLangChanged();
     if (prevTarget != m_targetLang)
@@ -647,6 +715,24 @@ void AppController::updateElapsed()
         m_elapsedMs = ms;
         emit elapsedMsChanged();
     }
+}
+
+void AppController::syncTargetEmptyState()
+{
+    const bool hasText = !m_targetText.isEmpty();
+    if (m_hasTargetText == hasText)
+        return;
+    m_hasTargetText = hasText;
+    emit hasTargetTextChanged();
+}
+
+void AppController::syncSourceTranslatableState()
+{
+    const bool hasText = !m_sourceText.trimmed().isEmpty();
+    if (m_hasTranslatableSource == hasText)
+        return;
+    m_hasTranslatableSource = hasText;
+    emit hasTranslatableSourceChanged();
 }
 
 QString AppController::localPathFromUrl(const QUrl &url)

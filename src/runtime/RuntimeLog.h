@@ -32,7 +32,7 @@ public:
     Q_INVOKABLE QString journalLog() const;
     Q_INVOKABLE QString combinedLog() const;
     int lineCount() const;
-    Q_INVOKABLE int journalLineCount() const;
+    int journalLineCount() const;
 
     Q_INVOKABLE QString serverLogPath() const;
     Q_INVOKABLE QString serverLogDir() const;

@@ -50,10 +50,11 @@ void RuntimeLog::setServer(LlamaServerProcess *server)
             }
             m_lines.append(line);
             if (m_lines.size() > kMaxLines) {
-                m_pendingDropped += m_lines.size() - kMaxLines;
+                m_pendingDropped += static_cast<int>(m_lines.size() - kMaxLines);
                 m_lines.remove(0, m_lines.size() - kMaxLines);
             }
-            m_flushTimer.start();
+            if (!m_flushTimer.isActive())
+                m_flushTimer.start();
         });
         connect(m_server, &QObject::destroyed, this, [this]() {
             m_server = nullptr;
@@ -75,8 +76,8 @@ QString RuntimeLog::journalLog() const
 
 QString RuntimeLog::combinedLog() const
 {
-    const QString server = serverLog();
-    const QString journal = journalLog();
+    QString server = serverLog();
+    QString journal = journalLog();
     if (server.isEmpty())
         return journal;
     if (journal.isEmpty())
@@ -86,7 +87,7 @@ QString RuntimeLog::combinedLog() const
 
 int RuntimeLog::lineCount() const
 {
-    return m_lines.size();
+    return static_cast<int>(m_lines.size());
 }
 
 int RuntimeLog::journalLineCount() const

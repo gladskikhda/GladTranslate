@@ -1,7 +1,5 @@
 #include "runtime/RuntimeSettingsAdapter.h"
 
-#include <QMetaMethod>
-
 #include "config/SettingsStore.h"
 #include "core/ModelProfiles.h"
 
@@ -12,7 +10,7 @@ namespace {
 QString effectiveManagedProfileId(const QString &id)
 {
     if (const ModelProfiles::Profile *found = ModelProfiles::find(ModelProfiles::instance(), id); found && found->externalOnly) {
-        const QString fallback = ModelProfiles::defaultIdForRole(ModelProfiles::instance());
+        QString fallback = ModelProfiles::defaultIdForRole(ModelProfiles::instance());
         if (!fallback.isEmpty())
             return fallback;
     }
@@ -23,18 +21,37 @@ QString effectiveManagedProfileId(const QString &id)
 
 RuntimeSettingsAdapter::RuntimeSettingsAdapter(SettingsStore &settings, QObject *parent) : gladllm::RuntimeSettings(parent), m_settings(settings)
 {
-    const QMetaMethod target = QMetaMethod::fromSignal(&gladllm::RuntimeSettings::changed);
-    const QMetaObject *meta = m_settings.metaObject();
-    for (int i = 0; i < meta->methodCount(); ++i) {
-        const QMetaMethod method = meta->method(i);
-        if (method.methodType() != QMetaMethod::Signal)
-            continue;
-        if (method.parameterCount() != 0)
-            continue;
-        if (!QLatin1String(method.name()).endsWith(QLatin1String("Changed")))
-            continue;
-        QObject::connect(&m_settings, method, this, target);
-    }
+    // Forward only runtime-relevant settings so UI/window/language changes do not flush caches or models.
+    const auto relay = [this](auto signal) { QObject::connect(&m_settings, signal, this, &gladllm::RuntimeSettings::changed); };
+    relay(&SettingsStore::baseUrlChanged);
+    relay(&SettingsStore::secretsChanged);
+    relay(&SettingsStore::connectionTimeoutMsChanged);
+    relay(&SettingsStore::responseTimeoutMsChanged);
+    relay(&SettingsStore::modelNameChanged);
+    relay(&SettingsStore::modelIdChanged);
+    relay(&SettingsStore::modelPathChanged);
+    relay(&SettingsStore::launchMmprojPathChanged);
+    relay(&SettingsStore::launchDraftPathChanged);
+    relay(&SettingsStore::requestProfileIdChanged);
+    relay(&SettingsStore::connectionModeChanged);
+    relay(&SettingsStore::taskRuntimeModesChanged);
+    relay(&SettingsStore::lastExternalBaseUrlChanged);
+    relay(&SettingsStore::serverPathChanged);
+    relay(&SettingsStore::runtimeRootDirChanged);
+    relay(&SettingsStore::runtimeModelsDirChanged);
+    relay(&SettingsStore::runtimeBackendChanged);
+    relay(&SettingsStore::installedBuildChanged);
+    relay(&SettingsStore::runtimeChannelChanged);
+    relay(&SettingsStore::installedTagChanged);
+    relay(&SettingsStore::autoStartChanged);
+    relay(&SettingsStore::startOnDemandChanged);
+    relay(&SettingsStore::stopOnExitChanged);
+    relay(&SettingsStore::autoRestartChanged);
+    relay(&SettingsStore::startupTimeoutMsChanged);
+    relay(&SettingsStore::allowNonLoopbackChanged);
+    relay(&SettingsStore::launchProfileIdChanged);
+    relay(&SettingsStore::launchHostChanged);
+    relay(&SettingsStore::launchPortChanged);
 }
 
 QString RuntimeSettingsAdapter::runtimeRootDir() const
@@ -169,7 +186,7 @@ bool RuntimeSettingsAdapter::isManagedTask(const QString &task) const
 
 QString RuntimeSettingsAdapter::modelRecipeId() const
 {
-    const QString id = m_settings.modelId();
+    QString id = m_settings.modelId();
     if (m_settings.isManagedRole(QString::fromLatin1(SettingsStore::kTaskTranslate)))
         return effectiveManagedProfileId(id);
     return id;
@@ -177,7 +194,7 @@ QString RuntimeSettingsAdapter::modelRecipeId() const
 
 QString RuntimeSettingsAdapter::modelIdForTask(const QString &task) const
 {
-    const QString id = m_settings.requestProfileIdForRole(task);
+    QString id = m_settings.requestProfileIdForRole(task);
     if (m_settings.isManagedRole(task))
         return effectiveManagedProfileId(id);
     return id;
