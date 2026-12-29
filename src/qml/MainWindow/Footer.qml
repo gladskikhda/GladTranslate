@@ -15,7 +15,8 @@ Item {
 
     property bool bannerDismissed: false
     property bool errorDismissed: false
-    property var logWindow: null
+
+    signal openLogRequested()
 
     readonly property bool serverActive: Runtime.state === Runtime.Starting || Runtime.state === Runtime.Ready
     property bool isManaged: false
@@ -56,6 +57,18 @@ Item {
     Connections {
         target: LaunchProfiles
         function onProfileChanged() { root.refreshRuntimeInfo() }
+    }
+
+    Connections {
+        target: Runtime
+        function onLaunchConfigDirtyChanged() {
+            if (!Runtime.launchConfigDirty)
+                root.bannerDismissed = false
+        }
+        function onStateChanged() {
+            if (Runtime.state !== Runtime.Ready)
+                root.bannerDismissed = false
+        }
     }
 
     Connections {
@@ -233,14 +246,14 @@ Item {
                 spacing: Theme.spacing
 
                 MouseArea {
-                    Layout.preferredWidth: badgeRow.implicitWidth
+                    Layout.preferredWidth: Math.min(badgeRow.implicitWidth, 320)
+                    Layout.minimumWidth: 0
+                    Layout.maximumWidth: 320
                     Layout.preferredHeight: Theme.controlHeight
+                    clip: true
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (root.logWindow)
-                            root.logWindow.bringToFront()
-                    }
+                    onClicked: root.openLogRequested()
 
                     RowLayout {
                         id: badgeRow
@@ -257,27 +270,37 @@ Item {
                         }
 
                         LLOLabel {
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
                             text: root.stateText()
                             font: Theme.caption
                             color: root.isManaged && Runtime.state === Runtime.Failed
                                    ? Theme.error : Theme.textSecondary
+                            wrapMode: Text.NoWrap
+                            elide: Text.ElideRight
                         }
                     }
                 }
 
                 LLOLabel {
                     visible: Controller.activeModelTitle.length > 0
+                    Layout.minimumWidth: 0
+                    Layout.maximumWidth: 220
                     text: "· " + Controller.activeModelTitle
                     font: Theme.caption
                     color: Theme.textMuted
+                    wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                 }
 
                 LLOLabel {
                     visible: root.isManaged && root.vramLabel.length > 0
+                    Layout.minimumWidth: 0
+                    Layout.maximumWidth: 140
                     text: "· " + qsTr("VRAM %1").arg(root.vramLabel)
                     font: Theme.caption
                     color: Theme.textMuted
+                    wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                 }
 
@@ -285,6 +308,7 @@ Item {
 
                 LLOButton {
                     visible: root.isManaged
+                    Layout.minimumWidth: implicitWidth
                     font: Theme.buttonSmall
                     text: root.serverActive ? qsTr("Stop server") : qsTr("Start server")
                     enabled: !Runtime.lockedOut
@@ -300,6 +324,7 @@ Item {
 
                 LLOButton {
                     visible: root.isManaged && Runtime.state === Runtime.Ready
+                    Layout.minimumWidth: implicitWidth
                     font: Theme.buttonSmall
                     subtle: true
                     text: qsTr("Restart")
@@ -308,13 +333,11 @@ Item {
                 }
 
                 LLOButton {
+                    Layout.minimumWidth: implicitWidth
                     font: Theme.buttonSmall
                     subtle: true
                     text: qsTr("Server Log")
-                    onClicked: {
-                        if (root.logWindow)
-                            root.logWindow.bringToFront()
-                    }
+                    onClicked: root.openLogRequested()
                 }
             }
         }

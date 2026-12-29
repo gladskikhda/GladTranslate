@@ -14,7 +14,7 @@ ApplicationWindow {
     id: mainWindow
     width: 1200
     height: 760
-    minimumWidth: 880
+    minimumWidth: 960
     minimumHeight: 520
     visible: true
     title: Controller.sourceFileName !== ""
@@ -22,6 +22,8 @@ ApplicationWindow {
            : qsTr("GladTranslate")
 
     color: Theme.background
+
+    property bool wizardOpen: false
 
     WindowSettings {
         window: mainWindow
@@ -32,8 +34,10 @@ ApplicationWindow {
     function callOnLoader(loader, methodName) {
         if (!loader.active)
             loader.active = true
+        if (loader.status !== Loader.Ready || !loader.item)
+            return
         const target = loader.item
-        if (target && typeof target[methodName] === "function")
+        if (typeof target[methodName] === "function")
             target[methodName]()
     }
 
@@ -41,15 +45,13 @@ ApplicationWindow {
         callOnLoader(loader, "bringToFront")
     }
 
-    function windowProxy(loader) {
-        return { bringToFront: function() { showWindow(loader) } }
-    }
-
     function openSetupWizard() {
+        mainWindow.wizardOpen = true
         callOnLoader(setupWizardLoader, "startWizard")
     }
 
     header: Header {
+        shortcutsEnabled: !mainWindow.wizardOpen
         onOpenFileRequested: openFileDialog.open()
         onSaveTranslationRequested: saveFileDialog.open()
         onOpenSettingsRequested: mainWindow.showWindow(settingsLoader)
@@ -74,11 +76,11 @@ ApplicationWindow {
 
         SourcePane {
             SplitView.preferredWidth: parent.width * 0.5
-            SplitView.minimumWidth: 320
+            SplitView.minimumWidth: 460
         }
 
         TargetPane {
-            SplitView.minimumWidth: 320
+            SplitView.minimumWidth: 460
             onSaveRequested: saveFileDialog.open()
         }
     }
@@ -86,12 +88,15 @@ ApplicationWindow {
     DropArea {
         id: dropArea
         anchors.fill: parent
+        enabled: !Controller.busy
 
         onEntered: (drag) => {
-            if (drag.hasUrls)
+            if (!Controller.busy && drag.hasUrls)
                 drag.accept()
         }
         onDropped: (drop) => {
+            if (Controller.busy)
+                return
             if (drop.urls.length > 0)
                 Controller.openFile(drop.urls[0])
             drop.accept()
@@ -148,7 +153,7 @@ ApplicationWindow {
     }
 
     footer: Footer {
-        logWindow: mainWindow.windowProxy(serverLogLoader)
+        onOpenLogRequested: mainWindow.showWindow(serverLogLoader)
     }
 
     Loader {
@@ -175,6 +180,21 @@ ApplicationWindow {
         id: setupWizardLoader
         active: false
         source: "qrc:/qt/qml/GladTranslate/Setup/SetupWizard.qml"
+    }
+
+    Connections {
+        target: setupWizardLoader.item
+        ignoreUnknownSignals: true
+        function onClosed() {
+            mainWindow.wizardOpen = false
+            Qt.callLater(mainWindow.unloadSetupWizard)
+        }
+    }
+
+    function unloadSetupWizard() {
+        if (mainWindow.wizardOpen)
+            return
+        setupWizardLoader.active = false
     }
 
     Timer {

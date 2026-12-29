@@ -25,11 +25,12 @@ Rectangle {
             previewSyncTimer.stop()
             return
         }
-        if (immediate || !Controller.busy || Controller.targetText.length === 0) {
+        if (immediate || !Controller.busy || !Controller.hasTargetText) {
             previewSyncTimer.stop()
-            if (targetPreview.text !== Controller.targetText)
-                targetPreview.text = Controller.targetText
-            if (Controller.targetText.length === 0)
+            const target = Controller.hasTargetText ? Controller.targetText : ""
+            if (targetPreview.text !== target)
+                targetPreview.text = target
+            if (!Controller.hasTargetText)
                 previewScroll.contentY = 0
             return
         }
@@ -92,9 +93,8 @@ Rectangle {
                 }
 
                 LanguageComboBox {
-                    id: targetLangCombo
                     Layout.preferredWidth: 165
-                    Layout.minimumWidth: 110
+                    Layout.minimumWidth: 100
                     languages: Controller.targetLanguages
                     currentCode: Controller.targetLang
                     enabled: Controller.targetLanguages.length > 1 && !Controller.busy
@@ -108,7 +108,7 @@ Rectangle {
                 IconToolButton {
                     iconName: "copy"
                     text: root.width >= 660 ? qsTr("Copy") : ""
-                    enabled: Controller.targetText.length > 0
+                    enabled: Controller.hasTargetText
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("Copy translation to clipboard")
                     onClicked: Controller.copyTranslation()
@@ -117,7 +117,7 @@ Rectangle {
                 IconToolButton {
                     iconName: "upload"
                     text: root.width >= 660 ? qsTr("Save") : ""
-                    enabled: Controller.targetText.length > 0 && !Controller.busy
+                    enabled: Controller.hasTargetText && !Controller.busy
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("Save translation to a file")
                     onClicked: root.saveRequested()
@@ -307,8 +307,6 @@ Rectangle {
                     size: Theme.iconSizeMedium
                     color: Theme.textSecondary
                     visible: Controller.busy
-                    Layout.preferredWidth: Theme.iconSizeMedium
-                    Layout.preferredHeight: Theme.iconSizeMedium
 
                     RotationAnimation on rotation {
                         from: 0
@@ -327,6 +325,7 @@ Rectangle {
                     }
                     font: Theme.caption
                     color: Theme.textMuted
+                    wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }

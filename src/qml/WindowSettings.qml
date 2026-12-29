@@ -1,12 +1,13 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Window
 import QtQuick.Controls
 
 import GladTranslate
 
 Item {
+    id: root
+
     required property Window window
 
     // Suppress save-timer arming while saved geometry is being restored so it
@@ -15,59 +16,59 @@ Item {
     property rect lastWindowed: Qt.rect(0, 0, 0, 0)
 
     Component.onCompleted: {
-        lastWindowed = Qt.rect(window.x, window.y, window.width, window.height)
+        root.lastWindowed = Qt.rect(root.window.x, root.window.y, root.window.width, root.window.height)
         const rect = (Settings.windowWidth > 0 && Settings.windowHeight > 0)
-            ? WindowPlacement.restore(window, Settings.windowX, Settings.windowY,
+            ? WindowPlacement.restore(root.window, Settings.windowX, Settings.windowY,
                                       Settings.windowWidth, Settings.windowHeight)
-            : WindowPlacement.firstStart(window, window.width, window.height)
-        window.x = rect.x
-        window.y = rect.y
-        window.width = rect.width
-        window.height = rect.height
-        window.visibility = Settings.windowState
-        _restoring = false
+            : WindowPlacement.firstStart(root.window, root.window.width, root.window.height)
+        root.window.x = rect.x
+        root.window.y = rect.y
+        root.window.width = rect.width
+        root.window.height = rect.height
+        root.window.visibility = Settings.windowState
+        root._restoring = false
     }
 
     Connections {
-        target: window
-        function onXChanged() { trackWindowed(); if (!_restoring) saveSettingsTimer.restart() }
-        function onYChanged() { trackWindowed(); if (!_restoring) saveSettingsTimer.restart() }
-        function onWidthChanged() { trackWindowed(); if (!_restoring) saveSettingsTimer.restart() }
-        function onHeightChanged() { trackWindowed(); if (!_restoring) saveSettingsTimer.restart() }
-        function onVisibilityChanged() { trackWindowed(); if (!_restoring) saveSettingsTimer.restart() }
+        target: root.window
+        function onXChanged() { root.trackWindowed(); if (!root._restoring) saveSettingsTimer.restart() }
+        function onYChanged() { root.trackWindowed(); if (!root._restoring) saveSettingsTimer.restart() }
+        function onWidthChanged() { root.trackWindowed(); if (!root._restoring) saveSettingsTimer.restart() }
+        function onHeightChanged() { root.trackWindowed(); if (!root._restoring) saveSettingsTimer.restart() }
+        function onVisibilityChanged() { root.trackWindowed(); if (!root._restoring) saveSettingsTimer.restart() }
     }
 
     Timer {
         id: saveSettingsTimer
         interval: 1000
         repeat: false
-        onTriggered: saveSettings()
+        onTriggered: root.saveSettings()
     }
 
     function trackWindowed() {
-        if (window.visibility === ApplicationWindow.Windowed)
-            lastWindowed = Qt.rect(window.x, window.y, window.width, window.height)
+        if (root.window.visibility === ApplicationWindow.Windowed)
+            root.lastWindowed = Qt.rect(root.window.x, root.window.y, root.window.width, root.window.height)
     }
 
     function saveSettings() {
-        if (window.visibility === ApplicationWindow.Windowed) {
-            lastWindowed = Qt.rect(window.x, window.y, window.width, window.height)
-            if (WindowPlacement.isReachable(window)) {
-                Settings.windowX = window.x
-                Settings.windowY = window.y
+        if (root.window.visibility === ApplicationWindow.Windowed) {
+            root.lastWindowed = Qt.rect(root.window.x, root.window.y, root.window.width, root.window.height)
+            if (WindowPlacement.isReachable(root.window)) {
+                Settings.windowX = root.window.x
+                Settings.windowY = root.window.y
             }
-            Settings.windowWidth = window.width
-            Settings.windowHeight = window.height
-            Settings.windowState = window.visibility
-        } else if (window.visibility === ApplicationWindow.FullScreen
-                   || window.visibility === ApplicationWindow.Maximized) {
-            if (lastWindowed.width > 0 && lastWindowed.height > 0) {
-                Settings.windowX = lastWindowed.x
-                Settings.windowY = lastWindowed.y
-                Settings.windowWidth = lastWindowed.width
-                Settings.windowHeight = lastWindowed.height
+            Settings.windowWidth = root.window.width
+            Settings.windowHeight = root.window.height
+            Settings.windowState = root.window.visibility
+        } else if (root.window.visibility === ApplicationWindow.FullScreen
+                   || root.window.visibility === ApplicationWindow.Maximized) {
+            if (root.lastWindowed.width > 0 && root.lastWindowed.height > 0) {
+                Settings.windowX = root.lastWindowed.x
+                Settings.windowY = root.lastWindowed.y
+                Settings.windowWidth = root.lastWindowed.width
+                Settings.windowHeight = root.lastWindowed.height
             }
-            Settings.windowState = window.visibility
+            Settings.windowState = root.window.visibility
         }
     }
 }

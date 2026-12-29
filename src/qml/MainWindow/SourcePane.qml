@@ -36,9 +36,8 @@ Rectangle {
                 }
 
                 LanguageComboBox {
-                    id: sourceLangCombo
                     Layout.preferredWidth: 165
-                    Layout.minimumWidth: 110
+                    Layout.minimumWidth: 100
                     languages: Controller.sourceLanguages
                     currentCode: Controller.sourceLang
                     enabled: Controller.sourceLanguages.length > 1 && !Controller.busy
@@ -61,7 +60,7 @@ Rectangle {
                 IconToolButton {
                     iconName: "trash-2"
                     text: root.width >= 560 ? qsTr("Clear") : ""
-                    enabled: !Controller.busy && Controller.sourceText.length > 0
+                    enabled: !Controller.busy && Controller.sourceCharCount > 0
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("Clear source text")
                     onClicked: Controller.clearSource()
@@ -139,7 +138,7 @@ Rectangle {
                     font: Theme.body
                     color: Theme.textPrimary
                     padding: Theme.spacingMedium
-                    text: Controller.sourceText
+                    text: root.viewMode === 1 ? Controller.sourceText : ""
 
                     background: Rectangle {
                         color: Theme.surfaceAlt
@@ -173,6 +172,7 @@ Rectangle {
                           : qsTr("Untitled")
                     font: Theme.caption
                     color: Theme.textMuted
+                    wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }

@@ -11,6 +11,8 @@ import "../Common"
 ToolBar {
     id: headerRoot
 
+    property bool shortcutsEnabled: true
+
     signal openFileRequested()
     signal saveTranslationRequested()
     signal openSettingsRequested()
@@ -118,7 +120,7 @@ ToolBar {
                 IconToolButton {
                     text: qsTr("Save")
                     iconName: "upload"
-                    enabled: Controller.targetText.length > 0 && !Controller.busy
+                    enabled: Controller.hasTargetText && !Controller.busy
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("Save translation to a file")
                     onClicked: headerRoot.saveTranslationRequested()
@@ -137,7 +139,9 @@ ToolBar {
                 Rectangle {
                     visible: Controller.installedModels.length <= 1
                     implicitHeight: Theme.controlHeight
-                    implicitWidth: modelLabel.implicitWidth + Theme.spacingMedium * 2
+                    implicitWidth: Math.min(280, Math.max(120, modelLabel.implicitWidth + Theme.spacingMedium * 2))
+                    Layout.minimumWidth: 120
+                    Layout.maximumWidth: 280
                     radius: Theme.controlRadius
                     color: Theme.surfaceAlt
                     border.color: Theme.border
@@ -145,12 +149,18 @@ ToolBar {
 
                     LLOLabel {
                         id: modelLabel
-                        anchors.centerIn: parent
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.leftMargin: Theme.spacingMedium
+                        anchors.rightMargin: Theme.spacingMedium
+                        anchors.verticalCenter: parent.verticalCenter
+                        horizontalAlignment: Text.AlignHCenter
                         text: Controller.activeModelTitle.length > 0
                               ? Controller.activeModelTitle
                               : qsTr("No model selected")
                         font: Theme.bodySmall
                         color: Theme.textPrimary
+                        wrapMode: Text.NoWrap
                         elide: Text.ElideRight
                     }
                 }
@@ -243,11 +253,10 @@ ToolBar {
                 spacing: Theme.spacing
 
                 LLOButton {
-                    id: translateButton
                     emphasis: !Controller.busy
                     implicitWidth: Math.max(120, implicitContentWidth + Theme.spacingLarge * 2)
                     text: Controller.busy ? qsTr("Stop") : qsTr("Translate")
-                    enabled: Controller.busy || Controller.sourceText.trim().length > 0
+                    enabled: Controller.busy || Controller.hasTranslatableSource
                     ToolTip.visible: hovered
                     ToolTip.text: Controller.busy
                                   ? qsTr("Stop translation")
@@ -269,25 +278,26 @@ ToolBar {
 
     Shortcut {
         sequences: [StandardKey.Open]
-        context: Qt.ApplicationShortcut
-        enabled: !Controller.busy
+        context: Qt.WindowShortcut
+        enabled: headerRoot.shortcutsEnabled && !Controller.busy
         onActivated: headerRoot.openFileRequested()
     }
 
     Shortcut {
         sequences: [StandardKey.Save]
-        context: Qt.ApplicationShortcut
-        enabled: !Controller.busy && Controller.targetText.length > 0
+        context: Qt.WindowShortcut
+        enabled: headerRoot.shortcutsEnabled && !Controller.busy && Controller.hasTargetText
         onActivated: headerRoot.saveTranslationRequested()
     }
 
     Shortcut {
         sequences: ["Ctrl+Return", "Ctrl+Enter"]
-        context: Qt.ApplicationShortcut
+        context: Qt.WindowShortcut
+        enabled: headerRoot.shortcutsEnabled
         onActivated: {
             if (Controller.busy)
                 Controller.stop()
-            else if (Controller.sourceText.trim().length > 0)
+            else if (Controller.hasTranslatableSource)
                 Controller.translate()
         }
     }
