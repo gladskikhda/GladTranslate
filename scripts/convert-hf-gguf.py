@@ -121,18 +121,21 @@ def intermediate(path):
 def discard_intermediates(out, name):
     """The intermediates of a failed run: they are no artifacts and must not be published."""
     for path in (intermediate(out / f"{name}-f16.gguf"),
+                 intermediate(out / f"{name}-bf16.gguf"),
                  intermediate(out / mmproj_file_name(name))):
         if path.exists():
             path.unlink()
 
 
-def convert(py, llamacpp, model_dir, out, name, with_mmproj, draft_dir, mmproj_quant=""):
+def convert(py, llamacpp, model_dir, out, name, with_mmproj, draft_dir, mmproj_quant="",
+            convert_model=True, outtype="f16"):
     script = llamacpp / "convert_hf_to_gguf.py"
     made = {}
-    model_f16 = intermediate(out / f"{name}-f16.gguf")
-    produce(model_f16, lambda scratch: [str(py), str(script), "--outfile", str(scratch),
-                                        "--outtype", "f16", str(model_dir)])
-    made["model_f16"] = model_f16
+    if convert_model:
+        model_inter = intermediate(out / f"{name}-{outtype}.gguf")
+        produce(model_inter, lambda scratch: [str(py), str(script), "--outfile", str(scratch),
+                                              "--outtype", outtype, str(model_dir)])
+        made["model_intermediate"] = model_inter
     if with_mmproj:
         if mmproj_quant.lower() in CONVERTER_QUANTS:
             target = out / mmproj_file_name(name, mmproj_quant)
@@ -157,6 +160,14 @@ def convert(py, llamacpp, model_dir, out, name, with_mmproj, draft_dir, mmproj_q
                                         str(model_dir / draft_dir)])
         made["draft"] = draft
     return made
+
+
+def convert_direct_quant(py, llamacpp, model_dir, out, name, quant, separator="-"):
+    script = llamacpp / "convert_hf_to_gguf.py"
+    target = out / quant_file_name(name, quant, separator)
+    produce(target, lambda scratch: [str(py), str(script), "--outfile", str(scratch),
+                                     "--outtype", quant.lower(), str(model_dir)])
+    return target
 
 
 def quantize(quantize_bin, model_f16, quants, out, name, separator="-"):
@@ -212,6 +223,12 @@ def main():
     parser.add_argument("--llamacpp-ref", default="master",
                         help="llama.cpp tag to clone for the converter (pin it for a reproducible conversion)")
     parser.add_argument("--llamacpp-dir", help="reuse this llama.cpp checkout instead of cloning")
+    parser.add_argument("--model-dir", default="",
+                        help="reuse an already-downloaded local checkpoint directory instead of downloading")
+    parser.add_argument("--quantize-bin", default="",
+                        help="reuse an existing llama-quantize executable instead of building it")
+    parser.add_argument("--outtype", choices=("f16", "bf16"), default="f16",
+                        help="intermediate GGUF dtype passed to llama-quantize (default: f16)")
     args = parser.parse_args()
     if args.mmproj_quant.lower() == "f16":
         parser.error("--mmproj-quant f16 is the no-quant default: the projector is already f16")
@@ -222,25 +239,53 @@ def main():
     work = Path(args.work).resolve()
     out = Path(args.out).resolve() if args.out else work / "out"
     out.mkdir(parents=True, exist_ok=True)
-    model_dir = work / "model"
+    if args.model_dir:
+        model_dir = Path(args.model_dir).resolve()
+        if not model_dir.is_dir():
+            sys.exit(f"model directory not found: {model_dir}")
+    else:
+        model_dir = work / "model"
+    quantize_override = None
+    if args.quantize_bin:
+        quantize_override = Path(args.quantize_bin).resolve()
+        if not quantize_override.is_file() or not os.access(quantize_override, os.X_OK):
+            sys.exit(f"llama-quantize executable not found or not executable: {quantize_override}")
     name = args.name or args.repo.rsplit("/", 1)[-1]
 
+    direct_quants = [q for q in requested if q.lower() in CONVERTER_QUANTS]
+    quantize_quants = [q for q in requested if q.lower() not in CONVERTER_QUANTS]
+
     py = venv_python(work)
-    download(py, args.repo, args.revision, args.exclude, model_dir)
+    if not args.model_dir:
+        download(py, args.repo, args.revision, args.exclude, model_dir)
     llamacpp = ensure_llamacpp(work, args.llamacpp_ref, args.llamacpp_dir)
     try:
         made = convert(py, llamacpp, model_dir, out, name, args.mmproj, args.draft,
-                       args.mmproj_quant)
-        quant_bin = ensure_quantize(llamacpp)
-        quants = quantize(quant_bin, made["model_f16"], requested, out, name,
-                          args.file_separator)
-        made["model_f16"].unlink()
+                       args.mmproj_quant, convert_model=bool(quantize_quants),
+                       outtype=args.outtype)
+        produced_by_id = {}
+        quant_bin = None
+        if quantize_quants:
+            quant_bin = quantize_override or ensure_quantize(llamacpp)
+            for q, path in quantize(quant_bin, made["model_intermediate"], quantize_quants,
+                                    out, name, args.file_separator):
+                produced_by_id[q] = path
+            # Free the large intermediate GGUF before creating direct converter quants (e.g. q8_0).
+            made["model_intermediate"].unlink()
+
+        for q in direct_quants:
+            produced_by_id[q] = convert_direct_quant(py, llamacpp, model_dir, out, name, q,
+                                                     args.file_separator)
+
+        quants = [(q, produced_by_id[q]) for q in requested]
 
         mmproj = None
         if "mmproj" in made:
             mmproj = made["mmproj"]
         elif "mmproj_f16" in made:
             if args.mmproj_quant:
+                if quant_bin is None:
+                    quant_bin = quantize_override or ensure_quantize(llamacpp)
                 target = out / mmproj_file_name(name, args.mmproj_quant)
                 produce(target, lambda scratch: [str(quant_bin), str(made["mmproj_f16"]),
                                                  str(scratch), args.mmproj_quant.upper()])

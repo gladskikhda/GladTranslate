@@ -43,6 +43,11 @@ target_link_libraries(test_glossary_store PRIVATE Qt6::Test gladtranslate_config
 add_test(NAME test_glossary_store COMMAND test_glossary_store)
 
 qt_add_executable(test_translation_models test_translation_models.cpp)
+qt_add_resources(test_translation_models "test_translation_models_res"
+    PREFIX "/profiles/models"
+    BASE "${CMAKE_SOURCE_DIR}/resources/profiles/models"
+    FILES ${TEST_MODEL_PROFILE_FILES}
+)
 target_link_libraries(test_translation_models PRIVATE Qt6::Test gladtranslate_models)
 add_test(NAME test_translation_models COMMAND test_translation_models)
 

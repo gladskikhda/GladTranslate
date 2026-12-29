@@ -93,6 +93,8 @@ struct StreamContext {
     QString accumulated;
     TranslationModel::DeltaCallback onDelta;
     std::shared_ptr<bool> cancelled = std::make_shared<bool>(false);
+    bool trimLeadingWhitespace = false;
+    bool emittedContent = false;
 };
 
 QString replaceTokens(const QString &tmpl, const QRegularExpression &pattern, const QHash<QString, QString> &values, qsizetype extraReserve = 0)
@@ -142,6 +144,7 @@ QFuture<TranslationResult> TranslationModel::translateStream(const TranslationRe
 
     auto context = std::make_shared<StreamContext>();
     context->onDelta = std::move(onDelta);
+    context->trimLeadingWhitespace = trimsLeadingWhitespace();
     m_activeCancelled = context->cancelled;
 
     const QUrl url = gladllm::LlamaClient::endpointUrl(conn.baseUrl, endpointPath());
@@ -157,8 +160,16 @@ QFuture<TranslationResult> TranslationModel::translateStream(const TranslationRe
             const QString rawDelta = parser(dataPayload);
             if (rawDelta.isEmpty())
                 return;
-            const QString visible = context->filter.feed(rawDelta);
+            QString visible = context->filter.feed(rawDelta);
+            if (context->trimLeadingWhitespace && !context->emittedContent) {
+                qsizetype firstNonSpace = 0;
+                while (firstNonSpace < visible.size() && visible.at(firstNonSpace).isSpace())
+                    ++firstNonSpace;
+                if (firstNonSpace > 0)
+                    visible.remove(0, firstNonSpace);
+            }
             if (!visible.isEmpty()) {
+                context->emittedContent = true;
                 context->accumulated += visible;
                 if (context->onDelta)
                     context->onDelta(visible);
@@ -174,8 +185,16 @@ QFuture<TranslationResult> TranslationModel::translateStream(const TranslationRe
             result.cancelled = true;
             result.text = std::move(context->accumulated);
         } else if (response.success) {
-            const QString tail = context->filter.flush();
+            QString tail = context->filter.flush();
+            if (context->trimLeadingWhitespace && !context->emittedContent) {
+                qsizetype firstNonSpace = 0;
+                while (firstNonSpace < tail.size() && tail.at(firstNonSpace).isSpace())
+                    ++firstNonSpace;
+                if (firstNonSpace > 0)
+                    tail.remove(0, firstNonSpace);
+            }
             if (!tail.isEmpty()) {
+                context->emittedContent = true;
                 context->accumulated += tail;
                 if (context->onDelta)
                     context->onDelta(tail);

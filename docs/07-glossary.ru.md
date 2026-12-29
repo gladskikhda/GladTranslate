@@ -47,12 +47,16 @@
 - **ADR 8 — Фильтрация словаря на каждый чанк:** словари хранятся в JSON в
   `<AppDataLocation>/glossaries/`; в промпт попадают только термины,
   встретившиеся в текущем чанке.
-- **ADR 9 — Конвертация и поэтапная активация `Yandex-8B-WMT26`:** лицензия
+- **ADR 9 — Конвертация и активация `Yandex-8B-WMT26`:** лицензия
   `YandexGPT-5-Lite-8B` разрешает распространение GGUF-производных с текстом
-  лицензии и атрибуцией. `CompletionTranslationModel`, парные языки, домены и
-  `scripts/convert-hf-gguf.py` реализуются и тестируются в MVP;
-  `yandex-8b-wmt26.json` включается в встроенный каталог после публикации
-  `gladskikh/Yandex-8B-WMT26-GGUF` с фиксацией commit SHA и `sha256`.
+  лицензии и атрибуцией. Кванты `Q8_0` и `Q4_K_M` сконвертированы через
+  `scripts/convert-hf-gguf.py` (`llama.cpp` `b13368`) и опубликованы в
+  `gladskikh/Yandex-8B-WMT26-GGUF` (ревизия зафиксирована на
+  `b55f1ff98a0eac84f1ecb40878fea42b9f29c85c` вместе с оригинальным `LICENSE`,
+  атрибуцией из раздела III и хешами SHA-256 в
+  `resources/profiles/models/yandex-8b-wmt26.json`).
+  `CompletionTranslationModel` обрезает ведущие пробелы SentencePiece до
+  первого видимого токена стрима (как `inference.py`).
 - **ADR 10 — Прямой перевод картинок вынесен в Этап 5 (без промежуточного OCR):**
   ввод изображений появится только для мультимодальных моделей с
   `vision.supported: true` (`mmproj`); отдельный шаг OCR не добавляется.

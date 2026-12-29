@@ -328,7 +328,7 @@ private slots:
             socket->write("HTTP/1.1 200 OK\r\n"
                           "Content-Type: text/event-stream\r\n"
                           "Connection: close\r\n\r\n");
-            for (const QString &piece : {QStringLiteral("Сохранить "), QStringLiteral("файл")}) {
+            for (const QString &piece : {QStringLiteral(" "), QStringLiteral("Сохранить "), QStringLiteral("файл")}) {
                 QJsonObject choice;
                 choice.insert(QStringLiteral("text"), piece);
                 QJsonObject root;
@@ -447,6 +447,32 @@ private slots:
         const QJsonObject obj = QJsonDocument::fromJson(payload).object();
         const QString content = obj.value(QStringLiteral("messages")).toArray().at(0).toObject().value(QStringLiteral("content")).toString();
         QVERIFY2(content.contains(QStringLiteral("{target} => {note} (literal)")), qPrintable(content));
+    }
+
+    void builtInYandexProfileRendersSingleNewlineDomainPrompt()
+    {
+        QString error;
+        const QList<ModelProfiles::Profile> builtIn = ModelProfiles::loadBuiltIn(error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        const ModelProfiles::Profile *yandex = ModelProfiles::find(builtIn, QStringLiteral("yandex-8b-wmt26"));
+        QVERIFY(yandex != nullptr);
+        auto model = TranslationModel::create(*yandex);
+        QVERIFY(model != nullptr);
+        QVERIFY(model->trimsLeadingWhitespace());
+
+        TranslationRequest req;
+        req.sourceText = QStringLiteral("The committee announced the results on Tuesday.");
+        req.sourceLang = QStringLiteral("en");
+        req.targetLang = QStringLiteral("kk");
+        req.styleId = QStringLiteral("news");
+
+        const QJsonObject obj = QJsonDocument::fromJson(model->buildRequestBody(req, true)).object();
+        const QString prompt = obj.value(QStringLiteral("prompt")).toString();
+        QVERIFY(prompt.contains(QStringLiteral("В ответе возвращай только перевод.\nТекст для перевода на казахский:\n")));
+        QVERIFY(!prompt.contains(QStringLiteral("\n\nТекст для перевода")));
+        QCOMPARE(obj.value(QStringLiteral("temperature")).toDouble(), 0.0);
+        QCOMPARE(obj.value(QStringLiteral("max_tokens")).toInt(), 2048);
+        QCOMPARE(obj.value(QStringLiteral("repeat_penalty")).toDouble(), 1.0);
     }
 };
 

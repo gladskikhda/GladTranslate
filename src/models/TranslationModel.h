@@ -34,6 +34,7 @@ public:
     virtual QByteArray buildRequestBody(const TranslationRequest &req, bool stream) const = 0;
     virtual QString parseStreamDelta(const QByteArray &sseData) const = 0;
     virtual QString endpointPath() const = 0;
+    virtual bool trimsLeadingWhitespace() const { return false; }
 
     const ModelProfiles::Profile &profile() const { return m_profile; }
     const ModelProfiles::TranslateRole &role() const { return m_role; }

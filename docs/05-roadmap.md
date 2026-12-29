@@ -29,7 +29,8 @@ Status legend: ✅ done · 🟡 in progress · ⬜ todo · ⏸ deferred
 ## Stage 4 — Starter Model Profiles, Calibration & `Yandex-8B-WMT26` — 🟡 IN PROGRESS
 - [x] Pin and calibrate `hy-mt3-1.8b.json` (`tencent/Hy-MT3-1.8B-GGUF`, `defaultRank: 2`) and `hy-mt3-7b.json` (`tencent/Hy-MT3-7B-GGUF`, `default: true, defaultRank: 1`) + `external-universal.json`. ✅
 - [x] Port `scripts/convert-hf-gguf.py` and write `docs/12-model-yandex-8b-wmt26.md` (+ `.ru.md`) with exact conversion commands and `YandexGPT-5-Lite-8B License` attribution instructions. ✅
-- [ ] Convert and publish `gladskikh/Yandex-8B-WMT26-GGUF` (owner step), then activate pinned `resources/profiles/models/yandex-8b-wmt26.json` with full `provenance`.
+- [x] Convert `Yandex-8B-WMT26` (`Q8_0` & `Q4_K_M`) via `scripts/convert-hf-gguf.py`, install locally in `<AppDataLocation>/models/gladskikh__Yandex-8B-WMT26-GGUF/`, smoke-test via `llama-server /v1/completions`, and activate `resources/profiles/models/yandex-8b-wmt26.json`. ✅
+- [x] Verify in GladTranslate UI, publish [`gladskikh/Yandex-8B-WMT26-GGUF`](https://huggingface.co/gladskikh/Yandex-8B-WMT26-GGUF) (with `LICENSE` and Section III attribution), and pin `files.revision` / `provenance.published.revision` (`b55f1ff98a0eac84f1ecb40878fea42b9f29c85c`). ✅
 - [ ] Smoke-test live local translations (raw text, long `.md`, glossaries, styles, Stop/cancel) on macOS.
 
 ## Stage 5 — Post-MVP Extensions — ⏸ DEFERRED

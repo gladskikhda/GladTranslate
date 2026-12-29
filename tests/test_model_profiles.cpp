@@ -260,24 +260,34 @@ private slots:
         QVERIFY(external->externalOnly);
         QVERIFY(ModelProfiles::translateRole(*external) != nullptr);
 
-        QVERIFY2(ModelProfiles::find(builtIn, QStringLiteral("yandex-8b-wmt26")) == nullptr, "yandex-8b-wmt26 must remain a template until real GGUF hashes are published");
-
-        const QString templatePath = QStringLiteral(GLADTRANSLATE_SOURCE_DIR "/docs/profiles/yandex-8b-wmt26.template.json");
-        QFile templateFile(templatePath);
-        QVERIFY2(templateFile.open(QIODevice::ReadOnly), qPrintable(templatePath));
-        QTemporaryDir tempDir;
-        QVERIFY(tempDir.isValid());
-        QVERIFY(writeFile(tempDir.filePath(QStringLiteral("yandex-8b-wmt26.json")), templateFile.readAll()));
-
-        QString templateError;
-        const QList<ModelProfiles::Profile> templates = ModelProfiles::loadFrom(tempDir.path(), templateError);
-        QVERIFY2(templateError.isEmpty(), qPrintable(templateError));
-        QCOMPARE(templates.size(), 1);
-        const ModelProfiles::Profile &yandex = templates.first();
-        QCOMPARE(yandex.id, QStringLiteral("yandex-8b-wmt26"));
-        QVERIFY(ModelProfiles::provenanceLine(yandex).contains(QStringLiteral("yandex/Yandex-8B-WMT26")));
-        const ModelProfiles::TranslateRole *yandexRole = ModelProfiles::translateRole(yandex);
+        const ModelProfiles::Profile *yandex = ModelProfiles::find(builtIn, QStringLiteral("yandex-8b-wmt26"));
+        QVERIFY2(yandex != nullptr, "Missing built-in profile: yandex-8b-wmt26");
+        QVERIFY(!yandex->externalOnly);
+        QVERIFY(yandex->memory.valid);
+        QCOMPARE(yandex->memory.nLayer, 32);
+        QCOMPARE(yandex->memory.nKvLayers, 32);
+        QCOMPARE(yandex->memory.nHead, 32);
+        QCOMPARE(yandex->memory.nKvHead, 8);
+        QCOMPARE(yandex->memory.headDim, 128);
+        QCOMPARE(yandex->memory.nEmbd, 4096);
+        QCOMPARE(yandex->memory.nFf, 14336);
+        QCOMPARE(yandex->files.repo, QStringLiteral("gladskikh/Yandex-8B-WMT26-GGUF"));
+        QVERIFY2(revisionRe.match(yandex->files.revision).hasMatch(), qPrintable(yandex->files.revision));
+        QCOMPARE(yandex->provenance.publishedRevision, yandex->files.revision);
+        QCOMPARE(yandex->files.quants.size(), 2);
+        QCOMPARE(yandex->files.quants[0].id, QStringLiteral("q8_0"));
+        QCOMPARE(yandex->files.quants[0].file, QStringLiteral("Yandex-8B-WMT26.Q8_0.gguf"));
+        QCOMPARE(yandex->files.quants[1].id, QStringLiteral("q4_k_m"));
+        QCOMPARE(yandex->files.quants[1].file, QStringLiteral("Yandex-8B-WMT26.Q4_K_M.gguf"));
+        for (const ModelProfiles::Quant &quant : yandex->files.quants) {
+            QVERIFY2(sha256Re.match(quant.sha256).hasMatch(), qPrintable(quant.sha256));
+            QVERIFY(quant.sizeBytes > 0);
+        }
+        QVERIFY(ModelProfiles::provenanceLine(*yandex).contains(QStringLiteral("yandex/Yandex-8B-WMT26")));
+        const ModelProfiles::TranslateRole *yandexRole = ModelProfiles::translateRole(*yandex);
         QVERIFY(yandexRole != nullptr);
+        QVERIFY(!yandexRole->isDefault);
+        QCOMPARE(yandexRole->defaultRank, 0);
         QCOMPARE(yandexRole->wireProtocol, QStringLiteral("completion"));
         QCOMPARE(yandexRole->endpoint, QStringLiteral("/v1/completions"));
         QVERIFY(!yandexRole->autoDetectSource);
@@ -285,16 +295,43 @@ private slots:
         QVERIFY(!yandexRole->visionSupported);
         QCOMPARE(yandexRole->languageMode, QStringLiteral("pairs"));
         QCOMPARE(ModelProfiles::sourceLanguagesFor(*yandexRole), (QStringList{QStringLiteral("en")}));
-        QCOMPARE(ModelProfiles::targetLanguagesFor(*yandexRole, QStringLiteral("en")), (QStringList{QStringLiteral("ru"), QStringLiteral("be"), QStringLiteral("kk"), QStringLiteral("hy")}));
-        QVERIFY(yandexRole->targetHeaders.contains(QStringLiteral("ru")));
-        QVERIFY(yandexRole->targetHeaders.contains(QStringLiteral("be")));
-        QVERIFY(yandexRole->targetHeaders.contains(QStringLiteral("kk")));
-        QVERIFY(yandexRole->targetHeaders.contains(QStringLiteral("hy")));
+        const QStringList yandexTargets = ModelProfiles::targetLanguagesFor(*yandexRole, QStringLiteral("en"));
+        QCOMPARE(yandexTargets, (QStringList{QStringLiteral("ru"), QStringLiteral("be"), QStringLiteral("kk"), QStringLiteral("hy")}));
+        for (const QString &code : yandexTargets) {
+            QVERIFY2(LanguageCatalog::find(code) != nullptr, qPrintable(QStringLiteral("Language code missing from LanguageCatalog: %1").arg(code)));
+            QVERIFY(yandexRole->targetHeaders.contains(code));
+        }
         QVERIFY(yandexRole->stylesSupported);
         QStringList styleIds;
-        for (const ModelProfiles::StylePreset &preset : yandexRole->styles)
+        for (const ModelProfiles::StylePreset &preset : yandexRole->styles) {
             styleIds.append(preset.id);
+            if (preset.id != QLatin1String("default")) {
+                QVERIFY2(preset.prompt.endsWith(QLatin1Char('\n')) && !preset.prompt.endsWith(QLatin1String("\n\n")), qPrintable(preset.id));
+            }
+        }
         QCOMPARE(styleIds, (QStringList{QStringLiteral("default"), QStringLiteral("news"), QStringLiteral("social"), QStringLiteral("speech"), QStringLiteral("software")}));
+
+        QHash<QString, double> reqDefaults;
+        for (const gladtranslate::RequestParameter &param : yandexRole->request)
+            reqDefaults.insert(param.name, param.value.toDouble());
+        QVERIFY(reqDefaults.contains(QStringLiteral("temperature")));
+        QCOMPARE(reqDefaults.value(QStringLiteral("temperature")), 0.0);
+        QCOMPARE(reqDefaults.value(QStringLiteral("max_tokens")), 2048.0);
+        QCOMPARE(reqDefaults.value(QStringLiteral("repeat_penalty")), 1.0);
+
+        QCOMPARE(ModelProfiles::defaultIdForRole(builtIn), QStringLiteral("hy-mt3-7b"));
+
+        const QString templatePath = QStringLiteral(GLADTRANSLATE_SOURCE_DIR "/docs/profiles/yandex-8b-wmt26.template.json");
+        QFile templateFile(templatePath);
+        QVERIFY2(templateFile.open(QIODevice::ReadOnly), qPrintable(templatePath));
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        QVERIFY(writeFile(tempDir.filePath(QStringLiteral("yandex-8b-wmt26.json")), templateFile.readAll()));
+        QString templateError;
+        const QList<ModelProfiles::Profile> templates = ModelProfiles::loadFrom(tempDir.path(), templateError);
+        QVERIFY2(templateError.isEmpty(), qPrintable(templateError));
+        QCOMPARE(templates.size(), 1);
+        QCOMPARE(templates.first().id, QStringLiteral("yandex-8b-wmt26"));
     }
 
     void loadInstanceMergesUserProfilesAndResets()

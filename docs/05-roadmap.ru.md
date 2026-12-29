@@ -29,7 +29,8 @@
 ## Этап 4 — Стартовые профили моделей, калибровка и `Yandex-8B-WMT26` — 🟡 В РАБОТЕ
 - [x] Фиксация ревизий/хешей и калибровка памяти для `hy-mt3-1.8b.json` (`defaultRank: 2`), `hy-mt3-7b.json` (`default: true, defaultRank: 1`) и `external-universal.json`. ✅
 - [x] Перенос `scripts/convert-hf-gguf.py` и инструкция `docs/12-model-yandex-8b-wmt26.md` (+ `.ru.md`) с командами конвертации и требованиями `YandexGPT-5-Lite-8B License`. ✅
-- [ ] Конвертация и публикация `gladskikh/Yandex-8B-WMT26-GGUF` (шаг владельца репозитория), затем активация `resources/profiles/models/yandex-8b-wmt26.json` с полным блоком `provenance`.
+- [x] Конвертация `Yandex-8B-WMT26` (`Q8_0` и `Q4_K_M`) через `scripts/convert-hf-gguf.py`, локальная установка в `<AppDataLocation>/models/gladskikh__Yandex-8B-WMT26-GGUF/`, smoke-test через `llama-server /v1/completions` и активация `resources/profiles/models/yandex-8b-wmt26.json`. ✅
+- [x] Проверка в приложении GladTranslate, публикация [`gladskikh/Yandex-8B-WMT26-GGUF`](https://huggingface.co/gladskikh/Yandex-8B-WMT26-GGUF) (с `LICENSE` и атрибуцией из раздела III) и фиксация `files.revision` / `provenance.published.revision` (`b55f1ff98a0eac84f1ecb40878fea42b9f29c85c`). ✅
 - [ ] Живая проверка переводов (сырой текст, длинный `.md`, словари, стили, кнопка Стоп) на macOS.
 
 ## Этап 5 — Развитие после MVP — ⏸ ОТЛОЖЕНО

@@ -60,3 +60,6 @@ compile_commands.json
 # macOS / local tooling
 .DS_Store
 .superpowers/
+.hf-convert/
+__pycache__/
+*.pyc

@@ -48,12 +48,14 @@
 - **ADR 8 — Per-chunk glossary filtering:** glossaries live as JSON files in
   `<AppDataLocation>/glossaries/`; only terms matching the current source chunk
   are injected into the prompt to preserve context budget and speed up prefill.
-- **ADR 9 — `Yandex-8B-WMT26` conversion & staged activation:** `YandexGPT-5-Lite-8B
+- **ADR 9 — `Yandex-8B-WMT26` conversion & activation:** `YandexGPT-5-Lite-8B
   License` permits redistributing GGUF derivatives with license and attribution.
-  `CompletionTranslationModel`, `pairs`-mode languages, domain styles, and
-  `scripts/convert-hf-gguf.py` ship and are tested in MVP; `yandex-8b-wmt26.json`
-  activates in the built-in download catalog once `gladskikh/Yandex-8B-WMT26-GGUF`
-  is published with pinned commit SHA and `sha256` hashes.
+  `Q8_0` and `Q4_K_M` are converted via `scripts/convert-hf-gguf.py` (`llama.cpp`
+  `b13368`) and published in `gladskikh/Yandex-8B-WMT26-GGUF` (pinned to
+  `b55f1ff98a0eac84f1ecb40878fea42b9f29c85c` with verbatim `LICENSE`, Section III
+  attribution, and SHA-256 hashes in `resources/profiles/models/yandex-8b-wmt26.json`).
+  `CompletionTranslationModel` trims leading SentencePiece whitespace before the
+  first visible streamed token to match `inference.py`.
 - **ADR 10 — Direct image translation deferred to Stage 5 (no intermediate OCR):**
   image input will be enabled only for multimodal models declaring
   `vision.supported: true` (`mmproj`); GladTranslate will never add a separate

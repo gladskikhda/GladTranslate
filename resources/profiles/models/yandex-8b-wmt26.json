@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "id": "yandex-8b-wmt26",
+  "title": "Yandex-8B-WMT26",
+  "minBuild": "b5000",
+  "license": "YandexGPT-5-Lite-8B License",
+  "files": {
+    "repo": "gladskikh/Yandex-8B-WMT26-GGUF",
+    "revision": "b55f1ff98a0eac84f1ecb40878fea42b9f29c85c",
+    "quants": [
+      {
+        "id": "q8_0",
+        "file": "Yandex-8B-WMT26.Q8_0.gguf",
+        "sha256": "7d06beed52b3463694e0f27f0f90451645bf07e2d76a69f09b25ee04b7a186d2",
+        "sizeBytes": 8543111936
+      },
+      {
+        "id": "q4_k_m",
+        "file": "Yandex-8B-WMT26.Q4_K_M.gguf",
+        "sha256": "b44c03048ea9e5dad111f007b0519e14a67eb434b098dadd2048a5cdcb8e9e5c",
+        "sizeBytes": 4920745760
+      }
+    ]
+  },
+  "memory": {
+    "nLayer": 32,
+    "nKvLayers": 32,
+    "nHead": 32,
+    "nKvHead": 8,
+    "headDim": 128,
+    "nEmbd": 4096,
+    "nFf": 14336
+  },
+  "provenance": {
+    "source": {
+      "repo": "yandex/Yandex-8B-WMT26",
+      "revision": "ea92fe00929e1b8f46edb60eb89eeeb7b8983b33",
+      "license": "YandexGPT-5-Lite-8B License"
+    },
+    "converter": {
+      "tool": "llama.cpp",
+      "ref": "b13368",
+      "script": "scripts/convert-hf-gguf.py"
+    },
+    "published": {
+      "repo": "gladskikh/Yandex-8B-WMT26-GGUF",
+      "revision": "b55f1ff98a0eac84f1ecb40878fea42b9f29c85c"
+    }
+  },
+  "roles": {
+    "translate": {
+      "alias": "gladtranslate-translate",
+      "default": false,
+      "defaultRank": 0,
+      "wireProtocol": "completion",
+      "endpoint": "/v1/completions",
+      "maxOutput": 2048,
+      "maxContextTokens": 8192,
+      "vision": {
+        "supported": false
+      },
+      "languages": {
+        "autoDetectSource": false,
+        "mode": "pairs",
+        "pairs": [
+          ["en", "ru"],
+          ["en", "be"],
+          ["en", "kk"],
+          ["en", "hy"]
+        ],
+        "targetHeaders": {
+          "ru": "Текст для перевода на русский:",
+          "be": "Текст для перевода на белорусский:",
+          "kk": "Текст для перевода на казахский:",
+          "hy": "Текст для перевода на армянский:"
+        }
+      },
+      "styles": {
+        "supported": true,
+        "presets": [
+          {
+            "id": "default",
+            "titleEn": "Default",
+            "titleRu": "Обычный",
+            "prompt": ""
+          },
+          {
+            "id": "news",
+            "titleEn": "News",
+            "titleRu": "Новости",
+            "prompt": "Ты профессиональный переводчик. Исходный текст — новостная статья. Переводи в официальном журналистском стиле. Сохраняй HTML-разметку. В ответе возвращай только перевод.\n"
+          },
+          {
+            "id": "social",
+            "titleEn": "Social Media",
+            "titleRu": "Соцсети",
+            "prompt": "Ты профессиональный переводчик. Исходный текст — публикация или комментарий из социальных сетей. Переводи в естественном разговорном стиле. Не повторяй орфографические ошибки. Сохраняй ссылки, ники, HTML-разметку и пунктуацию. Переводи хештеги так, чтобы они естественно звучали на целевом языке. В ответе возвращай только перевод.\n"
+          },
+          {
+            "id": "speech",
+            "titleEn": "Speech / Transcript",
+            "titleRu": "Устная речь / транскрипт",
+            "prompt": "Ты профессиональный переводчик. Исходный текст автоматически расшифрован с устной речи и может содержать ошибки. Сохраняй разговорный стиль. Не включай нелингвистические звуки, но оставляй междометия. Если слово оборвано, восстанови его, если это возможно, иначе пропусти. Каждое предложение выводи с новой строки. В ответе возвращай только перевод.\n"
+          },
+          {
+            "id": "software",
+            "titleEn": "Software / Localization",
+            "titleRu": "ПО / локализация",
+            "prompt": "Ты профессиональный переводчик. Исходный текст содержит структурированные данные программного обеспечения. Переводи только текстовые значения. Не изменяй ключи, плейсхолдеры, переменные и служебную разметку. Верни результат в том же формате, что и исходный текст. В ответе возвращай только перевод.\n"
+          }
+        ]
+      },
+      "glossary": {
+        "supported": false
+      },
+      "prompts": {
+        "completion": "{style_block}{target_header}\n{source_text}"
+      },
+      "launch": [
+        {
+          "order": 1,
+          "name": "ctx-size",
+          "value": 8192
+        },
+        {
+          "order": 2,
+          "name": "parallel",
+          "value": 1
+        }
+      ],
+      "request": [
+        {
+          "order": 1,
+          "name": "temperature",
+          "value": 0.0,
+          "description": "Greedy decoding (matches Yandex inference.py)"
+        },
+        {
+          "order": 2,
+          "name": "max_tokens",
+          "value": 2048,
+          "description": "Maximum tokens per chunk"
+        },
+        {
+          "order": 3,
+          "name": "repeat_penalty",
+          "value": 1.0,
+          "description": "Disable repetition penalty for greedy decoding"
+        }
+      ]
+    }
+  }
+}
