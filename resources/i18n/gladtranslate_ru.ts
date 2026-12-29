@@ -344,21 +344,6 @@
     </message>
 </context>
 <context>
-    <name>InterfaceSection</name>
-    <message>
-        <source>Run Setup Wizard</source>
-        <translation>Запустить мастер настройки</translation>
-    </message>
-    <message>
-        <source>Run the initial setup wizard to pick between the managed local server and an external OpenAI-compatible endpoint.</source>
-        <translation>Запустите мастер первоначальной настройки, чтобы выбрать между локальным сервером и внешним OpenAI-совместимым сервером.</translation>
-    </message>
-    <message>
-        <source>Setup wizard</source>
-        <translation>Мастер настройки</translation>
-    </message>
-</context>
-<context>
     <name>InterfaceSettings</name>
     <message>
         <source>Dark</source>

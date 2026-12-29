@@ -199,7 +199,6 @@ ApplicationWindow {
                         anchors.fill: parent
                         visible: nav.currentSectionId === "interface"
                         onEdited: window.dirty = true
-                        onWizardRequested: window.requestWizard()
                     }
                     GlossariesSection {
                         id: glossariesSection

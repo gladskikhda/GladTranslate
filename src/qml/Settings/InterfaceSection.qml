@@ -10,7 +10,6 @@ Item {
     id: root
 
     signal edited()
-    signal wizardRequested()
 
     property string snapshotLanguage: ""
     property int snapshotTheme: -1
@@ -48,34 +47,6 @@ Item {
         InterfaceSettings {
             Layout.fillWidth: true
             onEdited: root.edited()
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 1
-            color: Theme.divider
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: Theme.spacingSmall
-
-            LLOLabel {
-                text: qsTr("Setup wizard")
-                font.pixelSize: Theme.bodySize
-                color: Theme.textPrimary
-            }
-            LLOLabel {
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                font.pixelSize: Theme.footnoteSize
-                color: Theme.helpColor
-                text: qsTr("Run the initial setup wizard to pick between the managed local server and an external OpenAI-compatible endpoint.")
-            }
-            LLOButton {
-                text: qsTr("Run Setup Wizard")
-                onClicked: root.wizardRequested()
-            }
         }
 
         Item { Layout.fillHeight: true }
