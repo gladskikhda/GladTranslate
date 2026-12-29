@@ -16,8 +16,14 @@ bool isCjkCodePoint(char32_t cp)
 
 bool containsCjk(const QString &text)
 {
-    const auto ucs4 = text.toUcs4();
-    for (char32_t cp : ucs4) {
+    const qsizetype n = text.size();
+    for (qsizetype i = 0; i < n; ++i) {
+        const QChar ch = text.at(i);
+        char32_t cp = ch.unicode();
+        if (ch.isHighSurrogate() && i + 1 < n && text.at(i + 1).isLowSurrogate()) {
+            cp = QChar::surrogateToUcs4(ch, text.at(i + 1));
+            ++i;
+        }
         if (isCjkCodePoint(cp))
             return true;
     }

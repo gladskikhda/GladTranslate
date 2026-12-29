@@ -18,14 +18,18 @@ public:
         NameRole,
         EntryCountRole,
     };
+    Q_ENUM(Roles)
 
     explicit GlossaryListModel(QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = {}) const override;
-    QVariant data(const QModelIndex &index, int role) const override;
+    QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
     QHash<int, QByteArray> roleNames() const override;
 
     void resetFrom(const QList<Glossary> &glossaries);
+    void appendGlossary(const Glossary &glossary);
+    void updateGlossary(int row, const Glossary &glossary);
+    void removeGlossaryAt(int row);
 
     Q_INVOKABLE int rowOfId(const QString &id) const;
 

@@ -26,7 +26,7 @@ public:
     explicit RequestParametersModel(QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = {}) const override;
-    QVariant data(const QModelIndex &index, int role) const override;
+    QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
     QHash<int, QByteArray> roleNames() const override;
 
     const QList<RequestParameter> &parameters() const { return m_parameters; }

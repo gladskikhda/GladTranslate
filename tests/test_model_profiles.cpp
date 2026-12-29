@@ -361,6 +361,29 @@ private slots:
         QVERIFY(ModelProfiles::find(ModelProfiles::instance(), QStringLiteral("hy-mt3-7b")) != nullptr);
         QVERIFY(ModelProfiles::find(ModelProfiles::instance(), QStringLiteral("external-universal")) != nullptr);
     }
+
+    void rejectsInvalidWireProtocolAndRelativeEndpoint()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        QByteArray badProto = chatListProfileJson();
+        badProto.replace("\"wireProtocol\": \"chat\"", "\"wireProtocol\": \"completions\"");
+        QVERIFY(writeFile(dir.filePath(QStringLiteral("bad_proto.json")), badProto));
+
+        QString error;
+        QVERIFY(ModelProfiles::loadFrom(dir.path(), error).isEmpty());
+        QVERIFY(!error.isEmpty());
+
+        QFile::remove(dir.filePath(QStringLiteral("bad_proto.json")));
+        QByteArray badEndpoint = chatListProfileJson();
+        badEndpoint.replace("\"/v1/chat/completions\"", "\"v1/chat/completions\"");
+        QVERIFY(writeFile(dir.filePath(QStringLiteral("bad_ep.json")), badEndpoint));
+
+        error.clear();
+        QVERIFY(ModelProfiles::loadFrom(dir.path(), error).isEmpty());
+        QVERIFY(!error.isEmpty());
+    }
 };
 
 QTEST_MAIN(TestModelProfiles)

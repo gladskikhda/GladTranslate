@@ -48,8 +48,10 @@ signals:
 
 private:
     static QString defaultStorageDir();
+    static bool isSafeGlossaryId(const QString &id);
     static QChar delimiterForPath(const QString &path);
     static QChar delimiterForContent(const QString &path, const QString &content);
+    bool readImportFile(const QUrl &fileUrl, QString &jsonNameOut, QList<GlossaryEntry> &entriesOut);
     QString uniqueNameFor(const QString &baseName) const;
     QString filePathFor(const QString &id) const;
     bool writeGlossaryFile(const Glossary &glossary);

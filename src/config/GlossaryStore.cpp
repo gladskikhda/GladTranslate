@@ -10,6 +10,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
+#include <QSet>
 #include <QStandardPaths>
 #include <QUuid>
 #include <QVariantMap>
@@ -19,30 +20,15 @@ namespace gladtranslate {
 namespace {
 
 constexpr int kSchemaVersion = 1;
+constexpr qint64 kMaxGlossaryFileBytes = 10 * 1024 * 1024;
 
 QString localPathFromUrl(const QUrl &url)
 {
     return url.isLocalFile() ? url.toLocalFile() : url.toString();
 }
 
-bool parseJsonGlossary(const QByteArray &raw, QString &nameOut, QList<GlossaryEntry> &entriesOut, QString &errorOut)
+void parseEntriesArray(const QJsonArray &arr, QList<GlossaryEntry> &entriesOut)
 {
-    QJsonParseError parseError;
-    const QJsonDocument doc = QJsonDocument::fromJson(raw, &parseError);
-    if (parseError.error != QJsonParseError::NoError || !doc.isObject()) {
-        errorOut = GlossaryStore::tr("Glossary file is not valid JSON: %1").arg(parseError.errorString());
-        return false;
-    }
-
-    const QJsonObject root = doc.object();
-    const QJsonValue entriesVal = root.value(QStringLiteral("entries"));
-    if (!entriesVal.isArray()) {
-        errorOut = GlossaryStore::tr("Glossary JSON file must contain an entries array");
-        return false;
-    }
-
-    nameOut = root.value(QStringLiteral("name")).toString();
-    const QJsonArray arr = entriesVal.toArray();
     entriesOut.clear();
     entriesOut.reserve(arr.size());
     for (const QJsonValue &val : arr) {
@@ -56,6 +42,56 @@ bool parseJsonGlossary(const QByteArray &raw, QString &nameOut, QList<GlossaryEn
         if (!entry.source.isEmpty())
             entriesOut.append(entry);
     }
+}
+
+QJsonArray serializeEntriesArray(const QList<GlossaryEntry> &entries)
+{
+    QJsonArray arr;
+    for (const GlossaryEntry &entry : entries) {
+        QJsonObject obj;
+        obj.insert(QStringLiteral("source"), entry.source);
+        obj.insert(QStringLiteral("target"), entry.target);
+        if (!entry.note.isEmpty())
+            obj.insert(QStringLiteral("note"), entry.note);
+        arr.append(obj);
+    }
+    return arr;
+}
+
+bool checkSchemaVersion(const QJsonObject &root, QString &errorOut)
+{
+    const QJsonValue versionVal = root.value(QStringLiteral("schemaVersion"));
+    if (versionVal.isUndefined() || versionVal.isNull())
+        return true;
+    const int version = versionVal.toInt(-1);
+    if (version < 1 || version > kSchemaVersion) {
+        errorOut = GlossaryStore::tr("Unsupported glossary schema version: %1").arg(version);
+        return false;
+    }
+    return true;
+}
+
+bool parseJsonGlossary(const QByteArray &raw, QString &nameOut, QList<GlossaryEntry> &entriesOut, QString &errorOut)
+{
+    QJsonParseError parseError = {};
+    const QJsonDocument doc = QJsonDocument::fromJson(raw, &parseError);
+    if (parseError.error != QJsonParseError::NoError || !doc.isObject()) {
+        errorOut = GlossaryStore::tr("Glossary file is not valid JSON: %1").arg(parseError.errorString());
+        return false;
+    }
+
+    const QJsonObject root = doc.object();
+    if (!checkSchemaVersion(root, errorOut))
+        return false;
+
+    const QJsonValue entriesVal = root.value(QStringLiteral("entries"));
+    if (!entriesVal.isArray()) {
+        errorOut = GlossaryStore::tr("Glossary JSON file must contain an entries array");
+        return false;
+    }
+
+    nameOut = root.value(QStringLiteral("name")).toString();
+    parseEntriesArray(entriesVal.toArray(), entriesOut);
     return true;
 }
 
@@ -73,6 +109,19 @@ QString GlossaryStore::defaultStorageDir()
     return QDir(base).filePath(QStringLiteral("glossaries"));
 }
 
+bool GlossaryStore::isSafeGlossaryId(const QString &id)
+{
+    if (id.isEmpty() || id == QLatin1String(".") || id == QLatin1String("..") || id.contains(QLatin1String("..")))
+        return false;
+    for (const QChar ch : id) {
+        if (ch == QLatin1Char('/') || ch == QLatin1Char('\\') || ch == QLatin1Char(':'))
+            return false;
+        if (!(ch.isLetterOrNumber() || ch == QLatin1Char('-') || ch == QLatin1Char('_') || ch == QLatin1Char('.')))
+            return false;
+    }
+    return true;
+}
+
 QChar GlossaryStore::delimiterForPath(const QString &path)
 {
     const QString suffix = QFileInfo(path).suffix().toLower();
@@ -86,9 +135,8 @@ QChar GlossaryStore::delimiterForContent(const QString &path, const QString &con
     if (QFileInfo(path).suffix().toLower() != QLatin1String("csv"))
         return QLatin1Char('\t');
 
-    const QStringList lines = content.split(QLatin1Char('\n'));
-    for (const QString &line : lines) {
-        const QString trimmed = line.trimmed();
+    for (const QStringView line : QStringView(content).tokenize(QLatin1Char('\n'))) {
+        const QStringView trimmed = line.trimmed();
         if (trimmed.isEmpty())
             continue;
         if (trimmed.contains(QLatin1Char(';')) && !trimmed.contains(QLatin1Char(',')))
@@ -111,7 +159,7 @@ QString GlossaryStore::uniqueNameFor(const QString &baseName) const
     if (!nameExists(baseName))
         return baseName;
     for (int n = 2;; ++n) {
-        const QString candidate = QStringLiteral("%1 (%2)").arg(baseName).arg(n);
+        QString candidate = QStringLiteral("%1 (%2)").arg(baseName).arg(n);
         if (!nameExists(candidate))
             return candidate;
     }
@@ -119,7 +167,15 @@ QString GlossaryStore::uniqueNameFor(const QString &baseName) const
 
 QString GlossaryStore::filePathFor(const QString &id) const
 {
-    return QDir(m_storageDir).filePath(id + QStringLiteral(".json"));
+    if (!isSafeGlossaryId(id))
+        return QString();
+    const QDir dir(m_storageDir);
+    const QString candidate = QDir::cleanPath(dir.filePath(id + QStringLiteral(".json")));
+    const QString root = QDir::cleanPath(dir.absolutePath());
+    const QString prefix = root.endsWith(QLatin1Char('/')) ? root : (root + QLatin1Char('/'));
+    if (!candidate.startsWith(prefix))
+        return QString();
+    return candidate;
 }
 
 void GlossaryStore::setLastError(const QString &error)
@@ -154,39 +210,35 @@ void GlossaryStore::reload()
     }
 
     const QStringList files = dir.entryList({QStringLiteral("*.json")}, QDir::Files, QDir::Name);
+    QSet<QString> seenIds;
     for (const QString &fileName : files) {
         QFile file(dir.filePath(fileName));
         if (!file.open(QIODevice::ReadOnly))
             continue;
 
-        QJsonParseError parseError;
+        QJsonParseError parseError = {};
         const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &parseError);
         if (parseError.error != QJsonParseError::NoError || !doc.isObject())
             continue;
 
         const QJsonObject root = doc.object();
+        QString schemaError;
+        if (!checkSchemaVersion(root, schemaError))
+            continue;
+
         Glossary glossary;
-        glossary.id = root.value(QStringLiteral("id")).toString();
-        if (glossary.id.isEmpty())
-            glossary.id = QFileInfo(fileName).completeBaseName();
+        const QString fileStem = QFileInfo(fileName).completeBaseName();
+        const QString rawId = root.value(QStringLiteral("id")).toString();
+        glossary.id = isSafeGlossaryId(rawId) ? rawId : fileStem;
+        if (!isSafeGlossaryId(glossary.id) || seenIds.contains(glossary.id))
+            continue;
+        seenIds.insert(glossary.id);
+
         glossary.name = root.value(QStringLiteral("name")).toString();
         if (glossary.name.isEmpty())
             glossary.name = glossary.id;
 
-        const QJsonArray arr = root.value(QStringLiteral("entries")).toArray();
-        glossary.entries.reserve(arr.size());
-        for (const QJsonValue &val : arr) {
-            if (!val.isObject())
-                continue;
-            const QJsonObject obj = val.toObject();
-            GlossaryEntry entry;
-            entry.source = obj.value(QStringLiteral("source")).toString();
-            entry.target = obj.value(QStringLiteral("target")).toString();
-            entry.note = obj.value(QStringLiteral("note")).toString();
-            if (!entry.source.isEmpty())
-                glossary.entries.append(entry);
-        }
-
+        parseEntriesArray(root.value(QStringLiteral("entries")).toArray(), glossary.entries);
         m_glossaries.append(glossary);
     }
 
@@ -196,6 +248,12 @@ void GlossaryStore::reload()
 
 bool GlossaryStore::writeGlossaryFile(const Glossary &glossary)
 {
+    const QString targetPath = filePathFor(glossary.id);
+    if (targetPath.isEmpty()) {
+        setLastError(tr("Invalid glossary identifier: %1").arg(glossary.id));
+        return false;
+    }
+
     QDir dir(m_storageDir);
     if (!dir.exists() && !dir.mkpath(QStringLiteral("."))) {
         setLastError(tr("Could not create glossary directory: %1").arg(m_storageDir));
@@ -206,19 +264,9 @@ bool GlossaryStore::writeGlossaryFile(const Glossary &glossary)
     root.insert(QStringLiteral("schemaVersion"), kSchemaVersion);
     root.insert(QStringLiteral("id"), glossary.id);
     root.insert(QStringLiteral("name"), glossary.name);
+    root.insert(QStringLiteral("entries"), serializeEntriesArray(glossary.entries));
 
-    QJsonArray arr;
-    for (const GlossaryEntry &entry : glossary.entries) {
-        QJsonObject obj;
-        obj.insert(QStringLiteral("source"), entry.source);
-        obj.insert(QStringLiteral("target"), entry.target);
-        if (!entry.note.isEmpty())
-            obj.insert(QStringLiteral("note"), entry.note);
-        arr.append(obj);
-    }
-    root.insert(QStringLiteral("entries"), arr);
-
-    QSaveFile file(filePathFor(glossary.id));
+    QSaveFile file(targetPath);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         setLastError(file.errorString());
         return false;
@@ -250,7 +298,7 @@ QString GlossaryStore::createGlossary(const QString &name)
         return QString();
 
     m_glossaries.append(glossary);
-    refreshModel();
+    m_listModel->appendGlossary(glossary);
     emit glossariesChanged();
     return glossary.id;
 }
@@ -268,7 +316,7 @@ bool GlossaryStore::renameGlossary(const QString &id, const QString &name)
         return false;
 
     m_glossaries[idx] = updated;
-    refreshModel();
+    m_listModel->updateGlossary(idx, updated);
     emit glossariesChanged();
     return true;
 }
@@ -280,13 +328,17 @@ bool GlossaryStore::deleteGlossary(const QString &id)
         return false;
 
     const QString path = filePathFor(id);
+    if (path.isEmpty()) {
+        setLastError(tr("Invalid glossary identifier: %1").arg(id));
+        return false;
+    }
     if (QFile::exists(path) && !QFile::remove(path)) {
         setLastError(tr("Could not remove glossary file: %1").arg(path));
         return false;
     }
 
     m_glossaries.removeAt(idx);
-    refreshModel();
+    m_listModel->removeGlossaryAt(idx);
     emit glossariesChanged();
     setLastError(QString());
     return true;
@@ -304,7 +356,7 @@ bool GlossaryStore::updateEntries(const QString &id, const QList<GlossaryEntry> 
         return false;
 
     m_glossaries[idx] = updated;
-    refreshModel();
+    m_listModel->updateGlossary(idx, updated);
     emit glossariesChanged();
     return true;
 }
@@ -342,13 +394,19 @@ QVariantList GlossaryStore::entriesVariant(const QString &id) const
     return list;
 }
 
-bool GlossaryStore::importFile(const QString &id, const QUrl &fileUrl)
+bool GlossaryStore::readImportFile(const QUrl &fileUrl, QString &jsonNameOut, QList<GlossaryEntry> &entriesOut)
 {
-    if (indexOf(id) < 0)
-        return false;
-
     const QString path = localPathFromUrl(fileUrl);
     const QFileInfo info(path);
+    if (!info.exists() || !info.isFile()) {
+        setLastError(tr("Unable to open %1: not a regular file").arg(info.fileName()));
+        return false;
+    }
+    if (info.size() > kMaxGlossaryFileBytes) {
+        setLastError(tr("Glossary file %1 is too large (maximum %2 MB)").arg(info.fileName()).arg(kMaxGlossaryFileBytes / (1024 * 1024)));
+        return false;
+    }
+
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
         setLastError(tr("Unable to open %1: %2").arg(info.fileName(), file.errorString()));
@@ -356,49 +414,50 @@ bool GlossaryStore::importFile(const QString &id, const QUrl &fileUrl)
     }
 
     const QByteArray raw = file.readAll();
-    QList<GlossaryEntry> parsed;
+    if (file.error() != QFileDevice::NoError) {
+        setLastError(tr("Unable to read %1: %2").arg(info.fileName(), file.errorString()));
+        return false;
+    }
+
+    jsonNameOut.clear();
+    entriesOut.clear();
     if (info.suffix().toLower() == QLatin1String("json")) {
-        QString unusedName;
         QString parseError;
-        if (!parseJsonGlossary(raw, unusedName, parsed, parseError)) {
+        if (!parseJsonGlossary(raw, jsonNameOut, entriesOut, parseError)) {
             setLastError(parseError);
             return false;
         }
     } else {
         const QString content = QString::fromUtf8(raw);
-        parsed = Glossary::parseDelimited(content, delimiterForContent(path, content));
+        entriesOut = Glossary::parseDelimited(content, delimiterForContent(path, content));
     }
+
+    if (entriesOut.isEmpty()) {
+        setLastError(tr("No glossary entries found in %1").arg(info.fileName()));
+        return false;
+    }
+    return true;
+}
+
+bool GlossaryStore::importFile(const QString &id, const QUrl &fileUrl)
+{
+    if (indexOf(id) < 0)
+        return false;
+
+    QString unusedName;
+    QList<GlossaryEntry> parsed;
+    if (!readImportFile(fileUrl, unusedName, parsed))
+        return false;
     return updateEntries(id, parsed);
 }
 
 QString GlossaryStore::importGlossaryFile(const QUrl &fileUrl)
 {
-    const QString path = localPathFromUrl(fileUrl);
-    const QFileInfo info(path);
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) {
-        setLastError(tr("Unable to open %1: %2").arg(info.fileName(), file.errorString()));
-        return QString();
-    }
-
-    const QByteArray raw = file.readAll();
+    const QFileInfo info(localPathFromUrl(fileUrl));
     QString jsonName;
     QList<GlossaryEntry> entries;
-    if (info.suffix().toLower() == QLatin1String("json")) {
-        QString parseError;
-        if (!parseJsonGlossary(raw, jsonName, entries, parseError)) {
-            setLastError(parseError);
-            return QString();
-        }
-    } else {
-        const QString content = QString::fromUtf8(raw);
-        entries = Glossary::parseDelimited(content, delimiterForContent(path, content));
-    }
-
-    if (entries.isEmpty()) {
-        setLastError(tr("No glossary entries found in %1").arg(info.fileName()));
+    if (!readImportFile(fileUrl, jsonName, entries))
         return QString();
-    }
 
     QString baseName = jsonName.trimmed();
     if (baseName.isEmpty())
@@ -415,7 +474,7 @@ QString GlossaryStore::importGlossaryFile(const QUrl &fileUrl)
         return QString();
 
     m_glossaries.append(glossary);
-    refreshModel();
+    m_listModel->appendGlossary(glossary);
     emit glossariesChanged();
     return glossary.id;
 }
@@ -439,16 +498,7 @@ bool GlossaryStore::exportFile(const QString &id, const QUrl &fileUrl)
         QJsonObject root;
         root.insert(QStringLiteral("schemaVersion"), kSchemaVersion);
         root.insert(QStringLiteral("name"), found->name);
-        QJsonArray arr;
-        for (const GlossaryEntry &entry : found->entries) {
-            QJsonObject obj;
-            obj.insert(QStringLiteral("source"), entry.source);
-            obj.insert(QStringLiteral("target"), entry.target);
-            if (!entry.note.isEmpty())
-                obj.insert(QStringLiteral("note"), entry.note);
-            arr.append(obj);
-        }
-        root.insert(QStringLiteral("entries"), arr);
+        root.insert(QStringLiteral("entries"), serializeEntriesArray(found->entries));
         data = QJsonDocument(root).toJson(QJsonDocument::Indented);
     } else {
         data = Glossary::toDelimited(found->entries, delimiterForPath(path)).toUtf8();

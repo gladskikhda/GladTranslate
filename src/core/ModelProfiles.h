@@ -1,8 +1,9 @@
 #pragma once
 
+#include <utility>
+
 #include <QHash>
 #include <QList>
-#include <QPair>
 #include <QString>
 #include <QStringList>
 
@@ -33,7 +34,7 @@ public:
         bool autoDetectSource = false;
         QString languageMode = QStringLiteral("list");
         QStringList languageCodes;
-        QList<QPair<QString, QString>> languagePairs;
+        QList<std::pair<QString, QString>> languagePairs;
         QHash<QString, QString> targetHeaders;
         bool stylesSupported = false;
         QList<StylePreset> styles;
@@ -145,7 +146,6 @@ public:
     static const TranslateRole *translateRole(const QString &modelId);
 
     static QString idForRepo(const QList<Profile> &profiles, const QString &repo);
-    static QString quantIdForFile(const QString &repo, const QString &fileName);
     static QString defaultIdForRole(const QList<Profile> &profiles);
     static QString defaultExternalIdForRole(const QList<Profile> &profiles);
     static QString provenanceLine(const Profile &profile);

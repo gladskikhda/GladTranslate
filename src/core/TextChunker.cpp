@@ -189,8 +189,8 @@ QList<TextChunk> splitOversizedText(const QString &text, const QString &finalSep
         }
 
         if (splitEnd < 0) {
-            for (qsizetype k = limit; k > pos; --k) {
-                if (text.at(k - 1) == QLatin1Char('\n')) {
+            for (qsizetype k = limit; k > pos + 1; --k) {
+                if (text.at(k - 1) == QLatin1Char('\n') && !QStringView(text).mid(pos, k - 1 - pos).trimmed().isEmpty()) {
                     splitEnd = k - 1;
                     nextPos = k;
                     break;
@@ -239,25 +239,40 @@ QList<TextChunk> TextChunker::split(const QString &input, int maxChunkChars)
 
     const QList<Block> blocks = parseBlocks(input);
     QList<TextChunk> chunks;
+    QString pendingLeading;
 
     for (const Block &block : blocks) {
-        if (!block.isFence && block.text.size() > maxChunkChars) {
-            const QList<TextChunk> pieces = splitOversizedText(block.text, block.trailingSeparator, maxChunkChars);
+        if (block.text.isEmpty()) {
+            if (!chunks.isEmpty())
+                chunks.last().trailingSeparator += block.trailingSeparator;
+            else
+                pendingLeading += block.trailingSeparator;
+            continue;
+        }
+
+        const QString blockText = pendingLeading.isEmpty() ? block.text : (pendingLeading + block.text);
+        pendingLeading.clear();
+
+        if (!block.isFence && blockText.size() > maxChunkChars) {
+            const QList<TextChunk> pieces = splitOversizedText(blockText, block.trailingSeparator, maxChunkChars);
             chunks.append(pieces);
             continue;
         }
 
         if (!chunks.isEmpty()) {
-            const qsizetype combined = chunks.last().text.size() + chunks.last().trailingSeparator.size() + block.text.size();
+            const qsizetype combined = chunks.last().text.size() + chunks.last().trailingSeparator.size() + blockText.size();
             if (combined <= maxChunkChars) {
-                chunks.last().text += chunks.last().trailingSeparator + block.text;
+                chunks.last().text += chunks.last().trailingSeparator + blockText;
                 chunks.last().trailingSeparator = block.trailingSeparator;
                 continue;
             }
         }
 
-        chunks.append({block.text, block.trailingSeparator});
+        chunks.append({blockText, block.trailingSeparator});
     }
+
+    if (!pendingLeading.isEmpty())
+        chunks.append({pendingLeading, QString()});
 
     return chunks;
 }

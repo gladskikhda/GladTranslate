@@ -11,7 +11,7 @@ int RequestProfileListModel::rowCount(const QModelIndex &parent) const
 
 QVariant RequestProfileListModel::data(const QModelIndex &index, int role) const
 {
-    if (!index.isValid() || index.row() < 0 || index.row() >= m_ids.size())
+    if (!checkIndex(index, CheckIndexOption::IndexIsValid | CheckIndexOption::ParentIsInvalid) || index.column() != 0)
         return {};
     switch (role) {
     case IdRole:
@@ -24,7 +24,11 @@ QVariant RequestProfileListModel::data(const QModelIndex &index, int role) const
 
 QHash<int, QByteArray> RequestProfileListModel::roleNames() const
 {
-    return {{IdRole, "modelId"}, {DisplayRole, "displayName"}};
+    static const QHash<int, QByteArray> roles = {
+        {IdRole, "modelId"},
+        {DisplayRole, "displayName"},
+    };
+    return roles;
 }
 
 void RequestProfileListModel::resetFrom(const QList<ModelProfiles::Profile> &profiles)

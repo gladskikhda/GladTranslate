@@ -1,4 +1,5 @@
 #include <QFile>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtTest>
 #include <QUrl>
@@ -153,6 +154,58 @@ private slots:
 
         QVERIFY(!store.exportFile(tsvId, QUrl::fromLocalFile(dir.filePath(QStringLiteral("missing_dir/out.json")))));
         QVERIFY(!store.lastError().isEmpty());
+    }
+
+    void rejectsTraversalIdsSchemaVersionAndEmptyImportWithoutResettingModel()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        const QString storeDir = dir.filePath(QStringLiteral("glossaries"));
+        QVERIFY(QDir().mkpath(storeDir));
+        const QString outsidePath = dir.filePath(QStringLiteral("victim.json"));
+        {
+            QFile victim(outsidePath);
+            QVERIFY(victim.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            victim.write("{\"keep\":true}");
+        }
+        {
+            QFile evil(storeDir + QStringLiteral("/safe_name.json"));
+            QVERIFY(evil.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            evil.write(R"({"schemaVersion":1,"id":"../victim","name":"Evil","entries":[{"source":"a","target":"b"}]})");
+        }
+        {
+            QFile future(storeDir + QStringLiteral("/future.json"));
+            QVERIFY(future.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            future.write(R"({"schemaVersion":99,"id":"future","name":"Future","entries":[{"source":"a","target":"b"}]})");
+        }
+
+        GlossaryStore store(storeDir);
+        QCOMPARE(store.listModel()->rowCount(), 1);
+        QVERIFY(store.findById(QStringLiteral("safe_name")).has_value());
+        QVERIFY(!store.findById(QStringLiteral("../victim")).has_value());
+        QVERIFY(!store.findById(QStringLiteral("future")).has_value());
+
+        QVERIFY(store.deleteGlossary(QStringLiteral("safe_name")));
+        QVERIFY(QFile::exists(outsidePath));
+
+        const QString id = store.createGlossary(QStringLiteral("KeepMe"));
+        QVERIFY(store.updateEntries(id, {{QStringLiteral("foo"), QStringLiteral("bar"), QString()}}));
+
+        QSignalSpy resetSpy(store.listModel(), &QAbstractItemModel::modelReset);
+        QSignalSpy dataSpy(store.listModel(), &QAbstractItemModel::dataChanged);
+        QVERIFY(store.renameGlossary(id, QStringLiteral("Renamed")));
+        QCOMPARE(resetSpy.count(), 0);
+        QCOMPARE(dataSpy.count(), 1);
+
+        const QString emptyTsv = dir.filePath(QStringLiteral("empty.tsv"));
+        {
+            QFile f(emptyTsv);
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            f.write("\n  \n");
+        }
+        QVERIFY(!store.importFile(id, QUrl::fromLocalFile(emptyTsv)));
+        QCOMPARE(store.findById(id)->entries.size(), 1);
     }
 };
 

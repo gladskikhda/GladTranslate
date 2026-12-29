@@ -11,7 +11,7 @@ int RequestParametersModel::rowCount(const QModelIndex &parent) const
 
 QVariant RequestParametersModel::data(const QModelIndex &index, int role) const
 {
-    if (!index.isValid() || index.row() < 0 || index.row() >= m_parameters.size())
+    if (!checkIndex(index, CheckIndexOption::IndexIsValid | CheckIndexOption::ParentIsInvalid) || index.column() != 0)
         return QVariant();
 
     const RequestParameter &p = m_parameters.at(index.row());
@@ -86,7 +86,7 @@ bool RequestParametersModel::setValue(int row, const QString &text)
 
     p.value = parsed;
     const QModelIndex idx = index(row);
-    emit dataChanged(idx, idx, {ValueTextRole});
+    emit dataChanged(idx, idx, {ValueTextRole, ChoiceIndexRole});
     return true;
 }
 

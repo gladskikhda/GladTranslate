@@ -91,6 +91,16 @@ private slots:
             QVERIFY2(!chunk.text.front().isLowSurrogate(), "Chunk started on a dangling low surrogate");
         }
     }
+
+    void leadingBlankLinesDoNotEmitEmptyChunks()
+    {
+        const QString input = QStringLiteral("\n\n\n") + QStringLiteral("First long paragraph that exceeds the chunk budget easily. Second sentence here.");
+        const QList<TextChunk> chunks = TextChunker::split(input, 35);
+        QVERIFY(chunks.size() >= 2);
+        QCOMPARE(reconstruct(chunks), input);
+        for (const TextChunk &chunk : chunks)
+            QVERIFY2(!chunk.text.trimmed().isEmpty(), "Chunk text must not be empty/whitespace-only");
+    }
 };
 
 QTEST_MAIN(TestTextChunker)

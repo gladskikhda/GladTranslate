@@ -8,7 +8,6 @@
 #include <QJsonObject>
 #include <QJsonParseError>
 #include <QObject>
-#include <QRegularExpression>
 #include <QSet>
 
 using gladllm::LaunchProfile;
@@ -22,16 +21,6 @@ QString trProfile(const char *text)
     return QCoreApplication::translate("ModelProfiles", text);
 }
 
-QString quantStem(const QString &fileName)
-{
-    QString stem = fileName.section(QLatin1Char('/'), -1);
-    if (stem.endsWith(QLatin1String(".gguf"), Qt::CaseInsensitive))
-        stem.chop(5);
-    static const QRegularExpression kSplit(QStringLiteral(R"(-\d{3,5}-of-\d{3,5}$)"));
-    stem.remove(kSplit);
-    return stem;
-}
-
 ModelProfiles::Module readModule(const QJsonObject &object, QString &error)
 {
     ModelProfiles::Module module;
@@ -43,6 +32,10 @@ ModelProfiles::Module readModule(const QJsonObject &object, QString &error)
     module.repo = object.value(QStringLiteral("repo")).toString();
     module.revision = object.value(QStringLiteral("revision")).toString();
     module.sizeBytes = static_cast<qint64>(object.value(QStringLiteral("sizeBytes")).toDouble(0));
+    if (module.sizeBytes < 0) {
+        error = trProfile("Model profile %1 has a module with negative sizeBytes").arg(module.id);
+        return module;
+    }
     if (module.file.isEmpty()) {
         error = trProfile("Model profile %1 has a module without a file name").arg(module.id);
         return module;
@@ -64,15 +57,16 @@ ModelProfiles::Files readFiles(const QJsonObject &root, const QString &profileId
         return files;
     }
 
-    for (const QJsonValue &value : object.value(QStringLiteral("quants")).toArray()) {
+    const QJsonArray quantsArray = object.value(QStringLiteral("quants")).toArray();
+    for (const QJsonValue &value : quantsArray) {
         const QJsonObject entry = value.toObject();
         ModelProfiles::Quant quant;
         quant.id = entry.value(QStringLiteral("id")).toString();
         quant.file = entry.value(QStringLiteral("file")).toString();
         quant.sha256 = entry.value(QStringLiteral("sha256")).toString().toLower();
         quant.sizeBytes = static_cast<qint64>(entry.value(QStringLiteral("sizeBytes")).toDouble(0));
-        if (quant.id.isEmpty() || quant.file.isEmpty()) {
-            error = trProfile("Model profile %1 has a quantization without an id or a file name").arg(profileId);
+        if (quant.id.isEmpty() || quant.file.isEmpty() || quant.sizeBytes < 0) {
+            error = trProfile("Model profile %1 has an invalid quantization entry").arg(profileId);
             return files;
         }
         files.quants.append(quant);
@@ -128,17 +122,34 @@ ModelProfiles::TranslateRole readTranslateRole(const QJsonObject &roleObject, co
     role.isDefault = roleObject.value(QStringLiteral("default")).toBool(false);
     role.defaultRank = roleObject.value(QStringLiteral("defaultRank")).toInt(0);
     role.wireProtocol = roleObject.value(QStringLiteral("wireProtocol")).toString(QStringLiteral("chat"));
+    if (role.wireProtocol != QLatin1String("chat") && role.wireProtocol != QLatin1String("completion")) {
+        error = trProfile("Model profile %1 has an unsupported wireProtocol: %2").arg(profileId, role.wireProtocol);
+        return role;
+    }
     role.endpoint = roleObject.value(QStringLiteral("endpoint")).toString();
+    if (!role.endpoint.isEmpty() && !role.endpoint.startsWith(QLatin1Char('/'))) {
+        error = trProfile("Model profile %1 has an endpoint without leading '/': %2").arg(profileId, role.endpoint);
+        return role;
+    }
     role.maxOutput = roleObject.value(QStringLiteral("maxOutput")).toInt(0);
     role.maxContextTokens = roleObject.value(QStringLiteral("maxContextTokens")).toInt(0);
+    if (role.maxOutput < 0 || role.maxContextTokens < 0) {
+        error = trProfile("Model profile %1 has negative token limits").arg(profileId);
+        return role;
+    }
     role.visionSupported = roleObject.value(QStringLiteral("vision")).toObject().value(QStringLiteral("supported")).toBool(false);
 
     const QJsonObject languages = roleObject.value(QStringLiteral("languages")).toObject();
     if (!languages.isEmpty()) {
         role.autoDetectSource = languages.value(QStringLiteral("autoDetectSource")).toBool(false);
         role.languageMode = languages.value(QStringLiteral("mode")).toString(QStringLiteral("list"));
+        if (role.languageMode != QLatin1String("list") && role.languageMode != QLatin1String("pairs")) {
+            error = trProfile("Model profile %1 has an unsupported language mode: %2").arg(profileId, role.languageMode);
+            return role;
+        }
         if (role.languageMode == QLatin1String("pairs")) {
-            for (const QJsonValue &pairValue : languages.value(QStringLiteral("pairs")).toArray()) {
+            const QJsonArray pairsArray = languages.value(QStringLiteral("pairs")).toArray();
+            for (const QJsonValue &pairValue : pairsArray) {
                 const QJsonArray pair = pairValue.toArray();
                 if (pair.size() != 2 || !pair[0].isString() || !pair[1].isString()) {
                     error = trProfile("Model profile %1 has a malformed language pair").arg(profileId);
@@ -147,7 +158,8 @@ ModelProfiles::TranslateRole readTranslateRole(const QJsonObject &roleObject, co
                 role.languagePairs.append({pair[0].toString(), pair[1].toString()});
             }
         } else {
-            for (const QJsonValue &codeValue : languages.value(QStringLiteral("codes")).toArray()) {
+            const QJsonArray codesArray = languages.value(QStringLiteral("codes")).toArray();
+            for (const QJsonValue &codeValue : codesArray) {
                 if (codeValue.isString())
                     role.languageCodes.append(codeValue.toString());
             }
@@ -159,7 +171,8 @@ ModelProfiles::TranslateRole readTranslateRole(const QJsonObject &roleObject, co
 
     const QJsonObject styles = roleObject.value(QStringLiteral("styles")).toObject();
     role.stylesSupported = styles.value(QStringLiteral("supported")).toBool(false);
-    for (const QJsonValue &presetValue : styles.value(QStringLiteral("presets")).toArray()) {
+    const QJsonArray presetsArray = styles.value(QStringLiteral("presets")).toArray();
+    for (const QJsonValue &presetValue : presetsArray) {
         const QJsonObject presetObject = presetValue.toObject();
         ModelProfiles::StylePreset preset;
         preset.id = presetObject.value(QStringLiteral("id")).toString();
@@ -246,7 +259,7 @@ bool readProfileFile(const QString &path, ModelProfiles::Profile &out, QString &
         error = trProfile("Unable to read %1: %2").arg(path, file.errorString());
         return false;
     }
-    QJsonParseError parseError{};
+    QJsonParseError parseError = {};
     const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &parseError);
     if (parseError.error != QJsonParseError::NoError || !doc.isObject()) {
         error = trProfile("%1 is malformed: %2").arg(path, parseError.errorString());
@@ -310,11 +323,14 @@ QList<ModelProfiles::Profile> ModelProfiles::loadFrom(const QString &directory, 
     const QStringList files = dir.entryList({QStringLiteral("*.json")}, QDir::Files, QDir::Name);
     for (const QString &name : files) {
         Profile profile;
-        if (!readProfileFile(dir.filePath(name), profile, error))
-            return {};
+        if (!readProfileFile(dir.filePath(name), profile, error)) {
+            out.clear();
+            return out;
+        }
         if (find(out, profile.id)) {
             error = trProfile("Duplicate model profile id: %1").arg(profile.id);
-            return {};
+            out.clear();
+            return out;
         }
         out.append(profile);
     }
@@ -324,7 +340,7 @@ QList<ModelProfiles::Profile> ModelProfiles::loadFrom(const QString &directory, 
 QList<ModelProfiles::Profile> ModelProfiles::loadMerged(const QString &builtInDir, const QString &userDir, QStringList &warnings)
 {
     QList<Profile> out;
-    QHash<QString, int> indexById;
+    QHash<QString, qsizetype> indexById;
 
     auto loadDir = [&](const QString &dirPath, bool allowOverride, bool warnIfMissing) {
         if (dirPath.isEmpty())
@@ -452,22 +468,6 @@ QString ModelProfiles::idForRepo(const QList<Profile> &profiles, const QString &
     for (const Profile &profile : profiles) {
         if (profile.files.repo == repo)
             return profile.id;
-    }
-    return QString();
-}
-
-QString ModelProfiles::quantIdForFile(const QString &repo, const QString &fileName)
-{
-    if (repo.isEmpty() || fileName.isEmpty())
-        return QString();
-    const QString leaf = fileName.section(QLatin1Char('/'), -1);
-    for (const Profile &profile : instance()) {
-        if (profile.files.repo != repo)
-            continue;
-        for (const Quant &quant : profile.files.quants) {
-            if (quantStem(quant.file) == quantStem(leaf))
-                return quant.id;
-        }
     }
     return QString();
 }

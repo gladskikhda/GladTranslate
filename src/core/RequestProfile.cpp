@@ -55,7 +55,8 @@ bool RequestProfile::valueFromJson(const QJsonValue &value, RequestValueKind &ki
         return true;
     case QJsonValue::Array: {
         QStringList items;
-        for (const QJsonValue &item : value.toArray()) {
+        const QJsonArray arr = value.toArray();
+        for (const QJsonValue &item : arr) {
             if (!item.isString())
                 return false;
             items.append(item.toString());
@@ -81,7 +82,8 @@ QJsonValue RequestProfile::valueToJson(const QVariant &value)
         return QJsonValue(value.toDouble());
     case QMetaType::QStringList: {
         QJsonArray arr;
-        for (const QString &item : value.toStringList())
+        const QStringList list = value.toStringList();
+        for (const QString &item : list)
             arr.append(QJsonValue(item));
         return QJsonValue(arr);
     }
@@ -157,20 +159,23 @@ QList<RequestParameter> RequestProfile::parseParameters(const QJsonArray &array,
     for (const QJsonValue &entry : array) {
         if (!entry.isObject()) {
             error = trRequest("%1 parameter is not an object").arg(what);
-            return {};
+            out.clear();
+            return out;
         }
         const QJsonObject obj = entry.toObject();
         RequestParameter parameter;
         parameter.name = obj.value(QLatin1String(kNameKey)).toString();
         if (parameter.name.isEmpty()) {
             error = trRequest("%1 parameter has an empty name").arg(what);
-            return {};
+            out.clear();
+            return out;
         }
         if (obj.contains(QLatin1String(kOrderKey))) {
             parameter.order = obj.value(QLatin1String(kOrderKey)).toInt();
             if (parameter.order <= 0) {
                 error = trRequest("%1 parameter %2 has an invalid order").arg(what, parameter.name);
-                return {};
+                out.clear();
+                return out;
             }
         } else {
             parameter.order = fallbackOrder;
@@ -179,34 +184,47 @@ QList<RequestParameter> RequestProfile::parseParameters(const QJsonArray &array,
 
         if (!valueFromJson(obj.value(QLatin1String(kValueKey)), parameter.kind, parameter.value)) {
             error = trRequest("%1 parameter %2 has an unsupported value").arg(what, parameter.name);
-            return {};
+            out.clear();
+            return out;
         }
         parameter.description = obj.value(QLatin1String(kDescriptionKey)).toString();
 
-        const QJsonArray choices = obj.value(QLatin1String(kChoicesKey)).toArray();
-        for (const QJsonValue &choiceValue : choices) {
-            if (!choiceValue.isObject()) {
-                error = trRequest("%1 parameter %2 has a malformed choice").arg(what, parameter.name);
-                return {};
+        const QJsonValue choicesVal = obj.value(QLatin1String(kChoicesKey));
+        if (!choicesVal.isUndefined() && !choicesVal.isNull()) {
+            if (!choicesVal.isArray()) {
+                error = trRequest("%1 parameter %2 has non-array choices").arg(what, parameter.name);
+                out.clear();
+                return out;
             }
-            const QJsonObject choiceObject = choiceValue.toObject();
-            RequestParameterChoice choice;
-            choice.label = choiceObject.value(QLatin1String(kLabelKey)).toString();
-            if (choice.label.isEmpty()) {
-                error = trRequest("%1 parameter %2 has a choice without a label").arg(what, parameter.name);
-                return {};
+            const QJsonArray choices = choicesVal.toArray();
+            for (const QJsonValue &choiceValue : choices) {
+                if (!choiceValue.isObject()) {
+                    error = trRequest("%1 parameter %2 has a malformed choice").arg(what, parameter.name);
+                    out.clear();
+                    return out;
+                }
+                const QJsonObject choiceObject = choiceValue.toObject();
+                RequestParameterChoice choice;
+                choice.label = choiceObject.value(QLatin1String(kLabelKey)).toString();
+                if (choice.label.isEmpty()) {
+                    error = trRequest("%1 parameter %2 has a choice without a label").arg(what, parameter.name);
+                    out.clear();
+                    return out;
+                }
+                RequestValueKind choiceKind = RequestValueKind::Number;
+                if (!valueFromJson(choiceObject.value(QLatin1String(kValueKey)), choiceKind, choice.value) || choiceKind != parameter.kind) {
+                    error = trRequest("%1 parameter %2 has a choice with an unsupported value").arg(what, parameter.name);
+                    out.clear();
+                    return out;
+                }
+                parameter.choices.append(choice);
             }
-            RequestValueKind choiceKind = RequestValueKind::Number;
-            if (!valueFromJson(choiceObject.value(QLatin1String(kValueKey)), choiceKind, choice.value)) {
-                error = trRequest("%1 parameter %2 has a choice with an unsupported value").arg(what, parameter.name);
-                return {};
-            }
-            parameter.choices.append(choice);
         }
 
         if (names.contains(parameter.name)) {
             error = trRequest("%1 has a duplicate parameter: %2").arg(what, parameter.name);
-            return {};
+            out.clear();
+            return out;
         }
         names.insert(parameter.name);
         out.append(parameter);
@@ -216,16 +234,19 @@ QList<RequestParameter> RequestProfile::parseParameters(const QJsonArray &array,
 
 RequestProfile RequestProfile::fromJson(const QJsonObject &root, QString &error)
 {
-    if (!root.contains(QLatin1String(kParametersKey))) {
+    const QJsonValue paramsVal = root.value(QLatin1String(kParametersKey));
+    if (!paramsVal.isArray()) {
         error = trRequest("Request profile has no parameters array");
         return RequestProfile();
     }
 
-    RequestProfile profile;
-    profile.id = root.value(QLatin1String(kIdKey)).toString();
-    profile.parameters = parseParameters(root.value(QLatin1String(kParametersKey)).toArray(), error, trRequest("Request profile"));
+    QList<RequestParameter> parsed = parseParameters(paramsVal.toArray(), error, trRequest("Request profile"));
     if (!error.isEmpty())
         return RequestProfile();
+
+    RequestProfile profile;
+    profile.id = root.value(QLatin1String(kIdKey)).toString();
+    profile.parameters = std::move(parsed);
     profile.sortByOrder();
     return profile;
 }
@@ -262,30 +283,40 @@ QJsonObject RequestProfile::toJson() const
 QList<RequestProfile> RequestProfile::profilesFromJson(const QJsonObject &root, QString &error)
 {
     if (root.contains(QLatin1String(kProfilesKey))) {
-        const QJsonArray profiles = root.value(QLatin1String(kProfilesKey)).toArray();
+        const QJsonValue profilesVal = root.value(QLatin1String(kProfilesKey));
+        if (!profilesVal.isArray()) {
+            error = trRequest("Request profiles field is not an array");
+            return QList<RequestProfile>();
+        }
+        const QJsonArray profiles = profilesVal.toArray();
 
         QList<RequestProfile> out;
         QSet<QString> seen;
         for (const QJsonValue &entry : profiles) {
             if (!entry.isObject()) {
                 error = trRequest("Request profile is not an object");
-                return QList<RequestProfile>();
+                out.clear();
+                return out;
             }
             const QJsonObject obj = entry.toObject();
             const QString id = obj.value(QLatin1String(kIdKey)).toString();
             if (id.isEmpty()) {
                 error = trRequest("Request profile has an empty id");
-                return QList<RequestProfile>();
+                out.clear();
+                return out;
             }
             if (seen.contains(id)) {
                 error = trRequest("Request profile file has a duplicate profile: %1").arg(id);
-                return QList<RequestProfile>();
+                out.clear();
+                return out;
             }
             seen.insert(id);
 
             const RequestProfile profile = fromJson(obj, error);
-            if (!error.isEmpty())
-                return QList<RequestProfile>();
+            if (!error.isEmpty()) {
+                out.clear();
+                return out;
+            }
             out.append(profile);
         }
         return out;
@@ -312,19 +343,28 @@ RequestProfile RequestProfile::merge(const RequestProfile &defaults, const Reque
     for (const RequestParameter &d : defaults.parameters) {
         const auto it = userByName.constFind(d.name);
         if (it != userByName.constEnd()) {
-            RequestParameter p = it.value();
-            // The built-in profile owns the position, documentation and option set.
-            p.order = d.order;
-            p.description = d.description;
-            p.choices = d.choices;
-            out.parameters.append(p);
+            if (it.value().kind == d.kind) {
+                RequestParameter p = it.value();
+                // The built-in profile owns the position, documentation and option set.
+                p.order = d.order;
+                p.description = d.description;
+                p.choices = d.choices;
+                out.parameters.append(p);
+            } else {
+                out.parameters.append(d);
+            }
             userByName.remove(d.name);
         } else {
             out.parameters.append(d);
         }
     }
 
-    QList<RequestParameter> extra = userByName.values();
+    QList<RequestParameter> extra;
+    extra.reserve(userByName.size());
+    for (const RequestParameter &p : user.parameters) {
+        if (userByName.remove(p.name) > 0)
+            extra.append(p);
+    }
     std::stable_sort(extra.begin(), extra.end(), [](const RequestParameter &a, const RequestParameter &b) { return a.order < b.order; });
     out.parameters.append(extra);
 
