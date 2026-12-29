@@ -5,6 +5,8 @@ import QtQuick
 import GladTranslate
 
 QtObject {
+    id: root
+
     readonly property bool dark: UiController.dark
     readonly property string language: UiController.language
 
@@ -81,6 +83,7 @@ QtObject {
     readonly property int headingSize1: px(24)
 
     readonly property int iconSizeSmall: px(12)
+    readonly property int iconSizeControl: px(13)
     readonly property int iconSizeMedium: px(16)
     readonly property int iconSizeLarge: px(18)
     readonly property int iconSizeIndicator: px(24)

@@ -12,7 +12,7 @@ Rectangle {
 
     signal activated(int index)
 
-    readonly property int optionIconSize: 13
+    readonly property int optionIconSize: Theme.iconSizeControl
     readonly property int optionPadding: 10
 
     implicitWidth: row.implicitWidth + 4
@@ -83,7 +83,6 @@ Rectangle {
                     height: Math.max(root.optionIconSize, segmentLabel.implicitHeight)
 
                     Icon {
-                        id: segmentIcon
                         visible: segment.icon !== ""
                         name: segment.icon
                         size: root.optionIconSize
@@ -96,6 +95,7 @@ Rectangle {
                     Text {
                         id: segmentLabel
                         text: segment.label
+                        textFormat: Text.PlainText
                         font: Theme.body
                         color: segment.available ? Theme.textPrimary : Theme.textMuted
                         anchors.left: parent.left

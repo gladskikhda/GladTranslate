@@ -22,9 +22,23 @@ ListView {
         return (bytes / 1024).toFixed(1) + " KiB"
     }
 
-    property var activeRow: null
+    property int activeRowIndex: -1
+    property string activeRowTag: ""
+    property string activeRowBuild: ""
+    property bool activeRowBinaryFound: false
+    property bool activeRowActive: false
+
+    function clearActiveRow() {
+        root.activeRowIndex = -1
+        root.activeRowTag = ""
+        root.activeRowBuild = ""
+        root.activeRowBinaryFound = false
+        root.activeRowActive = false
+    }
 
     function showPopup(popup, button) {
+        if (!popup.parent)
+            return
         const margin = Theme.spacing
         const anchor = button.mapToItem(popup.parent, 0, button.height + 2)
         popup.x = Math.max(margin,
@@ -35,20 +49,27 @@ ListView {
         popup.open()
     }
 
-    function openRowMenu(rowItem, button) {
-        activeRow = rowItem
+    function openRowMenu(rowIndex, tag, build, binaryFound, active, button) {
+        root.activeRowIndex = rowIndex
+        root.activeRowTag = tag
+        root.activeRowBuild = build
+        root.activeRowBinaryFound = binaryFound
+        root.activeRowActive = active
         rowMenu.measureLabels()
         showPopup(rowMenu, button)
     }
 
-    Text {
-        id: fontProbe
-        visible: false
-        font.pixelSize: Theme.bodySmallSize
+    Connections {
+        target: RuntimeInstaller.installedBuilds
+        function onModelReset() {
+            rowMenu.close()
+            root.clearActiveRow()
+        }
     }
+
     FontMetrics {
         id: metrics
-        font: fontProbe.font
+        font: Theme.bodySmall
     }
 
     readonly property int sizeColumn: Math.ceil(metrics.advanceWidth("1023.9 GiB"))
@@ -155,7 +176,8 @@ ListView {
                     text: ""
                     subtle: true
                     enabled: !RuntimeInstaller.busy
-                    onClicked: root.openRowMenu(buildRow, menuButton)
+                    onClicked: root.openRowMenu(buildRow.index, buildRow.tag, buildRow.build,
+                                                buildRow.binaryFound, buildRow.active, menuButton)
 
                     Column {
                         anchors.centerIn: parent
@@ -184,6 +206,8 @@ ListView {
 
         property real labelColumn: 0
 
+        onClosed: root.clearActiveRow()
+
         function measureLabels() {
             let w = 0
             for (const label of [qsTr("Open folder"), qsTr("Delete build")]) {
@@ -205,13 +229,17 @@ ListView {
             spacing: 0
 
             MenuItem {
+                id: openFolderItem
                 width: rowMenu.availableWidth
                 height: Theme.controlHeight
                 text: ""
-                enabled: root.activeRow ? root.activeRow.binaryFound : false
+                enabled: root.activeRowIndex >= 0 && root.activeRowBinaryFound
                 onTriggered: {
+                    const idx = root.activeRowIndex
                     rowMenu.close()
-                    const err = RuntimeInstaller.openBuildFolder(root.activeRow.index)
+                    if (idx < 0)
+                        return
+                    const err = RuntimeInstaller.openBuildFolder(idx)
                     if (err.length)
                         root.actionError(err)
                 }
@@ -222,20 +250,24 @@ ListView {
                     anchors.verticalCenter: parent.verticalCenter
                     wrapMode: Text.NoWrap
                     font.pixelSize: Theme.bodySize
-                    color: parent.enabled ? Theme.textPrimary : Theme.textMuted
+                    color: openFolderItem.enabled ? Theme.textPrimary : Theme.textMuted
                     text: qsTr("Open folder")
                 }
             }
             MenuItem {
+                id: deleteBuildItem
                 width: rowMenu.availableWidth
                 height: Theme.controlHeight
                 text: ""
-                enabled: root.activeRow ? !root.activeRow.active && !RuntimeInstaller.busy : false
+                enabled: root.activeRowTag.length > 0 && !root.activeRowActive && !RuntimeInstaller.busy
                 onTriggered: {
+                    const tag = root.activeRowTag
+                    const build = root.activeRowBuild
                     rowMenu.close()
-                    deleteBuildDialog.pendingTag = root.activeRow.tag
-                    deleteBuildDialog.pendingLabel = root.activeRow.build.length
-                            ? root.activeRow.build : root.activeRow.tag
+                    if (!tag.length)
+                        return
+                    deleteBuildDialog.pendingTag = tag
+                    deleteBuildDialog.pendingLabel = build.length ? build : tag
                     deleteBuildDialog.open()
                 }
 
@@ -245,7 +277,7 @@ ListView {
                     anchors.verticalCenter: parent.verticalCenter
                     wrapMode: Text.NoWrap
                     font.pixelSize: Theme.bodySize
-                    color: parent.enabled ? Theme.textPrimary : Theme.textMuted
+                    color: deleteBuildItem.enabled ? Theme.textPrimary : Theme.textMuted
                     text: qsTr("Delete build")
                 }
             }
@@ -263,8 +295,6 @@ ListView {
         property string pendingTag: ""
         property string pendingLabel: ""
 
-        onOpened: deleteButton.forceActiveFocus()
-
         contentItem: LLOLabel {
             width: deleteBuildDialog.availableWidth
             wrapMode: Text.WordWrap
@@ -273,36 +303,15 @@ ListView {
             text: qsTr("%1 will be deleted from disk.").arg(deleteBuildDialog.pendingLabel)
         }
 
-        footer: Item {
-            implicitHeight: buttons.implicitHeight + Theme.spacingLarge
-
-            RowLayout {
-                id: buttons
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                anchors.leftMargin: Theme.spacingLarge
-                anchors.rightMargin: Theme.spacingLarge
-                anchors.bottomMargin: Theme.spacing
-                spacing: Theme.spacing
-
-                Item { Layout.fillWidth: true }
-                LLOButton {
-                    text: qsTr("Cancel")
-                    onClicked: deleteBuildDialog.close()
-                }
-                LLOButton {
-                    id: deleteButton
-                    text: qsTr("Delete")
-                    emphasis: true
-                    Keys.onEscapePressed: deleteBuildDialog.close()
-                    onClicked: {
-                        const err = RuntimeInstaller.removeBuild(deleteBuildDialog.pendingTag)
-                        deleteBuildDialog.close()
-                        if (err.length)
-                            root.actionError(err)
-                    }
-                }
+        footer: DialogButtons {
+            cancelText: qsTr("Cancel")
+            acceptText: qsTr("Delete")
+            onRejected: deleteBuildDialog.close()
+            onAccepted: {
+                const err = RuntimeInstaller.removeBuild(deleteBuildDialog.pendingTag)
+                deleteBuildDialog.close()
+                if (err.length)
+                    root.actionError(err)
             }
         }
     }

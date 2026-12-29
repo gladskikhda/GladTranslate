@@ -25,12 +25,16 @@ Item {
         spacing: Theme.spacingSmall
 
         Item {
+            id: headerRow
             Layout.fillWidth: true
-            implicitHeight: headerValue.implicitHeight
+            implicitHeight: Math.max(headerName.implicitHeight, headerValue.implicitHeight, headerDesc.implicitHeight)
 
             LLOLabel {
+                id: headerName
                 anchors.left: parent.left
-                width: parent.width * root.nameWidth
+                width: headerRow.width * root.nameWidth
+                elide: Text.ElideRight
+                wrapMode: Text.NoWrap
                 font.pixelSize: Theme.footnoteSize
                 color: Theme.textMuted
                 text: qsTr("Parameter")
@@ -38,16 +42,21 @@ Item {
             LLOLabel {
                 id: headerValue
                 anchors.left: parent.left
-                anchors.leftMargin: parent.width * root.nameWidth + Theme.spacing
-                width: parent.width * root.valueWidth
+                anchors.leftMargin: headerRow.width * root.nameWidth + Theme.spacing
+                width: headerRow.width * root.valueWidth
+                elide: Text.ElideRight
+                wrapMode: Text.NoWrap
                 font.pixelSize: Theme.footnoteSize
                 color: Theme.textMuted
                 text: qsTr("Value")
             }
             LLOLabel {
+                id: headerDesc
                 anchors.left: headerValue.right
                 anchors.leftMargin: Theme.spacing
                 anchors.right: parent.right
+                elide: Text.ElideRight
+                wrapMode: Text.NoWrap
                 font.pixelSize: Theme.footnoteSize
                 color: Theme.textMuted
                 text: qsTr("Description")
@@ -77,11 +86,16 @@ Item {
                 implicitHeight: Math.max(Theme.controlHeight,
                                          descriptionLabel.implicitHeight)
 
+                onChoiceIndexChanged: {
+                    if (paramRow.choices.length > 0 && choiceBox.currentIndex !== paramRow.choiceIndex)
+                        choiceBox.currentIndex = paramRow.choiceIndex
+                }
+
                 LLOLabel {
                     id: nameLabel
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width * root.nameWidth
+                    width: paramRow.width * root.nameWidth
                     elide: Text.ElideRight
                     wrapMode: Text.NoWrap
                     font.pixelSize: Theme.bodySmallSize
@@ -89,49 +103,51 @@ Item {
                     text: paramRow.model.name
                 }
 
-                TextField {
-                    id: valueField
+                Item {
+                    id: valueColumn
                     anchors.left: nameLabel.right
                     anchors.leftMargin: Theme.spacing
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width * root.valueWidth
-                    implicitHeight: Theme.controlHeight
-                    font.pixelSize: Theme.bodySmallSize
-                    selectByMouse: true
-                    placeholderText: root.valuePlaceholder
-                    text: paramRow.model.valueText
-                    visible: paramRow.choices.length === 0
+                    width: paramRow.width * root.valueWidth
+                    height: Theme.controlHeight
 
-                    onEditingFinished: {
-                        if (text === paramRow.model.valueText)
-                            return
-                        if (root.setValue && !root.setValue(paramRow.index, text))
+                    TextField {
+                        id: valueField
+                        anchors.fill: parent
+                        implicitHeight: Theme.controlHeight
+                        font.pixelSize: Theme.bodySmallSize
+                        selectByMouse: true
+                        placeholderText: root.valuePlaceholder
+                        text: paramRow.model.valueText
+                        visible: paramRow.choices.length === 0
+
+                        onEditingFinished: {
+                            if (text !== paramRow.model.valueText && root.setValue)
+                                root.setValue(paramRow.index, text)
+                            // Re-establish binding unconditionally so canonical formatting and future model updates flow back.
                             text = Qt.binding(() => paramRow.model.valueText)
-                    }
-                }
-
-                LLOComboBox {
-                    id: choiceBox
-                    anchors.left: nameLabel.right
-                    anchors.leftMargin: Theme.spacing
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width * root.valueWidth
-                    visible: paramRow.choices.length > 0
-                    model: paramRow.choices
-                    textRole: "label"
-                    valueRole: "value"
-
-                    Component.onCompleted: currentIndex = paramRow.choiceIndex
-                    onActivated: (index) => {
-                        const choice = paramRow.choices[index]
-                        if (root.setValue && !root.setValue(paramRow.index, choice.value))
-                            choiceBox.currentIndex = paramRow.choiceIndex
+                        }
                     }
 
-                    Connections {
-                        target: root.model
-                        function onDataChanged(topLeft, bottomRight, roles) {
-                            if (topLeft.row <= paramRow.index && paramRow.index <= bottomRight.row)
+                    LLOComboBox {
+                        id: choiceBox
+                        anchors.fill: parent
+                        visible: paramRow.choices.length > 0
+                        model: paramRow.choices
+                        textRole: "label"
+                        valueRole: "value"
+
+                        Component.onCompleted: {
+                            if (paramRow.choices.length > 0)
+                                currentIndex = paramRow.choiceIndex
+                        }
+                        onModelChanged: {
+                            if (paramRow.choices.length > 0)
+                                currentIndex = paramRow.choiceIndex
+                        }
+                        onActivated: (index) => {
+                            const choice = paramRow.choices[index]
+                            if (choice && root.setValue && !root.setValue(paramRow.index, choice.value))
                                 choiceBox.currentIndex = paramRow.choiceIndex
                         }
                     }
@@ -139,7 +155,7 @@ Item {
 
                 LLOLabel {
                     id: descriptionLabel
-                    anchors.left: valueField.right
+                    anchors.left: valueColumn.right
                     anchors.leftMargin: Theme.spacing
                     anchors.right: parent.right
                     anchors.rightMargin: Theme.spacing

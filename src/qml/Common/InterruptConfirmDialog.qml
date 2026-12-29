@@ -17,7 +17,7 @@ Dialog {
     parent: Overlay.overlay
     modal: true
     anchors.centerIn: parent
-    width: 420
+    implicitWidth: 420
     standardButtons: Dialog.NoButton
 
     background: Rectangle {

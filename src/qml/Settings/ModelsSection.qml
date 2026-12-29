@@ -668,7 +668,7 @@ Item {
                         keySet: Settings.hfTokenSet
                         revealed: root.revealHfToken
                         emptyHint: qsTr("optional token for gated repositories")
-                        commit: function(text) { Settings.setHfToken(text) }
+                        onCommitted: (text) => Settings.setHfToken(text)
                         onTyped: if (!root.loading) root.edited()
                     }
                 }

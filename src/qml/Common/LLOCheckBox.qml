@@ -25,6 +25,7 @@ CheckBox {
         Text {
             anchors.centerIn: parent
             text: "\u2713"
+            textFormat: Text.PlainText
             visible: control.checked
             font.pixelSize: Theme.footnoteSize
             font.bold: true
@@ -34,6 +35,7 @@ CheckBox {
 
     contentItem: Text {
         text: control.text
+        textFormat: Text.PlainText
         font: control.font
         color: control.enabled ? Theme.textPrimary : Theme.textMuted
         verticalAlignment: Text.AlignVCenter

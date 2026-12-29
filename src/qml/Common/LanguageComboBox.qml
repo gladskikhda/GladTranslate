@@ -207,7 +207,6 @@ FocusScope {
     }
 
     Rectangle {
-        id: frame
         anchors.fill: parent
         radius: Theme.controlRadius
         color: langPopup.opened ? Theme.surfaceAlt
@@ -311,6 +310,7 @@ FocusScope {
             anchors.verticalCenter: parent.verticalCenter
             visible: !input.activeFocus
             text: root.labelForCode(root.currentCode)
+            textFormat: Text.PlainText
             font: Theme.body
             color: root.enabled ? Theme.textPrimary : Theme.textMuted
             elide: Text.ElideRight
@@ -426,6 +426,7 @@ FocusScope {
 
                     contentItem: Text {
                         text: entry.modelData.label || ""
+                        textFormat: Text.PlainText
                         font: Theme.body
                         color: Theme.textPrimary
                         verticalAlignment: Text.AlignVCenter

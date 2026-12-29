@@ -36,6 +36,7 @@ TabBar {
 
         contentItem: Text {
             text: tabItem.text
+            textFormat: Text.PlainText
             font.pixelSize: Theme.bodySmallSize
             font.bold: tabItem.checked
             color: tabItem.checked ? Theme.textPrimary : Theme.textSecondary

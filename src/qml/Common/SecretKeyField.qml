@@ -10,12 +10,12 @@ RowLayout {
     id: root
 
     property bool keySet: false
-    property var commit: function(text) {}
     property string emptyHint: qsTr("the shared key")
     property bool revealed: false
 
     readonly property string maskText: "••••••••"
 
+    signal committed(string plainText)
     signal typed(string plainText)
 
     property bool edited: false
@@ -36,7 +36,7 @@ RowLayout {
 
     function save() {
         if (root.edited)
-            root.commit(plainText(keyField.text))
+            root.committed(plainText(keyField.text))
         keyField.text = root.keySet ? root.maskText : ""
         root.edited = false
     }

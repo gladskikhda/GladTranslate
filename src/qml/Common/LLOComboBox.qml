@@ -26,15 +26,20 @@ ComboBox {
         return Math.ceil(Math.max(fontMetrics.advanceWidth(text), fontMetrics.boundingRect(text).width))
     }
 
-    readonly property real widestTextWidth: {
-        // Read model, textRole, count, and displayText so the binding re-evaluates on updates.
+    readonly property real widestItemWidth: {
+        // Read model, textRole, and count so the binding re-evaluates on model updates only.
         const _m = control.model
         const _r = control.textRole
         const n = control.count
-        let maxW = control.measureTextWidth(control.displayText)
+        let maxW = 0
         for (let i = 0; i < n; ++i)
             maxW = Math.max(maxW, control.measureTextWidth(control.textAt(i)))
-        return maxW > 0 ? maxW + 4 : 0
+        return maxW
+    }
+
+    readonly property real widestTextWidth: {
+        const w = control.count > 0 ? control.widestItemWidth : control.measureTextWidth(control.displayText)
+        return w > 0 ? w + 4 : 0
     }
 
     background: Rectangle {
@@ -48,6 +53,7 @@ ComboBox {
 
     contentItem: Text {
         text: control.displayText
+        textFormat: Text.PlainText
         font: control.font
         color: control.enabled ? Theme.textPrimary : Theme.textMuted
         verticalAlignment: Text.AlignVCenter
@@ -84,6 +90,7 @@ ComboBox {
 
         contentItem: Text {
             text: entry.text
+            textFormat: Text.PlainText
             font: entry.font
             color: Theme.textPrimary
             verticalAlignment: Text.AlignVCenter

@@ -15,13 +15,14 @@ Item {
     property color color: Theme.textPrimary
     property int size: Theme.iconSizeLarge
 
-    width: root.size
-    height: root.size
+    implicitWidth: root.size
+    implicitHeight: root.size
 
     Image {
         id: glyph
         anchors.fill: parent
         source: root.name ? "qrc:/icons/ui/" + root.name + ".svg" : ""
+        sourceSize: Qt.size(Math.max(1, root.size * 2), Math.max(1, root.size * 2))
         visible: false
         fillMode: Image.PreserveAspectFit
         mipmap: true
