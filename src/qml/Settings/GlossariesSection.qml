@@ -11,7 +11,9 @@ import "../Common"
 Item {
     id: root
 
+    property bool windowVisible: true
     property string currentGlossaryId: ""
+    property string currentGlossaryName: ""
     property bool syncing: false
     property int pendingFocusRow: -1
 
@@ -44,12 +46,13 @@ Item {
 
         if (targetRow >= 0) {
             glossaryCombo.currentIndex = targetRow
-            const idRole = list.index(targetRow, 0)
-            const id = list.data(idRole, 256 + 1) || ""
-            root.currentGlossaryId = id
+            const modelIdx = list.index(targetRow, 0)
+            root.currentGlossaryId = list.data(modelIdx, Qt.UserRole + 1) || ""
+            root.currentGlossaryName = list.data(modelIdx, Qt.UserRole + 2) || ""
         } else {
             glossaryCombo.currentIndex = -1
             root.currentGlossaryId = ""
+            root.currentGlossaryName = ""
         }
         loadEntriesForCurrent()
         root.syncing = false
@@ -83,6 +86,9 @@ Item {
         }
         root.syncing = true
         Glossaries.updateEntriesVariant(root.currentGlossaryId, list)
+        const restoredRow = Glossaries.listModel.rowOfId(root.currentGlossaryId)
+        if (restoredRow >= 0 && glossaryCombo.currentIndex !== restoredRow)
+            glossaryCombo.currentIndex = restoredRow
         root.syncing = false
     }
 
@@ -113,20 +119,18 @@ Item {
         saveEntries()
     }
 
-    function currentGlossaryName() {
-        const list = Glossaries.listModel
-        const row = list.rowOfId(root.currentGlossaryId)
-        if (row < 0)
-            return ""
-        return list.data(list.index(row, 0), 256 + 2) || ""
-    }
-
     Connections {
         target: Glossaries
+        enabled: root.windowVisible && root.visible
         function onGlossariesChanged() {
             if (!root.syncing)
                 root.syncGlossarySelection(root.currentGlossaryId)
         }
+    }
+
+    onVisibleChanged: {
+        if (root.windowVisible && root.visible)
+            root.syncGlossarySelection(root.currentGlossaryId)
     }
 
     ColumnLayout {
@@ -140,22 +144,24 @@ Item {
             LLOComboBox {
                 id: glossaryCombo
                 Layout.fillWidth: true
-                Layout.minimumWidth: 160
+                Layout.minimumWidth: 140
                 model: Glossaries.listModel
                 textRole: "name"
-                valueRole: "id"
+                valueRole: "glossaryId"
                 enabled: Glossaries.listModel.count > 0
                 onActivated: (idx) => {
                     if (idx >= 0) {
                         root.flushActiveEdit()
-                        const id = Glossaries.listModel.data(Glossaries.listModel.index(idx, 0), 256 + 1) || ""
-                        root.currentGlossaryId = id
+                        const modelIdx = Glossaries.listModel.index(idx, 0)
+                        root.currentGlossaryId = Glossaries.listModel.data(modelIdx, Qt.UserRole + 1) || ""
+                        root.currentGlossaryName = Glossaries.listModel.data(modelIdx, Qt.UserRole + 2) || ""
                         root.loadEntriesForCurrent()
                     }
                 }
             }
 
             LLOButton {
+                Layout.minimumWidth: implicitWidth
                 text: qsTr("+ New")
                 onClicked: {
                     newGlossaryField.text = ""
@@ -163,32 +169,35 @@ Item {
                 }
             }
             LLOButton {
+                Layout.minimumWidth: implicitWidth
                 text: qsTr("Rename")
                 enabled: root.hasGlossary
                 onClicked: {
-                    renameGlossaryField.text = root.currentGlossaryName()
+                    renameGlossaryField.text = root.currentGlossaryName
                     renameGlossaryDialog.open()
                 }
             }
-            LLOButton {
-                text: qsTr("Import")
+            IconToolButton {
+                iconName: "folder"
                 ToolTip.visible: hovered
-                ToolTip.text: qsTr("Load a glossary from a .tsv, .csv, or .json file")
+                ToolTip.text: qsTr("Import glossary (.tsv, .csv, .json)")
                 onClicked: importDialog.open()
             }
-            LLOButton {
-                text: qsTr("Export")
+            IconToolButton {
+                iconName: "upload"
                 enabled: root.hasGlossary
                 ToolTip.visible: hovered
-                ToolTip.text: qsTr("Export the selected glossary to a .tsv, .csv, or .json file")
+                ToolTip.text: qsTr("Export glossary (.tsv, .csv, .json)")
                 onClicked: {
                     root.flushActiveEdit()
                     exportDialog.open()
                 }
             }
-            LLOButton {
-                text: qsTr("Delete")
+            IconToolButton {
+                iconName: "trash-2"
                 enabled: root.hasGlossary
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Delete glossary")
                 onClicked: deleteGlossaryDialog.open()
             }
         }
@@ -466,7 +475,7 @@ Item {
             width: deleteGlossaryDialog.availableWidth
             wrapMode: Text.WordWrap
             color: Theme.textPrimary
-            text: qsTr("Delete \"%1\" and all its entries? This cannot be undone.").arg(root.currentGlossaryName())
+            text: qsTr("Delete \"%1\" and all its entries? This cannot be undone.").arg(root.currentGlossaryName)
         }
 
         footer: DialogButtons {

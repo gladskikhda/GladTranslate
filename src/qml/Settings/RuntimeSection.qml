@@ -10,7 +10,9 @@ import "../Common"
 Item {
     id: root
 
+    property bool windowVisible: true
     signal edited()
+    signal saveConfirmed()
 
     property var applySnapshot: null
 
@@ -43,9 +45,12 @@ Item {
         Runtime.refreshSingleInstanceLock()
     }
 
+    function confirmSave() {
+        return launchTab.confirmSave()
+    }
+
     function saveValues() {
-        if (!launchTab.saveValues())
-            return false
+        launchTab.saveValues()
         rtTab.saveValues()
         return true
     }
@@ -96,8 +101,10 @@ Item {
                 id: launchTab
                 anchors.fill: parent
                 visible: tabBar.currentIndex === 1
+                activeVisible: root.windowVisible && root.visible && tabBar.currentIndex === 1
                 mode: Settings.connectionMode
                 onEdited: root.edited()
+                onSaveConfirmed: root.saveConfirmed()
             }
         }
     }

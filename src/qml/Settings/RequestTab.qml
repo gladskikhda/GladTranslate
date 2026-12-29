@@ -22,11 +22,6 @@ Item {
         RequestProfiles.selectDraftProfile(root.profileId)
     }
 
-    function saveValues() {
-        RequestProfiles.saveDraft()
-        return true
-    }
-
     function resetValues() {
         RequestProfiles.loadDefaultDraft()
     }

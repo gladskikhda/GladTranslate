@@ -13,17 +13,16 @@ Item {
     implicitWidth: menuButton.implicitWidth
     implicitHeight: menuButton.implicitHeight
 
-    Text {
-        id: fontProbe
-        visible: false
-        font.pixelSize: Theme.bodySize
-    }
     FontMetrics {
         id: metrics
-        font: fontProbe.font
+        font: Theme.body
     }
 
+    // Track catalog and installed-build changes so Q_INVOKABLE release lookups stay reactive.
+    readonly property string catalogRevision: RuntimeInstaller.checkedAtLabel + "|" + RuntimeInstaller.candidateTag + "|" + RuntimeInstaller.releaseCount
+
     readonly property int listWidth: {
+        const _rev = root.catalogRevision
         let widest = 0
         for (let i = 0; i < RuntimeInstaller.releaseCount; ++i) {
             widest = Math.max(widest,
@@ -35,6 +34,8 @@ Item {
     }
 
     function open() {
+        if (!versionMenu.parent)
+            return
         const margin = Theme.spacing
         const anchor = menuButton.mapToItem(versionMenu.parent, 0, menuButton.height + 2)
         versionMenu.x = Math.max(margin,
@@ -92,6 +93,7 @@ Item {
             Repeater {
                 model: RuntimeInstaller.releaseCount
                 delegate: MenuItem {
+                    id: releaseItem
                     required property int index
 
                     width: versionMenuContent.width
@@ -99,7 +101,7 @@ Item {
                     text: ""
                     onTriggered: {
                         versionMenu.close()
-                        RuntimeInstaller.selectedRelease = index
+                        RuntimeInstaller.selectedRelease = releaseItem.index
                     }
 
                     contentItem: RowLayout {
@@ -108,16 +110,17 @@ Item {
                         LLOLabel {
                             font.pixelSize: Theme.bodySize
                             color: Theme.textPrimary
-                            text: RuntimeInstaller.releaseTag(index)
+                            text: root.catalogRevision.length >= 0 ? RuntimeInstaller.releaseTag(releaseItem.index) : ""
                         }
                         Item { Layout.fillWidth: true }
                         LLOLabel {
                             font.pixelSize: Theme.bodySize
                             color: Theme.textMuted
-                            text: RuntimeInstaller.releaseDate(index)
+                            text: root.catalogRevision.length >= 0 ? RuntimeInstaller.releaseDate(releaseItem.index) : ""
                         }
                         LLOLabel {
-                            visible: RuntimeInstaller.releaseIsActive(index)
+                            visible: RuntimeInstaller.installedBuild.length > 0 && root.catalogRevision.length >= 0
+                                     && RuntimeInstaller.releaseIsActive(releaseItem.index)
                             font.pixelSize: Theme.bodySize
                             color: Theme.success
                             text: qsTr("· active")

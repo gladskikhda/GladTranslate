@@ -10,13 +10,17 @@ import "../Common"
 Item {
     id: root
 
+    property bool windowVisible: true
+
     signal edited()
     signal runtimeSectionRequested()
+    signal saveConfirmed()
 
     property string selectedKey: ""
     property string selectedQuantId: ""
     property var quantOptions: []
     property bool loading: false
+    property bool missingConfirmed: false
     property bool revealHfToken: false
     property string downloadingKey: ""
     property string downloadingQuantId: ""
@@ -61,6 +65,7 @@ Item {
 
     function loadValues() {
         root.loading = true
+        root.missingConfirmed = false
         root.downloadBusyError = ""
         root.modelFilesError = ""
         if (!root.installerActive) {
@@ -142,34 +147,61 @@ Item {
         updateQuantsForKey(root.selectedKey, root.selectedQuantId)
     }
 
-    function saveValues() {
-        hfTokenField.save()
+    function confirmSave() {
         root.downloadBusyError = ""
         if (Settings.connectionMode === "external")
             return true
         if (root.selectedKey.length === 0 || root.selectedQuantId.length === 0)
             return true
-        if (root.selectedQuantDownloading || root.selectedQuantActive)
+        if (root.selectedQuantDownloading || root.selectedQuantActive || root.selectedQuantInstalled)
             return true
-        if (!root.selectedQuantInstalled && root.installerActive) {
+        if (root.installerActive) {
             root.downloadBusyError = qsTr("Wait for the current download to finish or cancel it before selecting another model to download.")
             return false
         }
-
-        const missing = ModelInstaller.applyTaskChoices([{
-            task: "translate",
-            key: root.selectedKey,
-            quantId: root.selectedQuantId
-        }])
-        if (missing.length > 0) {
-            missingDialog.items = missing
+        if (!root.missingConfirmed) {
+            const row = root.translateModel ? root.translateModel.rowFor(root.selectedKey) : null
+            const title = (row && row.title) ? row.title : root.selectedKey
+            const size = (root.currentQuant && root.currentQuant.size) ? root.currentQuant.size : 0
+            missingDialog.items = [{
+                key: root.selectedKey,
+                model: title,
+                quantId: root.selectedQuantId,
+                size: size
+            }]
             missingDialog.open()
             return false
         }
         return true
     }
 
+    function saveValues() {
+        hfTokenField.save()
+        root.downloadBusyError = ""
+        const confirmed = root.missingConfirmed
+        root.missingConfirmed = false
+        if (Settings.connectionMode === "external")
+            return true
+        if (root.selectedKey.length === 0 || root.selectedQuantId.length === 0)
+            return true
+        if (root.selectedQuantDownloading || root.selectedQuantActive)
+            return true
+
+        const missing = ModelInstaller.applyTaskChoices([{
+            task: "translate",
+            key: root.selectedKey,
+            quantId: root.selectedQuantId
+        }])
+        if (missing.length > 0 && confirmed) {
+            root.downloadingKey = missing[0].key
+            root.downloadingQuantId = missing[0].quantId
+            ModelInstaller.queueTaskInstalls(missing)
+        }
+        return true
+    }
+
     function cancelValues() {
+        root.missingConfirmed = false
         root.downloadBusyError = ""
         root.modelFilesError = ""
         hfTokenField.load()
@@ -180,8 +212,14 @@ Item {
         root.loadValues()
     }
 
+    onVisibleChanged: {
+        if (root.windowVisible && root.visible && !root.loading)
+            root.refreshSelectedQuants()
+    }
+
     Connections {
         target: Settings
+        enabled: root.windowVisible && root.visible
         function onConnectionModeChanged() {
             if (!root.loading)
                 root.syncFromInstaller()
@@ -194,6 +232,7 @@ Item {
 
     Connections {
         target: ModelInstaller
+        enabled: root.windowVisible && root.visible
         function onInstalledChanged() {
             root.refreshSelectedQuants()
         }
@@ -313,6 +352,7 @@ Item {
                                 onClicked: {
                                     if (root.selectedKey !== modelRow.key) {
                                         root.selectedKey = modelRow.key
+                                        root.missingConfirmed = false
                                         root.downloadBusyError = ""
                                         root.updateQuantsForKey(modelRow.key, "")
                                         if (!root.loading)
@@ -361,7 +401,7 @@ Item {
                                     ToolButton {
                                         visible: modelRow.hasInstalled
                                         implicitWidth: leftPadding + rightPadding + contentItem.implicitWidth
-                                        implicitHeight: Math.max(28, topPadding + bottomPadding + contentItem.implicitHeight)
+                                        implicitHeight: Math.max(Theme.controlHeight, topPadding + bottomPadding + contentItem.implicitHeight)
                                         onClicked: {
                                             root.modelFilesError = ""
                                             const qid = (modelRow.isSelected && root.selectedQuantInstalled)
@@ -388,7 +428,7 @@ Item {
                                     ToolButton {
                                         visible: modelRow.hasInstalled
                                         implicitWidth: leftPadding + rightPadding + contentItem.implicitWidth
-                                        implicitHeight: Math.max(28, topPadding + bottomPadding + contentItem.implicitHeight)
+                                        implicitHeight: Math.max(Theme.controlHeight, topPadding + bottomPadding + contentItem.implicitHeight)
                                         onClicked: {
                                             root.modelFilesError = ""
                                             const multi = modelRow.installedQuants.length > 1
@@ -422,7 +462,7 @@ Item {
                                     }
                                     ToolButton {
                                         implicitWidth: leftPadding + rightPadding + contentItem.implicitWidth
-                                        implicitHeight: Math.max(28, topPadding + bottomPadding + contentItem.implicitHeight)
+                                        implicitHeight: Math.max(Theme.controlHeight, topPadding + bottomPadding + contentItem.implicitHeight)
                                         onClicked: requestParamsPopup.openForProfile(modelRow.key, modelRow.title)
                                         ToolTip.visible: hovered
                                         ToolTip.text: qsTr("Request parameters")
@@ -461,111 +501,115 @@ Item {
                                     text: qsTr("Downloaded: %1").arg(modelRow.installedSummary)
                                 }
 
-                                RowLayout {
+                                Loader {
                                     Layout.fillWidth: true
-                                    visible: modelRow.isSelected && root.quantOptions.length > 0
-                                    spacing: Theme.spacingSmall
+                                    active: modelRow.isSelected && root.quantOptions.length > 0
+                                    visible: active
+                                    sourceComponent: RowLayout {
+                                        spacing: Theme.spacingSmall
 
-                                    LLOLabel {
-                                        text: qsTr("Quantization")
-                                        font.pixelSize: Theme.bodySmallSize
-                                        color: Theme.textSecondary
-                                    }
-
-                                    LLOComboBox {
-                                        id: quantCombo
-                                        Layout.minimumWidth: 160
-                                        model: {
-                                            const labels = []
-                                            for (const q of root.quantOptions) {
-                                                let label = q.id
-                                                if (q.size > 0)
-                                                    label += " · " + root.fmtBytes(q.size)
-                                                if (q.installed)
-                                                    label += " (" + qsTr("installed") + ")"
-                                                labels.push(label)
-                                            }
-                                            return labels
+                                        LLOLabel {
+                                            text: qsTr("Quantization")
+                                            font.pixelSize: Theme.bodySmallSize
+                                            color: Theme.textSecondary
                                         }
-                                        function syncIndex() {
-                                            for (let i = 0; i < root.quantOptions.length; ++i) {
-                                                if (root.quantOptions[i].id === root.selectedQuantId) {
-                                                    currentIndex = i
-                                                    return
+
+                                        LLOComboBox {
+                                            id: quantCombo
+                                            Layout.minimumWidth: 160
+                                            model: {
+                                                const labels = []
+                                                for (const q of root.quantOptions) {
+                                                    let label = q.id
+                                                    if (q.size > 0)
+                                                        label += " · " + root.fmtBytes(q.size)
+                                                    if (q.installed)
+                                                        label += " (" + qsTr("installed") + ")"
+                                                    labels.push(label)
+                                                }
+                                                return labels
+                                            }
+                                            function syncIndex() {
+                                                for (let i = 0; i < root.quantOptions.length; ++i) {
+                                                    if (root.quantOptions[i].id === root.selectedQuantId) {
+                                                        currentIndex = i
+                                                        return
+                                                    }
+                                                }
+                                                currentIndex = root.quantOptions.length > 0 ? 0 : -1
+                                            }
+                                            Component.onCompleted: syncIndex()
+                                            onModelChanged: syncIndex()
+                                            Connections {
+                                                target: root
+                                                function onSelectedQuantIdChanged() { quantCombo.syncIndex() }
+                                                function onQuantOptionsChanged() { quantCombo.syncIndex() }
+                                            }
+                                            onActivated: (idx) => {
+                                                const q = root.quantOptions[idx]
+                                                if (q) {
+                                                    root.selectedQuantId = q.id
+                                                    root.missingConfirmed = false
+                                                    root.downloadBusyError = ""
+                                                    if (!root.loading)
+                                                        root.edited()
                                                 }
                                             }
-                                            currentIndex = root.quantOptions.length > 0 ? 0 : -1
                                         }
-                                        Component.onCompleted: syncIndex()
-                                        onModelChanged: syncIndex()
-                                        Connections {
-                                            target: root
-                                            function onSelectedQuantIdChanged() { quantCombo.syncIndex() }
-                                            function onQuantOptionsChanged() { quantCombo.syncIndex() }
+
+                                        ToolButton {
+                                            visible: root.selectedQuantInstalled && modelRow.installedQuants.length > 1
+                                            implicitWidth: leftPadding + rightPadding + contentItem.implicitWidth
+                                            implicitHeight: Math.max(Theme.controlHeight, topPadding + bottomPadding + contentItem.implicitHeight)
+                                            onClicked: {
+                                                root.modelFilesError = ""
+                                                deleteFileDialog.deleteMode = "quant"
+                                                deleteFileDialog.modelKey = modelRow.key
+                                                deleteFileDialog.quantId = root.selectedQuantId
+                                                deleteFileDialog.subject = modelRow.title + " · " + root.selectedQuantId
+                                                deleteFileDialog.quantCount = 1
+                                                deleteFileDialog.isActive = root.selectedQuantActive
+                                                deleteFileDialog.open()
+                                            }
+                                            ToolTip.visible: hovered
+                                            ToolTip.text: qsTr("Delete %1").arg(root.selectedQuantId)
+
+                                            contentItem: Item {
+                                                implicitWidth: quantTrashIcon.size
+                                                implicitHeight: quantTrashIcon.size
+
+                                                Icon {
+                                                    id: quantTrashIcon
+                                                    anchors.centerIn: parent
+                                                    name: "trash-2"
+                                                    size: Theme.iconSizeMedium
+                                                    color: Theme.textSecondary
+                                                }
+                                            }
                                         }
-                                        onActivated: (idx) => {
-                                            const q = root.quantOptions[idx]
-                                            if (q) {
-                                                root.selectedQuantId = q.id
+
+                                        Item { Layout.fillWidth: true }
+
+                                        LLOButton {
+                                            text: root.selectedQuantDownloading
+                                                  ? qsTr("Downloading…")
+                                                  : (root.selectedQuantActive
+                                                     ? qsTr("Active")
+                                                     : (root.selectedQuantInstalled ? qsTr("Use selected") : qsTr("Download")))
+                                            emphasis: !root.selectedQuantActive && !root.selectedQuantDownloading
+                                            enabled: !root.installerActive && !root.selectedQuantActive && root.selectedQuantId.length > 0
+                                            onClicked: {
                                                 root.downloadBusyError = ""
-                                                if (!root.loading)
-                                                    root.edited()
-                                            }
-                                        }
-                                    }
-
-                                    ToolButton {
-                                        visible: root.selectedQuantInstalled && modelRow.installedQuants.length > 1
-                                        implicitWidth: leftPadding + rightPadding + contentItem.implicitWidth
-                                        implicitHeight: Math.max(28, topPadding + bottomPadding + contentItem.implicitHeight)
-                                        onClicked: {
-                                            root.modelFilesError = ""
-                                            deleteFileDialog.deleteMode = "quant"
-                                            deleteFileDialog.modelKey = modelRow.key
-                                            deleteFileDialog.quantId = root.selectedQuantId
-                                            deleteFileDialog.subject = modelRow.title + " · " + root.selectedQuantId
-                                            deleteFileDialog.quantCount = 1
-                                            deleteFileDialog.isActive = root.selectedQuantActive
-                                            deleteFileDialog.open()
-                                        }
-                                        ToolTip.visible: hovered
-                                        ToolTip.text: qsTr("Delete %1").arg(root.selectedQuantId)
-
-                                        contentItem: Item {
-                                            implicitWidth: quantTrashIcon.size
-                                            implicitHeight: quantTrashIcon.size
-
-                                            Icon {
-                                                id: quantTrashIcon
-                                                anchors.centerIn: parent
-                                                name: "trash-2"
-                                                size: Theme.iconSizeMedium
-                                                color: Theme.textSecondary
-                                            }
-                                        }
-                                    }
-
-                                    Item { Layout.fillWidth: true }
-
-                                    LLOButton {
-                                        text: root.selectedQuantDownloading
-                                              ? qsTr("Downloading…")
-                                              : (root.selectedQuantActive
-                                                 ? qsTr("Active")
-                                                 : (root.selectedQuantInstalled ? qsTr("Use selected") : qsTr("Download")))
-                                        emphasis: !root.selectedQuantActive && !root.selectedQuantDownloading
-                                        enabled: !root.installerActive && !root.selectedQuantActive && root.selectedQuantId.length > 0
-                                        onClicked: {
-                                            root.downloadBusyError = ""
-                                            const missing = ModelInstaller.applyTaskChoices([{
-                                                task: "translate",
-                                                key: root.selectedKey,
-                                                quantId: root.selectedQuantId
-                                            }])
-                                            if (missing.length > 0) {
-                                                root.downloadingKey = root.selectedKey
-                                                root.downloadingQuantId = root.selectedQuantId
-                                                ModelInstaller.queueTaskInstalls(missing)
+                                                const missing = ModelInstaller.applyTaskChoices([{
+                                                    task: "translate",
+                                                    key: root.selectedKey,
+                                                    quantId: root.selectedQuantId
+                                                }])
+                                                if (missing.length > 0) {
+                                                    root.downloadingKey = root.selectedKey
+                                                    root.downloadingQuantId = root.selectedQuantId
+                                                    ModelInstaller.queueTaskInstalls(missing)
+                                                }
                                             }
                                         }
                                     }
@@ -695,7 +739,8 @@ Item {
             border.width: 1
         }
 
-        ColumnLayout {
+        contentItem: ColumnLayout {
+            width: missingDialog.availableWidth
             spacing: Theme.spacingSmall
 
             Repeater {
@@ -715,10 +760,9 @@ Item {
             acceptText: qsTr("Download")
             acceptEnabled: !root.installerActive
             onAccepted: {
-                root.downloadingKey = missingDialog.items.length > 0 ? missingDialog.items[0].key : ""
-                root.downloadingQuantId = missingDialog.items.length > 0 ? missingDialog.items[0].quantId : ""
-                ModelInstaller.queueTaskInstalls(missingDialog.items)
+                root.missingConfirmed = true
                 missingDialog.close()
+                root.saveConfirmed()
             }
             onRejected: missingDialog.close()
         }
@@ -747,8 +791,6 @@ Item {
             border.width: 1
         }
 
-        onOpened: deleteFileButton.forceActiveFocus()
-
         contentItem: LLOLabel {
             width: deleteFileDialog.availableWidth
             wrapMode: Text.WordWrap
@@ -763,38 +805,17 @@ Item {
                      : qsTr("Delete %1 from disk?").arg(deleteFileDialog.subject))
         }
 
-        footer: Item {
-            implicitHeight: buttons.implicitHeight + Theme.spacingLarge
-
-            RowLayout {
-                id: buttons
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                anchors.leftMargin: Theme.spacingLarge
-                anchors.rightMargin: Theme.spacingLarge
-                anchors.bottomMargin: Theme.spacing
-                spacing: Theme.spacing
-
-                Item { Layout.fillWidth: true }
-                LLOButton {
-                    text: qsTr("Cancel")
-                    onClicked: deleteFileDialog.close()
-                }
-                LLOButton {
-                    id: deleteFileButton
-                    text: qsTr("Delete")
-                    emphasis: true
-                    Keys.onEscapePressed: deleteFileDialog.close()
-                    onClicked: {
-                        root.modelFilesError = ""
-                        const err = deleteFileDialog.deleteMode === "model"
-                                    ? ModelInstaller.removeModelRow(deleteFileDialog.modelKey, "translate")
-                                    : ModelInstaller.removeQuant(deleteFileDialog.modelKey, deleteFileDialog.quantId, "translate")
-                        deleteFileDialog.close()
-                        root.modelFilesError = err
-                    }
-                }
+        footer: DialogButtons {
+            cancelText: qsTr("Cancel")
+            acceptText: qsTr("Delete")
+            onRejected: deleteFileDialog.close()
+            onAccepted: {
+                root.modelFilesError = ""
+                const err = deleteFileDialog.deleteMode === "model"
+                            ? ModelInstaller.removeModelRow(deleteFileDialog.modelKey, "translate")
+                            : ModelInstaller.removeQuant(deleteFileDialog.modelKey, deleteFileDialog.quantId, "translate")
+                deleteFileDialog.close()
+                root.modelFilesError = err
             }
         }
     }

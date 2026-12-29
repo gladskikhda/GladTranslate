@@ -18,43 +18,17 @@ ColumnLayout {
     property bool showRequestParams: true
     readonly property alias baseUrlText: baseUrlField.text
     property bool revealKeys: false
-    property bool sharedKeyPresent: false
-
-    function loadValues() {
-        extRoot.loading = true
-        baseUrlField.text = Settings.baseUrl
-        modelNameField.text = Settings.modelName
-        sharedKeyPresent = Settings.apiKeySet
-        sharedKey.load()
-        Settings.refreshSecretState()
-        extRoot.loading = false
-        ConnectionProbe.reset()
-    }
-
-    function saveValues() {
-        Settings.baseUrl = baseUrlField.text
-        Settings.modelName = modelNameField.text.trim()
-        sharedKey.save()
-    }
-
-    function storeError() {
+    readonly property bool sharedKeyPresent: Settings.apiKeySet
+    readonly property string secretStoreError: {
         if (!Settings.secretStoreAvailable)
             return qsTr("No system secret store")
         if (Settings.secretStatus === "refused" || Settings.secretStatus === "failed")
             return qsTr("The system store did not answer")
-        if (sharedKeyPresent && !Settings.lastKeyPersisted)
+        if (extRoot.sharedKeyPresent && !Settings.lastKeyPersisted)
             return qsTr("The system store refused the key")
         return ""
     }
-
-    function checkServer() {
-        const key = (!sharedKey.edited && sharedKey.keySet)
-                    ? ""
-                    : sharedKey.plainText(sharedKey.text)
-        ConnectionProbe.probe(baseUrlField.text, key)
-    }
-
-    function checkStatusText() {
+    readonly property string statusText: {
         if (ConnectionProbe.running)
             return qsTr("Checking the server…")
         if (ConnectionProbe.ok) {
@@ -68,9 +42,30 @@ ColumnLayout {
         return qsTr("No answer: %1").arg(ConnectionProbe.errorText)
     }
 
-    Rectangle {
-        id: sharedCard
+    function loadValues() {
+        extRoot.loading = true
+        baseUrlField.text = Settings.baseUrl
+        modelNameField.text = Settings.modelName
+        sharedKey.load()
+        Settings.refreshSecretState()
+        extRoot.loading = false
+        ConnectionProbe.reset()
+    }
 
+    function saveValues() {
+        Settings.baseUrl = baseUrlField.text
+        Settings.modelName = modelNameField.text.trim()
+        sharedKey.save()
+    }
+
+    function checkServer() {
+        const key = (!sharedKey.edited && sharedKey.keySet)
+                    ? ""
+                    : sharedKey.plainText(sharedKey.text)
+        ConnectionProbe.probe(baseUrlField.text, key)
+    }
+
+    Rectangle {
         Layout.fillWidth: true
         implicitHeight: sharedColumn.implicitHeight + Theme.spacing * 2
         color: Theme.surfaceAlt
@@ -126,7 +121,7 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacingSmall
-                visible: extRoot.checkStatusText().length > 0
+                visible: extRoot.statusText.length > 0
 
                 Icon {
                     name: ConnectionProbe.ok ? "circle-check" : "info"
@@ -138,7 +133,7 @@ ColumnLayout {
                     wrapMode: Text.WordWrap
                     font.pixelSize: Theme.footnoteSize
                     color: ConnectionProbe.ok ? Theme.helpColor : Theme.error
-                    text: extRoot.checkStatusText()
+                    text: extRoot.statusText
                 }
             }
 
@@ -222,7 +217,6 @@ ColumnLayout {
             }
 
             LLOLabel {
-                id: plaintextKeyWarning
                 Layout.fillWidth: true
                 font.pixelSize: Theme.footnoteSize
                 color: Theme.accentAttention
@@ -238,7 +232,7 @@ ColumnLayout {
                 Item { Layout.fillWidth: true }
 
                 Rectangle {
-                    visible: extRoot.storeError().length > 0
+                    visible: extRoot.secretStoreError.length > 0
                     implicitWidth: storeErrorRow.implicitWidth + Theme.spacing * 2
                     implicitHeight: storeErrorRow.implicitHeight + Theme.spacingSmall * 2
                     radius: Theme.controlRadius
@@ -257,7 +251,7 @@ ColumnLayout {
                             color: Theme.accentAttention
                         }
                         LLOLabel {
-                            text: extRoot.storeError()
+                            text: extRoot.secretStoreError
                             font.pixelSize: Theme.footnoteSize
                             color: Theme.textPrimary
                         }

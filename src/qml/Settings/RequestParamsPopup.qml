@@ -54,6 +54,7 @@ Popup {
                 font.pixelSize: Theme.bodySize
                 font.bold: true
                 color: Theme.textPrimary
+                wrapMode: Text.NoWrap
                 elide: Text.ElideRight
                 text: popup.profileTitle.length > 0
                       ? qsTr("Request parameters — %1").arg(popup.profileTitle)
@@ -64,7 +65,7 @@ Popup {
                 id: popupCloseButton
 
                 implicitWidth: leftPadding + rightPadding + contentItem.implicitWidth
-                implicitHeight: Math.max(28, topPadding + bottomPadding + contentItem.implicitHeight)
+                implicitHeight: Math.max(Theme.controlHeight, topPadding + bottomPadding + contentItem.implicitHeight)
                 onClicked: {
                     popupCloseButton.forceActiveFocus()
                     popup.close()

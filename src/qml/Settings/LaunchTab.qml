@@ -12,14 +12,15 @@ Item {
 
     property string role: "translate"
     property string mode: "managed"
+    property bool activeVisible: true
     property bool secretConfirmed: false
 
     signal edited()
+    signal saveConfirmed()
 
     readonly property bool externalMode: root.mode === "external"
     readonly property var profiles: LaunchProfiles
-    readonly property string runtimeNote: LaunchProfiles.modelRuntimeNoteForRole(root.role)
-    readonly property real contentHeight: launchColumn.implicitHeight
+    readonly property string runtimeNote: LaunchProfiles.modelRuntimeNote
 
     property var memoryEstimate: ({})
     readonly property bool hasValidEstimate: root.memoryEstimate.valid === true
@@ -32,36 +33,44 @@ Item {
     }
 
     function loadValues() {
+        root.secretConfirmed = false
         root.profiles.reloadDraft()
         root.refreshMemoryEstimate()
     }
 
-    onVisibleChanged: {
-        if (visible)
+    onActiveVisibleChanged: {
+        if (root.activeVisible)
             root.refreshMemoryEstimate()
     }
 
     Connections {
         target: ModelInstaller
+        enabled: root.activeVisible
         function onInstalledChanged() { root.refreshMemoryEstimate() }
     }
 
     Connections {
         target: Settings
+        enabled: root.activeVisible
         function onModelPathChanged() { root.refreshMemoryEstimate() }
         function onModelIdChanged() { root.refreshMemoryEstimate() }
     }
 
     Connections {
         target: LaunchProfiles
+        enabled: root.activeVisible
         function onProfileChanged() { root.refreshMemoryEstimate() }
     }
 
-    function saveValues() {
+    function confirmSave() {
         if (!root.secretConfirmed && root.profiles.draftHasSecretLikeParameter()) {
             secretValueDialog.open()
             return false
         }
+        return true
+    }
+
+    function saveValues() {
         root.profiles.saveDraft()
         return true
     }
@@ -186,8 +195,8 @@ Item {
         promptColor: Theme.accentAttention
         confirmText: qsTr("Save")
         onConfirmed: {
-            root.profiles.saveDraft()
             root.secretConfirmed = true
+            root.saveConfirmed()
         }
     }
 }

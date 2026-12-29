@@ -46,10 +46,10 @@ ColumnLayout {
     Connections {
         target: RuntimeInstaller
         function onBackendChanged() {
-            syncBackendBox()
+            root.syncBackendBox()
         }
         function onChannelChanged() {
-            syncChannelBox()
+            root.syncChannelBox()
         }
     }
 
@@ -393,6 +393,7 @@ ColumnLayout {
                     Layout.minimumWidth: 90
                     model: [qsTr("Stable"), qsTr("Beta")]
                     enabled: !RuntimeInstaller.busy
+                    onModelChanged: root.syncChannelBox()
                     onActivated: {
                         RuntimeInstaller.channel = currentIndex === 1 ? "beta" : "stable"
                         root.edited()
@@ -409,6 +410,7 @@ ColumnLayout {
                     Layout.minimumWidth: 110
                     model: root.backendOptions
                     enabled: !RuntimeInstaller.busy
+                    onModelChanged: root.syncBackendBox()
                     onActivated: {
                         RuntimeInstaller.backend =
                             RuntimeInstaller.availableBackends[currentIndex]

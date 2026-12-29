@@ -37,7 +37,7 @@ ListView {
         required property var modelData
         required property int index
 
-        width: ListView.view.width
+        width: root.width
         height: Theme.rowHeightLarge
 
         Rectangle {

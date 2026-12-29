@@ -64,10 +64,12 @@ ApplicationWindow {
 
     function saveAll() {
         glossariesSection.flushActiveEdit()
-        if (runtimeSection.saveValues() === false)
+        if (!runtimeSection.confirmSave())
             return false
-        if (modelsSection.saveValues() === false)
+        if (!modelsSection.confirmSave())
             return false
+        runtimeSection.saveValues()
+        modelsSection.saveValues()
         RequestProfiles.saveDraft()
         interfaceSection.saveValues()
         Settings.forceSave()
@@ -205,19 +207,30 @@ ApplicationWindow {
                         id: glossariesSection
                         anchors.fill: parent
                         visible: nav.currentSectionId === "glossaries"
+                        windowVisible: window.visible
                     }
                     RuntimeSection {
                         id: runtimeSection
                         anchors.fill: parent
                         visible: nav.currentSectionId === "runtime"
+                        windowVisible: window.visible
                         onEdited: window.dirty = true
+                        onSaveConfirmed: {
+                            if (window.saveAll())
+                                window.close()
+                        }
                     }
                     ModelsSection {
                         id: modelsSection
                         anchors.fill: parent
                         visible: nav.currentSectionId === "models"
+                        windowVisible: window.visible
                         onEdited: window.dirty = true
                         onRuntimeSectionRequested: window.showSection("runtime")
+                        onSaveConfirmed: {
+                            if (window.saveAll())
+                                window.close()
+                        }
                     }
                 }
             }
@@ -261,12 +274,15 @@ ApplicationWindow {
     Dialog {
         id: closeConfirmDialog
 
+        property bool acceptedClose: false
+
         parent: Overlay.overlay
         modal: true
         anchors.centerIn: parent
         width: 420
         title: qsTr("Discard changes?")
         standardButtons: Dialog.NoButton
+        closePolicy: Popup.CloseOnEscape
 
         background: Rectangle {
             color: Theme.surface
@@ -291,7 +307,10 @@ ApplicationWindow {
             onRejected: closeConfirmDialog.reject()
         }
 
+        onOpened: closeConfirmDialog.acceptedClose = false
+
         onAccepted: {
+            closeConfirmDialog.acceptedClose = true
             window.cancelAll()
             window.dirty = false
             window.forceClose = true
@@ -300,6 +319,11 @@ ApplicationWindow {
 
         onRejected: {
             window.pendingWizard = false
+        }
+
+        onClosed: {
+            if (!closeConfirmDialog.acceptedClose)
+                window.pendingWizard = false
         }
     }
 }
