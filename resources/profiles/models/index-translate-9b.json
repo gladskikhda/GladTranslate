@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "id": "index-translate-9b",
+  "title": "Index-Translate-9B",
+  "minBuild": "b8200",
+  "license": "Apache-2.0",
+  "files": {
+    "repo": "IndexTeam/Index-Translate-9B-GGUF",
+    "revision": "645939fbab839a656f1bc39975a872bc8ad749f8",
+    "quants": [
+      {
+        "id": "q8_0",
+        "file": "Index-Translate-9B.Q8_0.gguf",
+        "sha256": "21c65d2f8402ee03cb90135b29d8b9eceba7d6ed4ef680c8fcede2def77b5184",
+        "sizeBytes": 9786060224
+      },
+      {
+        "id": "q6_k",
+        "file": "Index-Translate-9B.Q6_K.gguf",
+        "sha256": "5e47c636c75de6c5065f8550869a744e049451ac591a001968872d5c8b4b7898",
+        "sizeBytes": 7558901184
+      },
+      {
+        "id": "q4_k_m",
+        "file": "Index-Translate-9B.Q4_K_M.gguf",
+        "sha256": "9cc6758b0007f4cbf42ea3400768cbff91ae74ef8d640e467158348426d33713",
+        "sizeBytes": 5780090304
+      },
+      {
+        "id": "q3_k_m",
+        "file": "Index-Translate-9B.Q3_K_M.gguf",
+        "sha256": "7144b4aeb76febd2d6295bbade0f8fa5eb047bb20c11f94bc03ad5fa9a5071c0",
+        "sizeBytes": 4737609152
+      }
+    ],
+    "mmproj": {
+      "id": "mmproj-q8_0",
+      "file": "Index-Translate-9B.mmproj-Q8_0.gguf",
+      "sha256": "0c654bbb219cea5dbb80656ec506e308c82b06aac7287f7636b9b6d06a44b957",
+      "sizeBytes": 620690272
+    }
+  },
+  "memory": {
+    "nLayer": 32,
+    "nKvLayers": 8,
+    "nHead": 16,
+    "nKvHead": 4,
+    "headDim": 256,
+    "nEmbd": 4096,
+    "nFf": 12288,
+    "visionTokens": 2048,
+    "visionBytesPerToken": 110600
+  },
+  "roles": {
+    "translate": {
+      "alias": "gladtranslate-translate",
+      "default": false,
+      "defaultRank": 0,
+      "wireProtocol": "chat",
+      "endpoint": "/v1/chat/completions",
+      "maxOutput": 4096,
+      "maxContextTokens": 16384,
+      "vision": {
+        "supported": true
+      },
+      "languages": {
+        "autoDetectSource": true,
+        "mode": "list",
+        "codes": [
+          "af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "bs", "ca",
+          "ceb", "ckb", "cs", "cv", "cy", "da", "de", "el", "en", "eo", "es", "et",
+          "eu", "fa", "fi", "fil", "fr", "ga", "gd", "gl", "gu", "ha", "he", "hi",
+          "hr", "ht", "hu", "hy", "id", "ig", "is", "it", "ja", "jv", "ka", "kk",
+          "km", "kn", "ko", "ku", "ky", "la", "lb", "lo", "lt", "lv", "mg", "mi",
+          "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "no", "nb", "nn",
+          "ny", "or", "pa", "pl", "ps", "pt", "pt-BR", "pt-PT", "ro", "ru", "rw",
+          "sa", "sd", "si", "sk", "sl", "sm", "sn", "so", "sq", "sr", "st", "su",
+          "sv", "sw", "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "ug", "uk",
+          "ur", "uz", "vi", "war", "xh", "yi", "yo", "yue", "zh", "zh-Hans", "zh-Hant",
+          "zu"
+        ]
+      },
+      "styles": {
+        "supported": true,
+        "presets": [
+          {
+            "id": "default",
+            "titleEn": "Standard",
+            "titleRu": "Стандартный",
+            "prompt": ""
+          },
+          {
+            "id": "formal",
+            "titleEn": "Formal / Business",
+            "titleRu": "Официальный / деловой",
+            "prompt": "[Note] Maintain a formal, precise, and polite tone.\n"
+          },
+          {
+            "id": "casual",
+            "titleEn": "Conversational",
+            "titleRu": "Разговорный",
+            "prompt": "[Note] Use a natural, conversational tone.\n"
+          },
+          {
+            "id": "preserve_markup",
+            "titleEn": "Preserve tags & code",
+            "titleRu": "Сохранять теги и код",
+            "prompt": "[Hard Constraint] Preserve all Markdown syntax, HTML tags, code blocks, keys, and placeholders unchanged.\n"
+          }
+        ]
+      },
+      "glossary": {
+        "supported": true,
+        "header": "[Hard Constraint] Terminology mapping: ",
+        "entryTemplate": "{source} -> {target}",
+        "separator": ", ",
+        "footer": "\n"
+      },
+      "prompts": {
+        "system": "",
+        "user": "{glossary_block}{style_block}Translate the following text into {target_lang}. Output only the translation without any additional explanation:\n\n{source_text}",
+        "userWithSource": "{glossary_block}{style_block}Translate the following {source_lang} text into {target_lang}. Output only the translation without any additional explanation:\n\n{source_text}",
+        "imageUser": "{glossary_block}{style_block}Translate the text in the image into {target_lang}. Output only the translation without any additional explanation.",
+        "imageUserWithSource": "{glossary_block}{style_block}Translate the {source_lang} text in the image into {target_lang}. Output only the translation without any additional explanation."
+      },
+      "launch": [
+        {
+          "order": 1,
+          "name": "ctx-size",
+          "value": 16384
+        },
+        {
+          "order": 2,
+          "name": "parallel",
+          "value": 1
+        },
+        {
+          "order": 3,
+          "name": "jinja",
+          "value": null
+        },
+        {
+          "order": 4,
+          "name": "reasoning-budget",
+          "value": 0
+        }
+      ],
+      "request": [
+        {
+          "order": 1,
+          "name": "temperature",
+          "value": 0.0,
+          "description": "Greedy decoding"
+        },
+        {
+          "order": 2,
+          "name": "max_tokens",
+          "value": 4096,
+          "description": "Maximum tokens per chunk"
+        }
+      ]
+    }
+  }
+}

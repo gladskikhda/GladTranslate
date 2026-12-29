@@ -13,7 +13,7 @@
       "maxOutput": 4096,
       "maxContextTokens": 16384,
       "vision": {
-        "supported": false
+        "supported": true
       },
       "languages": {
         "mode": "list",
@@ -69,7 +69,9 @@
       "prompts": {
         "system": "You are a professional translator. Output only the translation and preserve all Markdown formatting, code blocks, links, and line breaks.",
         "user": "{glossary_block}{style_block}Translate the following text into {target_lang}:\n\n{source_text}",
-        "userWithSource": "{glossary_block}{style_block}Translate the following text from {source_lang} into {target_lang}:\n\n{source_text}"
+        "userWithSource": "{glossary_block}{style_block}Translate the following text from {source_lang} into {target_lang}:\n\n{source_text}",
+        "imageUser": "{glossary_block}{style_block}Translate the text in the image into {target_lang}. Output only the translation without any additional explanation.",
+        "imageUserWithSource": "{glossary_block}{style_block}Translate the {source_lang} text in the image into {target_lang}. Output only the translation without any additional explanation."
       },
       "request": [
         {

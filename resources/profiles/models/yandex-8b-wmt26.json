@@ -54,6 +54,7 @@
       "defaultRank": 0,
       "wireProtocol": "completion",
       "endpoint": "/v1/completions",
+      "trimsLeadingWhitespace": true,
       "maxOutput": 2048,
       "maxContextTokens": 8192,
       "vision": {

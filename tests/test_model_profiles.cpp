@@ -258,7 +258,104 @@ private slots:
         const ModelProfiles::Profile *external = ModelProfiles::find(builtIn, QStringLiteral("external-universal"));
         QVERIFY(external != nullptr);
         QVERIFY(external->externalOnly);
-        QVERIFY(ModelProfiles::translateRole(*external) != nullptr);
+        const ModelProfiles::TranslateRole *externalRole = ModelProfiles::translateRole(*external);
+        QVERIFY(externalRole != nullptr);
+        QVERIFY(externalRole->visionSupported);
+        QVERIFY(!externalRole->imageUserPrompt.isEmpty());
+        QVERIFY(!externalRole->imageUserPromptWithSource.isEmpty());
+
+        auto verifyPinnedPlamo = [&](const QString &id, int expectLayers, int expectEmbd, int expectQuants) {
+            const ModelProfiles::Profile *profile = ModelProfiles::find(builtIn, id);
+            QVERIFY2(profile != nullptr, qPrintable(QStringLiteral("Missing built-in profile: %1").arg(id)));
+            QVERIFY(!profile->externalOnly);
+            QCOMPARE(profile->minBuild, QStringLiteral("b11960"));
+            QVERIFY(profile->memory.valid);
+            QCOMPARE(profile->memory.nLayer, expectLayers);
+            QCOMPARE(profile->memory.nEmbd, expectEmbd);
+            QVERIFY2(revisionRe.match(profile->files.revision).hasMatch(), qPrintable(profile->files.revision));
+            QCOMPARE(profile->files.quants.size(), expectQuants);
+            for (const ModelProfiles::Quant &quant : profile->files.quants) {
+                QVERIFY2(sha256Re.match(quant.sha256).hasMatch(), qPrintable(quant.sha256));
+                QVERIFY(quant.sizeBytes > 0);
+            }
+            const ModelProfiles::TranslateRole *role = ModelProfiles::translateRole(*profile);
+            QVERIFY(role != nullptr);
+            QVERIFY(!role->isDefault);
+            QCOMPARE(role->defaultRank, 0);
+            QCOMPARE(role->wireProtocol, QStringLiteral("completion"));
+            QCOMPARE(role->endpoint, QStringLiteral("/v1/completions"));
+            QVERIFY(!role->trimsLeadingWhitespace);
+            QVERIFY(!role->visionSupported);
+            QVERIFY(role->autoDetectSource);
+            QCOMPARE(role->languageCodes.size(), 53);
+            for (const QString &code : role->languageCodes)
+                QVERIFY2(LanguageCatalog::find(code) != nullptr, qPrintable(QStringLiteral("Language code missing from LanguageCatalog: %1").arg(code)));
+            QVERIFY(role->stylesSupported);
+            QCOMPARE(role->styles.size(), 3);
+            QCOMPARE(role->styles[1].targetLangs, QStringList{QStringLiteral("ja")});
+            QCOMPARE(role->styles[2].targetLangs, QStringList{QStringLiteral("ja")});
+            QVERIFY(role->glossarySupported);
+            QVERIFY(role->completionPrompt.contains(QStringLiteral("{target_code}")));
+            QVERIFY(role->completionPromptWithSource.contains(QStringLiteral("{source_code}")));
+            bool hasStop = false;
+            for (const gladtranslate::RequestParameter &param : role->request) {
+                if (param.name == QLatin1String("stop"))
+                    hasStop = true;
+            }
+            QVERIFY(hasStop);
+        };
+
+        verifyPinnedPlamo(QStringLiteral("plamo-3-translate-8b"), 32, 4096, 3);
+        verifyPinnedPlamo(QStringLiteral("plamo-3-translate-2b"), 24, 2560, 4);
+        verifyPinnedPlamo(QStringLiteral("plamo-3-translate-0.8b"), 16, 1536, 4);
+
+        auto verifyPinnedIndex = [&](const QString &id, int expectLayers, int expectEmbd) {
+            const ModelProfiles::Profile *profile = ModelProfiles::find(builtIn, id);
+            QVERIFY2(profile != nullptr, qPrintable(QStringLiteral("Missing built-in profile: %1").arg(id)));
+            QVERIFY(!profile->externalOnly);
+            QCOMPARE(profile->minBuild, QStringLiteral("b8200"));
+            QVERIFY(profile->memory.valid);
+            QCOMPARE(profile->memory.nLayer, expectLayers);
+            QCOMPARE(profile->memory.nKvLayers, expectLayers / 4);
+            QCOMPARE(profile->memory.nEmbd, expectEmbd);
+            QCOMPARE(profile->memory.visionTokens, 2048);
+            QCOMPARE(profile->memory.visionBytesPerToken, 110600LL);
+            QVERIFY2(revisionRe.match(profile->files.revision).hasMatch(), qPrintable(profile->files.revision));
+            QCOMPARE(profile->files.quants.size(), 4);
+            for (const ModelProfiles::Quant &quant : profile->files.quants) {
+                QVERIFY2(sha256Re.match(quant.sha256).hasMatch(), qPrintable(quant.sha256));
+                QVERIFY(quant.sizeBytes > 0);
+            }
+            QVERIFY(!profile->files.mmproj.file.isEmpty());
+            QVERIFY2(sha256Re.match(profile->files.mmproj.sha256).hasMatch(), qPrintable(profile->files.mmproj.sha256));
+            QVERIFY(profile->files.mmproj.sizeBytes > 0);
+            const ModelProfiles::TranslateRole *role = ModelProfiles::translateRole(*profile);
+            QVERIFY(role != nullptr);
+            QVERIFY(!role->isDefault);
+            QCOMPARE(role->defaultRank, 0);
+            QCOMPARE(role->wireProtocol, QStringLiteral("chat"));
+            QCOMPARE(role->endpoint, QStringLiteral("/v1/chat/completions"));
+            QVERIFY(role->visionSupported);
+            QVERIFY(role->autoDetectSource);
+            QVERIFY(!role->languageCodes.isEmpty());
+            for (const QString &code : role->languageCodes)
+                QVERIFY2(LanguageCatalog::find(code) != nullptr, qPrintable(QStringLiteral("Language code missing from LanguageCatalog: %1").arg(code)));
+            QVERIFY(!role->imageUserPrompt.isEmpty());
+            QVERIFY(!role->imageUserPromptWithSource.isEmpty());
+            bool hasJinja = false;
+            bool hasReasoningZero = false;
+            for (const gladllm::LaunchParameter &param : role->launch) {
+                if (param.name == QLatin1String("jinja"))
+                    hasJinja = true;
+                if (param.name == QLatin1String("reasoning-budget") && param.value.toDouble() == 0.0)
+                    hasReasoningZero = true;
+            }
+            QVERIFY(hasJinja);
+            QVERIFY(hasReasoningZero);
+        };
+
+        verifyPinnedIndex(QStringLiteral("index-translate-9b"), 32, 4096);
+        verifyPinnedIndex(QStringLiteral("index-translate-2b"), 24, 2048);
 
         const ModelProfiles::Profile *yandex = ModelProfiles::find(builtIn, QStringLiteral("yandex-8b-wmt26"));
         QVERIFY2(yandex != nullptr, "Missing built-in profile: yandex-8b-wmt26");

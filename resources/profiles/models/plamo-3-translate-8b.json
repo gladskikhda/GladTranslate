@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "id": "plamo-3-translate-8b",
+  "title": "PLaMo-3-Translate-8B",
+  "minBuild": "b11960",
+  "license": "PLaMo Community License",
+  "files": {
+    "repo": "pfnet/plamo-3-translate-8b-GGUF",
+    "revision": "ac627e5679d01c716bddea731fa310a1b57f1d43",
+    "quants": [
+      {
+        "id": "q4_k_m",
+        "file": "plamo-3-translate-8b-Q4_K_M.gguf",
+        "sha256": "94e5d3f91b421f7c8900ddaac27b11a19f7441426c954bbb25a2fd60a1640187",
+        "sizeBytes": 5280445728
+      },
+      {
+        "id": "q3_k_m",
+        "file": "plamo-3-translate-8b-Q3_K_M.gguf",
+        "sha256": "ddd9697162fe3c8e6ece064863ae694fb28430ee98c0addfbd241f56a7f45578",
+        "sizeBytes": 4310218016
+      },
+      {
+        "id": "q2_k",
+        "file": "plamo-3-translate-8b-Q2_K.gguf",
+        "sha256": "3322a15c142d2a30e552fe1ba054fa84174996c4537ee9161c1a1c96657dc127",
+        "sizeBytes": 3450746144
+      }
+    ]
+  },
+  "memory": {
+    "nLayer": 32,
+    "nKvLayers": 32,
+    "nHead": 32,
+    "nKvHead": 4,
+    "headDim": 128,
+    "nEmbd": 4096,
+    "nFf": 16384
+  },
+  "roles": {
+    "translate": {
+      "alias": "gladtranslate-translate",
+      "default": false,
+      "defaultRank": 0,
+      "wireProtocol": "completion",
+      "endpoint": "/v1/completions",
+      "trimsLeadingWhitespace": false,
+      "maxOutput": 4096,
+      "maxContextTokens": 16384,
+      "vision": {
+        "supported": false
+      },
+      "languages": {
+        "autoDetectSource": true,
+        "mode": "list",
+        "codes": [
+          "ja", "en", "zh-Hans", "zh-Hant", "ko", "ar", "az", "be", "bg", "bn",
+          "ca", "ceb", "de", "es", "et", "eu", "fa", "fr", "gu", "he", "hi",
+          "hr", "hu", "hy", "id", "it", "jv", "ka", "kk", "km", "lt", "lv",
+          "ml", "mr", "ms", "my", "ne", "nl", "pa", "pl", "ru", "si", "sk",
+          "sl", "sr", "sw", "ta", "te", "th", "tl", "ur", "uz", "vi"
+        ]
+      },
+      "styles": {
+        "supported": true,
+        "presets": [
+          {
+            "id": "default",
+            "titleEn": "Standard",
+            "titleRu": "Стандартный",
+            "prompt": ""
+          },
+          {
+            "id": "polite",
+            "titleEn": "Polite (desu/masu)",
+            "titleRu": "Вежливый (дэсу/масу)",
+            "targetLangs": ["ja"],
+            "prompt": "<|plamo:key|>form<|plamo:val|>polite"
+          },
+          {
+            "id": "plain",
+            "titleEn": "Plain (da/dearu)",
+            "titleRu": "Простой (да/дэару)",
+            "targetLangs": ["ja"],
+            "prompt": "<|plamo:key|>form<|plamo:val|>plain"
+          }
+        ]
+      },
+      "glossary": {
+        "supported": true,
+        "header": "<|plamo:tag|>glossary",
+        "entryTemplate": "<|plamo:index|>{source}<|plamo:item|>{target}",
+        "separator": "",
+        "footer": ""
+      },
+      "prompts": {
+        "completion": "<|plamo:tag|>dataset<|plamo:msg|>translation{glossary_block}<|plamo:tag|>input<|plamo:msg|>{source_text}<|plamo:tag|>output<|plamo:key|>lang<|plamo:val|>{target_code}{style_block}<|plamo:msg|>",
+        "completionWithSource": "<|plamo:tag|>dataset<|plamo:msg|>translation{glossary_block}<|plamo:tag|>input<|plamo:key|>lang<|plamo:val|>{source_code}<|plamo:msg|>{source_text}<|plamo:tag|>output<|plamo:key|>lang<|plamo:val|>{target_code}{style_block}<|plamo:msg|>"
+      },
+      "launch": [
+        {
+          "order": 1,
+          "name": "ctx-size",
+          "value": 16384
+        },
+        {
+          "order": 2,
+          "name": "parallel",
+          "value": 1
+        }
+      ],
+      "request": [
+        {
+          "order": 1,
+          "name": "temperature",
+          "value": 0.0,
+          "description": "Greedy decoding"
+        },
+        {
+          "order": 2,
+          "name": "max_tokens",
+          "value": 4096,
+          "description": "Maximum tokens per chunk"
+        },
+        {
+          "order": 3,
+          "name": "stop",
+          "value": ["<|plamo:tag|>", "<|plamo:bos|>"],
+          "description": "PFML3 stop tokens"
+        }
+      ]
+    }
+  }
+}

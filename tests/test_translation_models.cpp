@@ -642,6 +642,47 @@ private slots:
             objAuto.value(QStringLiteral("messages")).toArray().at(0).toObject().value(QStringLiteral("content")).toArray().at(0).toObject().value(QStringLiteral("text")).toString();
         QVERIFY(autoText.contains(QStringLiteral("Translate image into Russian.")));
     }
+
+    void builtInPlamoAndIndexProfilesRenderExpectedPayloads()
+    {
+        QString error;
+        const QList<ModelProfiles::Profile> builtIn = ModelProfiles::loadBuiltIn(error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+
+        const ModelProfiles::Profile *plamo = ModelProfiles::find(builtIn, QStringLiteral("plamo-3-translate-8b"));
+        QVERIFY(plamo != nullptr);
+        auto plamoModel = TranslationModel::create(*plamo);
+        QVERIFY(plamoModel != nullptr);
+        QVERIFY(!plamoModel->trimsLeadingWhitespace());
+
+        TranslationRequest pReq;
+        pReq.sourceText = QStringLiteral("Hello");
+        pReq.sourceLang = QStringLiteral("en");
+        pReq.targetLang = QStringLiteral("ja");
+        pReq.styleId = QStringLiteral("polite");
+        pReq.matchedGlossary = {GlossaryEntry{QStringLiteral("Hello"), QStringLiteral("こんにちは"), QString()}};
+        const QJsonObject pObj = QJsonDocument::fromJson(plamoModel->buildRequestBody(pReq, true)).object();
+        QCOMPARE(pObj.value(QStringLiteral("prompt")).toString(),
+                 QStringLiteral("<|plamo:tag|>dataset<|plamo:msg|>translation<|plamo:tag|>glossary<|plamo:index|>Hello<|plamo:item|>こんにちは<|plamo:tag|>input<|plamo:key|>lang<|plamo:val|>en<|"
+                                "plamo:msg|>Hello<|plamo:tag|>output<|plamo:key|>lang<|plamo:val|>ja<|plamo:key|>form<|plamo:val|>polite<|plamo:msg|>"));
+        QCOMPARE(pObj.value(QStringLiteral("stop")).toArray(), (QJsonArray{QStringLiteral("<|plamo:tag|>"), QStringLiteral("<|plamo:bos|>")}));
+
+        const ModelProfiles::Profile *index = ModelProfiles::find(builtIn, QStringLiteral("index-translate-9b"));
+        QVERIFY(index != nullptr);
+        auto indexModel = TranslationModel::create(*index);
+        QVERIFY(indexModel != nullptr);
+
+        TranslationRequest iReq;
+        iReq.sourceLang = QStringLiteral("ja");
+        iReq.targetLang = QStringLiteral("ru");
+        iReq.imageDataUrl = QStringLiteral("data:image/png;base64,AAAA");
+        const QJsonObject iObj = QJsonDocument::fromJson(indexModel->buildRequestBody(iReq, true)).object();
+        const QJsonArray content = iObj.value(QStringLiteral("messages")).toArray().at(0).toObject().value(QStringLiteral("content")).toArray();
+        QCOMPARE(content.size(), 2);
+        QCOMPARE(content.at(1).toObject().value(QStringLiteral("type")).toString(), QStringLiteral("image_url"));
+        QVERIFY(content.at(0).toObject().value(QStringLiteral("text")).toString().contains(QStringLiteral("Japanese")));
+        QVERIFY(content.at(0).toObject().value(QStringLiteral("text")).toString().contains(QStringLiteral("Russian")));
+    }
 };
 
 QTEST_MAIN(TestTranslationModels)
