@@ -64,7 +64,7 @@ QString describeStatus(OSStatus status)
     CFStringRef message = SecCopyErrorMessageString(status, nullptr);
     if (!message)
         return QString::number(static_cast<int>(status));
-    const QString text = QString::fromCFString(message);
+    QString text = QString::fromCFString(message);
     CFRelease(message);
     return text;
 }

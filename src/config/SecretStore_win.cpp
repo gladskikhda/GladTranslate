@@ -68,7 +68,7 @@ SecretStore::Status secretStoreBackendWrite(const QString &id, const QString &va
     const QString target = targetName(id);
     QByteArray blob = value.toUtf8();
 
-    CREDENTIALW credential{};
+    CREDENTIALW credential = {};
     credential.Type = CRED_TYPE_GENERIC;
     credential.TargetName = const_cast<LPWSTR>(reinterpret_cast<LPCWSTR>(target.utf16()));
     credential.CredentialBlobSize = static_cast<DWORD>(blob.size());

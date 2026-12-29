@@ -1,5 +1,6 @@
 #include <QFile>
 #include <QSettings>
+#include <QSignalSpy>
 #include <QtTest>
 
 #include "config/SecretStore.h"
@@ -95,6 +96,46 @@ private slots:
         QCOMPARE(settings.effectiveBaseUrlForRole(QStringLiteral("translate")), QStringLiteral("http://localhost:8080"));
         settings.setBaseUrlForRole(QStringLiteral("translate"), QStringLiteral("http://localhost:9090"));
         QCOMPARE(settings.effectiveBaseUrlForRole(QStringLiteral("translate")), QStringLiteral("http://localhost:9090"));
+    }
+
+    void hfTokenUpdatesEmitSecretsChangedAndExistsPreservesLastStatus()
+    {
+        SettingsStore settings;
+        QSignalSpy hfSpy(&settings, &SettingsStore::hfTokenChanged);
+        QSignalSpy secretSpy(&settings, &SettingsStore::secretsChanged);
+
+        settings.setHfToken(QStringLiteral("hf_test_token"));
+        QCOMPARE(hfSpy.count(), 1);
+        QCOMPARE(secretSpy.count(), 1);
+
+        const SecretStore::Status statusAfterWrite = SecretStore::lastStatus();
+        const QString errorAfterWrite = SecretStore::lastError();
+        QCOMPARE(SecretStore::exists(QStringLiteral("nonexistent/probe/key")), false);
+        QCOMPARE(SecretStore::lastStatus(), statusAfterWrite);
+        QCOMPARE(SecretStore::lastError(), errorAfterWrite);
+
+        settings.clearHfToken();
+        QCOMPARE(hfSpy.count(), 2);
+        QCOMPARE(secretSpy.count(), 2);
+    }
+
+    void resetToDefaultsPreservesWindowGeometry()
+    {
+        SettingsStore settings;
+        settings.setWindowX(120);
+        settings.setWindowY(140);
+        settings.setWindowWidth(1100);
+        settings.setWindowHeight(720);
+        settings.setWindowState(2);
+        settings.setThemeMode(2);
+
+        settings.resetToDefaults();
+        QCOMPARE(settings.windowX(), 120);
+        QCOMPARE(settings.windowY(), 140);
+        QCOMPARE(settings.windowWidth(), 1100);
+        QCOMPARE(settings.windowHeight(), 720);
+        QCOMPARE(settings.windowState(), 2);
+        QCOMPARE(settings.themeMode(), 0);
     }
 };
 

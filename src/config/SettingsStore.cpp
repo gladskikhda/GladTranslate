@@ -147,7 +147,7 @@ void SettingsStore::forceSave()
 
 void SettingsStore::resetToDefaults()
 {
-    // Preserve installed runtime paths, model files, and wizard flags across reset.
+    // Preserve installed runtime paths, model files, window geometry, and wizard flags across reset.
     const QStringList preserved = {
         QLatin1String(kRuntimeRootDir),
         QLatin1String(kRuntimeModelsDir),
@@ -161,6 +161,11 @@ void SettingsStore::resetToDefaults()
         QLatin1String(kLaunchDraftPath),
         QLatin1String(kSetupVersion),
         QLatin1String(kSetupDismissed),
+        QLatin1String(kWindowX),
+        QLatin1String(kWindowY),
+        QLatin1String(kWindowWidth),
+        QLatin1String(kWindowHeight),
+        QLatin1String(kWindowState),
     };
     QHash<QString, QVariant> kept;
     for (const QString &key : preserved) {
@@ -295,7 +300,7 @@ void SettingsStore::setBaseUrlForRole(const QString &role, const QString &url)
 
 QString SettingsStore::effectiveBaseUrlForRole(const QString &role) const
 {
-    const QString own = baseUrlForRole(role).trimmed();
+    QString own = baseUrlForRole(role).trimmed();
     if (!own.isEmpty())
         return own;
     return baseUrl();
@@ -1025,6 +1030,7 @@ void SettingsStore::setHfToken(const QString &token)
     persistSecret(QString::fromLatin1(kHfToken), token);
     m_settings.remove(QString::fromLatin1(kHfToken));
     emit hfTokenChanged();
+    emit secretsChanged();
 }
 
 void SettingsStore::clearHfToken()
@@ -1032,6 +1038,7 @@ void SettingsStore::clearHfToken()
     dropSecret(QString::fromLatin1(kHfToken));
     m_settings.remove(QString::fromLatin1(kHfToken));
     emit hfTokenChanged();
+    emit secretsChanged();
 }
 
 QString SettingsStore::selectedQuant(const QString &profileId) const

@@ -14,6 +14,7 @@ thread_local SecretStore::Status g_lastStatus = SecretStore::Status::Ok;
 
 QMutex g_cacheMutex;
 QHash<QString, QString> g_cache;
+quint64 g_cacheGeneration = 0;
 
 }  // namespace
 
@@ -40,8 +41,12 @@ bool SecretStore::exists(const QString &id)
         if (cached != g_cache.constEnd() && !cached.value().isEmpty())
             return true;
     }
+    // Passive existence probes must not clobber status/error from explicit read/write calls.
+    const Status prevStatus = g_lastStatus;
+    const QString prevError = g_lastError;
     const Status status = secretStoreBackendExists(id);
-    g_lastStatus = status;
+    g_lastStatus = prevStatus;
+    g_lastError = prevError;
     return status == Status::Ok;
 }
 
@@ -55,6 +60,7 @@ bool SecretStore::read(const QString &id, QString *value, QString *error)
         return false;
     }
 
+    quint64 generation = 0;
     {
         QMutexLocker locker(&g_cacheMutex);
         const auto cached = g_cache.constFind(id);
@@ -67,6 +73,7 @@ bool SecretStore::read(const QString &id, QString *value, QString *error)
                 error->clear();
             return !cached.value().isEmpty();
         }
+        generation = g_cacheGeneration;
     }
 
     QString stored;
@@ -80,7 +87,8 @@ bool SecretStore::read(const QString &id, QString *value, QString *error)
 
     {
         QMutexLocker locker(&g_cacheMutex);
-        g_cache.insert(id, stored);
+        if (g_cacheGeneration == generation)
+            g_cache.insert(id, stored);
     }
     if (value)
         *value = stored;
@@ -111,6 +119,7 @@ bool SecretStore::write(const QString &id, const QString &value)
 
     {
         QMutexLocker locker(&g_cacheMutex);
+        ++g_cacheGeneration;
         g_cache.insert(id, value);
     }
 
@@ -120,6 +129,10 @@ bool SecretStore::write(const QString &id, const QString &value)
     // Read directly from backend to verify the store persisted a readable item.
     QString readBack;
     const Status back = secretStoreBackendRead(id, &readBack);
+    if (back == Status::Refused || back == Status::Unavailable) {
+        g_lastStatus = back;
+        return false;
+    }
     if (back != Status::Ok || readBack != value) {
         secretStoreSetError(QCoreApplication::translate("SecretStore", "The secret store took the key but did not give it back"));
         g_lastStatus = Status::Failed;
@@ -134,9 +147,15 @@ bool SecretStore::remove(const QString &id)
 {
     {
         QMutexLocker locker(&g_cacheMutex);
+        ++g_cacheGeneration;
         g_cache.remove(id);
     }
     const Status status = secretStoreBackendRemove(id);
+    {
+        QMutexLocker locker(&g_cacheMutex);
+        ++g_cacheGeneration;
+        g_cache.remove(id);
+    }
     g_lastStatus = status;
     return status == Status::Ok;
 }
@@ -172,6 +191,7 @@ bool SecretStore::readFirst(const QStringList &ids, QString *value, QString *err
 void SecretStore::forgetAllCached()
 {
     QMutexLocker locker(&g_cacheMutex);
+    ++g_cacheGeneration;
     g_cache.clear();
 }
 

@@ -1,14 +1,48 @@
 #include "config/SecretStore.h"
 
+#include <mutex>
+
 #include <QCoreApplication>
 #include <QDBusArgument>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
+#include <QDBusMetaType>
 #include <QDBusObjectPath>
 #include <QDBusVariant>
 #include <QHash>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QVariantMap>
+
+namespace gladtranslate {
+
+struct LinuxSecretPayload {
+    QDBusObjectPath session;
+    QByteArray parameters;
+    QByteArray value;
+    QString contentType;
+};
+
+QDBusArgument &operator<<(QDBusArgument &arg, const LinuxSecretPayload &payload)
+{
+    arg.beginStructure();
+    arg << payload.session << payload.parameters << payload.value << payload.contentType;
+    arg.endStructure();
+    return arg;
+}
+
+const QDBusArgument &operator>>(const QDBusArgument &arg, LinuxSecretPayload &payload)
+{
+    arg.beginStructure();
+    arg >> payload.session >> payload.parameters >> payload.value >> payload.contentType;
+    arg.endStructure();
+    return arg;
+}
+
+}  // namespace gladtranslate
+
+Q_DECLARE_METATYPE(gladtranslate::LinuxSecretPayload)
 
 namespace gladtranslate {
 
@@ -16,7 +50,9 @@ namespace {
 
 constexpr const char *kServiceName = "org.freedesktop.secrets";
 constexpr const char *kObjectPath = "/org/freedesktop/secrets";
+constexpr const char *kDefaultCollectionPath = "/org/freedesktop/secrets/aliases/default";
 constexpr const char *kServiceInterface = "org.freedesktop.Secret.Service";
+constexpr const char *kCollectionInterface = "org.freedesktop.Secret.Collection";
 constexpr const char *kItemInterface = "org.freedesktop.Secret.Item";
 constexpr const char *kLabelProperty = "org.freedesktop.Secret.Item.Label";
 constexpr const char *kAttributesProperty = "org.freedesktop.Secret.Item.Attributes";
@@ -27,31 +63,19 @@ QString storeTr(const char *text)
     return QCoreApplication::translate("SecretStore", text);
 }
 
-struct SecretPayload {
-    QDBusObjectPath session;
-    QHash<QString, QVariant> parameters;
-    QByteArray value;
-    QString contentType;
-};
-
-QDBusArgument &operator<<(QDBusArgument &arg, const SecretPayload &payload)
+void ensureDBusTypesRegistered()
 {
-    arg.beginStructure();
-    arg << payload.session << payload.parameters << payload.value << payload.contentType;
-    arg.endStructure();
-    return arg;
-}
-
-const QDBusArgument &operator>>(const QDBusArgument &arg, SecretPayload &payload)
-{
-    arg.beginStructure();
-    arg >> payload.session >> payload.parameters >> payload.value >> payload.contentType;
-    arg.endStructure();
-    return arg;
+    static std::once_flag once;
+    std::call_once(once, []() {
+        qDBusRegisterMetaType<LinuxSecretPayload>();
+        qDBusRegisterMetaType<QHash<QString, QString>>();
+        qDBusRegisterMetaType<QList<QDBusObjectPath>>();
+    });
 }
 
 QDBusConnection sessionBus()
 {
+    ensureDBusTypesRegistered();
     return QDBusConnection::sessionBus();
 }
 
@@ -66,23 +90,41 @@ bool serviceRegistered()
 
 QDBusObjectPath openSession()
 {
-    static const QDBusObjectPath session = []() {
-        QDBusMessage message = QDBusMessage::createMethodCall(QLatin1String(kServiceName), QLatin1String(kObjectPath), QLatin1String(kServiceInterface), QStringLiteral("OpenSession"));
-        message << QStringLiteral("plain") << QVariant::fromValue(QByteArray());
-        const QDBusMessage reply = sessionBus().call(message);
-        if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().size() < 2)
-            return QDBusObjectPath();
-        return qdbus_cast<QDBusObjectPath>(reply.arguments().at(1));
-    }();
+    static QMutex sessionMutex;
+    static QDBusObjectPath cachedSession;
+    {
+        QMutexLocker locker(&sessionMutex);
+        if (!cachedSession.path().isEmpty())
+            return cachedSession;
+    }
+
+    QDBusMessage message = QDBusMessage::createMethodCall(QLatin1String(kServiceName), QLatin1String(kObjectPath), QLatin1String(kServiceInterface), QStringLiteral("OpenSession"));
+    message << QStringLiteral("plain") << QVariant::fromValue(QDBusVariant(QString()));
+    const QDBusMessage reply = sessionBus().call(message);
+    if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().size() < 2)
+        return QDBusObjectPath();
+
+    const QDBusObjectPath session = qdbus_cast<QDBusObjectPath>(reply.arguments().at(1));
+    if (!session.path().isEmpty()) {
+        QMutexLocker locker(&sessionMutex);
+        if (cachedSession.path().isEmpty())
+            cachedSession = session;
+        return cachedSession;
+    }
     return session;
 }
 
 QList<QDBusObjectPath> asPaths(const QVariant &value)
 {
-    return value.value<QList<QDBusObjectPath>>();
+    return qdbus_cast<QList<QDBusObjectPath>>(value);
 }
 
-bool unlockItems(const QList<QDBusObjectPath> &items)
+bool isNoPromptPath(const QString &path)
+{
+    return path.isEmpty() || path == QLatin1String("/");
+}
+
+bool unlockItems(const QList<QDBusObjectPath> &items, QList<QDBusObjectPath> *unlockedOut)
 {
     if (items.isEmpty())
         return true;
@@ -95,10 +137,12 @@ bool unlockItems(const QList<QDBusObjectPath> &items)
         return false;
     }
     const QList<QVariant> args = reply.arguments();
-    if (args.size() < 2 || !qdbus_cast<QDBusObjectPath>(args.at(1)).path().isEmpty()) {
+    if (args.size() < 2 || !isNoPromptPath(qdbus_cast<QDBusObjectPath>(args.at(1)).path())) {
         secretStoreSetError(storeTr("The keyring is locked — unlock it and try again"));
         return false;
     }
+    if (unlockedOut)
+        *unlockedOut += asPaths(args.at(0));
     return true;
 }
 
@@ -124,7 +168,7 @@ SecretStore::Status secretStoreBackendExists(const QString &id)
     QHash<QString, QString> attributes;
     attributes.insert(QStringLiteral("service"), QString::fromLatin1(kAppService));
     attributes.insert(QStringLiteral("account"), id);
-    search << attributes;
+    search << QVariant::fromValue(attributes);
     const QDBusMessage searchReply = sessionBus().call(search);
     if (searchReply.type() != QDBusMessage::ReplyMessage || searchReply.arguments().size() < 2) {
         secretStoreSetError(storeTr("Secret Service: the search failed"));
@@ -153,29 +197,29 @@ SecretStore::Status secretStoreBackendRead(const QString &id, QString *value)
     QHash<QString, QString> attributes;
     attributes.insert(QStringLiteral("service"), QString::fromLatin1(kAppService));
     attributes.insert(QStringLiteral("account"), id);
-    search << attributes;
+    search << QVariant::fromValue(attributes);
     const QDBusMessage searchReply = sessionBus().call(search);
     if (searchReply.type() != QDBusMessage::ReplyMessage || searchReply.arguments().size() < 2) {
         secretStoreSetError(storeTr("Secret Service: the search failed"));
         return SecretStore::Status::Failed;
     }
 
-    const QList<QDBusObjectPath> unlocked = asPaths(searchReply.arguments().at(0));
+    QList<QDBusObjectPath> readable = asPaths(searchReply.arguments().at(0));
     const QList<QDBusObjectPath> locked = asPaths(searchReply.arguments().at(1));
-    if (unlocked.isEmpty() && locked.isEmpty()) {
+    if (readable.isEmpty() && locked.isEmpty()) {
         secretStoreSetError(storeTr("Secret Service: there is no such key"));
         return SecretStore::Status::NotFound;
     }
-    if (!unlockItems(locked))
+    if (!unlockItems(locked, &readable))
         return SecretStore::Status::Refused;
 
-    for (const QDBusObjectPath &path : unlocked) {
+    for (const QDBusObjectPath &path : std::as_const(readable)) {
         QDBusMessage get = QDBusMessage::createMethodCall(QLatin1String(kServiceName), path.path(), QLatin1String(kItemInterface), QStringLiteral("GetSecret"));
         get << QVariant::fromValue(session);
         const QDBusMessage reply = sessionBus().call(get);
         if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().isEmpty())
             continue;
-        const SecretPayload payload = reply.arguments().at(0).value<SecretPayload>();
+        const LinuxSecretPayload payload = qdbus_cast<LinuxSecretPayload>(reply.arguments().at(0));
         if (value)
             *value = QString::fromUtf8(payload.value);
         return SecretStore::Status::Ok;
@@ -204,15 +248,25 @@ SecretStore::Status secretStoreBackendWrite(const QString &id, const QString &va
     itemAttributes.insert(QStringLiteral("account"), id);
     properties.insert(QString::fromLatin1(kAttributesProperty), QVariant::fromValue(itemAttributes));
 
-    SecretPayload payload;
+    LinuxSecretPayload payload;
     payload.session = session;
     payload.value = value.toUtf8();
     payload.contentType = QStringLiteral("text/plain");
 
-    QDBusMessage message = QDBusMessage::createMethodCall(QLatin1String(kServiceName), QLatin1String(kObjectPath), QLatin1String(kServiceInterface), QStringLiteral("CreateItem"));
+    QDBusMessage message = QDBusMessage::createMethodCall(QLatin1String(kServiceName), QLatin1String(kDefaultCollectionPath), QLatin1String(kCollectionInterface), QStringLiteral("CreateItem"));
     message << properties << QVariant::fromValue(payload) << true;
     const QDBusMessage reply = sessionBus().call(message);
-    if (reply.type() != QDBusMessage::ReplyMessage) {
+    if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().size() < 2) {
+        secretStoreSetError(storeTr("Secret Service: the key could not be stored"));
+        return SecretStore::Status::Failed;
+    }
+    const QString itemPath = qdbus_cast<QDBusObjectPath>(reply.arguments().at(0)).path();
+    const QString promptPath = qdbus_cast<QDBusObjectPath>(reply.arguments().at(1)).path();
+    if (!isNoPromptPath(promptPath)) {
+        secretStoreSetError(storeTr("The keyring is locked — unlock it and try again"));
+        return SecretStore::Status::Refused;
+    }
+    if (itemPath.isEmpty() || itemPath == QLatin1String("/")) {
         secretStoreSetError(storeTr("Secret Service: the key could not be stored"));
         return SecretStore::Status::Failed;
     }
@@ -230,7 +284,7 @@ SecretStore::Status secretStoreBackendRemove(const QString &id)
     QHash<QString, QString> attributes;
     attributes.insert(QStringLiteral("service"), QString::fromLatin1(kAppService));
     attributes.insert(QStringLiteral("account"), id);
-    search << attributes;
+    search << QVariant::fromValue(attributes);
     const QDBusMessage searchReply = sessionBus().call(search);
     if (searchReply.type() != QDBusMessage::ReplyMessage || searchReply.arguments().size() < 2)
         return SecretStore::Status::Failed;
