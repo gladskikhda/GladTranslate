@@ -239,12 +239,12 @@ private slots:
         QVERIFY(visionDesc != nullptr);
         const gladllm::ModelTaskBinding *visionBinding = host.knownModels().binding(QStringLiteral("index-translate-2b"), QStringLiteral("translate"));
         QVERIFY(visionBinding != nullptr);
-        QVERIFY(visionBinding->wholePage);
+        QVERIFY(visionBinding->fullVisionBudget);
         QCOMPARE(host.knownModels().visionTokensFor(*visionDesc, QStringLiteral("translate")), 2048);
 
         const gladllm::ModelTaskBinding *textBinding = host.knownModels().binding(QStringLiteral("hy-mt3-7b"), QStringLiteral("translate"));
         QVERIFY(textBinding != nullptr);
-        QVERIFY(!textBinding->wholePage);
+        QVERIFY(!textBinding->fullVisionBudget);
     }
 };
 

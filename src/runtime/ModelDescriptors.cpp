@@ -97,7 +97,7 @@ QList<ModelDescriptor> modelDescriptorsFromProfiles(const QList<ModelProfiles::P
             binding.launch = it.value().launch;
             binding.isDefault = it.value().isDefault || profile.isDefault;
             binding.defaultRank = it.value().defaultRank;
-            binding.wholePage = it.value().visionSupported;
+            binding.fullVisionBudget = it.value().visionSupported;
             binding.appFields = QJsonObject{{QStringLiteral("wireProtocol"), it.value().wireProtocol}};
             descriptor.tasks.insert(it.key(), binding);
         }
