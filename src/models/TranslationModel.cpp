@@ -16,104 +16,6 @@ namespace gladtranslate {
 
 namespace {
 
-class ThinkTagFilter
-{
-public:
-    QString feed(const QString &chunk)
-    {
-        m_pending += chunk;
-        QString out;
-
-        while (!m_pending.isEmpty()) {
-            if (m_inThink) {
-                const qsizetype closeIdx = m_pending.indexOf(kCloseTag);
-                if (closeIdx >= 0) {
-                    m_pending.remove(0, closeIdx + kCloseTag.size());
-                    m_inThink = false;
-                    continue;
-                }
-                const qsizetype keep = trailingPartialMatch(m_pending, kCloseTag);
-                m_pending = keep > 0 ? m_pending.right(keep) : QString();
-                break;
-            }
-
-            const qsizetype openIdx = m_pending.indexOf(kOpenTag);
-            if (openIdx >= 0) {
-                out += m_pending.left(openIdx);
-                m_pending.remove(0, openIdx + kOpenTag.size());
-                m_inThink = true;
-                continue;
-            }
-
-            const qsizetype keep = trailingPartialMatch(m_pending, kOpenTag);
-            if (keep > 0) {
-                out += m_pending.left(m_pending.size() - keep);
-                m_pending = m_pending.right(keep);
-            } else {
-                out += m_pending;
-                m_pending.clear();
-            }
-            break;
-        }
-        return out;
-    }
-
-    QString flush()
-    {
-        // Drop an unclosed reasoning span so internal thoughts never leak as translation.
-        if (m_inThink) {
-            m_pending.clear();
-            return {};
-        }
-        QString out = std::move(m_pending);
-        m_pending.clear();
-        return out;
-    }
-
-private:
-    static qsizetype trailingPartialMatch(const QString &text, QLatin1StringView tag)
-    {
-        const qsizetype maxLen = (std::min)(text.size(), tag.size() - 1);
-        for (qsizetype len = maxLen; len > 0; --len) {
-            if (QStringView(text).right(len) == tag.left(len))
-                return len;
-        }
-        return 0;
-    }
-
-    static constexpr QLatin1StringView kOpenTag{"<think>"};
-    static constexpr QLatin1StringView kCloseTag{"</think>"};
-
-    QString m_pending;
-    bool m_inThink = false;
-};
-
-struct StreamContext {
-    ThinkTagFilter filter;
-    QString accumulated;
-    TranslationModel::DeltaCallback onDelta;
-    std::shared_ptr<bool> cancelled = std::make_shared<bool>(false);
-    bool trimLeadingWhitespace = false;
-    bool emittedContent = false;
-
-    void emitVisible(QString visible)
-    {
-        if (trimLeadingWhitespace && !emittedContent) {
-            qsizetype firstNonSpace = 0;
-            while (firstNonSpace < visible.size() && visible.at(firstNonSpace).isSpace())
-                ++firstNonSpace;
-            if (firstNonSpace > 0)
-                visible.remove(0, firstNonSpace);
-        }
-        if (visible.isEmpty())
-            return;
-        emittedContent = true;
-        accumulated += visible;
-        if (onDelta)
-            onDelta(visible);
-    }
-};
-
 QString replaceTokens(const QString &tmpl, const QRegularExpression &pattern, const QHash<QString, QString> &values, qsizetype extraReserve = 0)
 {
     QString out;
@@ -167,53 +69,55 @@ QFuture<TranslationResult> TranslationModel::translateStream(const TranslationRe
     promise->start();
     QFuture<TranslationResult> future = promise->future();
 
-    auto context = std::make_shared<StreamContext>();
-    context->onDelta = std::move(onDelta);
-    context->trimLeadingWhitespace = trimsLeadingWhitespace();
-    m_activeCancelled = context->cancelled;
+    auto cancelled = std::make_shared<bool>(false);
+    m_activeCancelled = cancelled;
 
-    const QUrl url = gladllm::LlamaClient::endpointUrl(conn.baseUrl, endpointPath());
+    gladllm::ConnectionConfig effectiveConn = conn;
+    effectiveConn.modelId = !req.modelId.isEmpty() ? req.modelId : (!conn.modelId.isEmpty() ? conn.modelId : m_role.alias);
+
+    gladllm::OpenAiStreamOptions opts;
+    opts.stripThinkTags = true;
+    opts.trimLeadingWhitespace = trimsLeadingWhitespace();
+    opts.endpointPath = endpointPath();
+
     const QByteArray body = buildRequestBody(req, true);
-    const QString modelId = !req.modelId.isEmpty() ? req.modelId : (!conn.modelId.isEmpty() ? conn.modelId : m_role.alias);
-
-    const std::function<QString(const QByteArray &)> parser = [this](const QByteArray &sseData) { return parseStreamDelta(sseData); };
-
-    QFuture<gladllm::HttpResponse> httpFuture =
-        m_client.postJsonStream(url, body, conn.apiKey, modelId, conn.connectionTimeoutMs, conn.responseTimeoutMs, [context, parser](const QByteArray &dataPayload) {
-            if (*context->cancelled)
+    QFuture<gladllm::OpenAiStreamResult> streamFuture = gladllm::streamOpenAiCompletion(
+        m_client,
+        effectiveConn,
+        body,
+        [cancelled, deltaCb = std::move(onDelta)](const QString &delta) {
+            if (*cancelled)
                 return;
-            const QString rawDelta = parser(dataPayload);
-            if (rawDelta.isEmpty())
-                return;
-            context->emitVisible(context->filter.feed(rawDelta));
-        });
+            if (deltaCb)
+                deltaCb(delta);
+        },
+        opts);
 
-    auto *watcher = new QFutureWatcher<gladllm::HttpResponse>();
+    auto *watcher = new QFutureWatcher<gladllm::OpenAiStreamResult>();
     m_watcher = watcher;
-    QObject::connect(watcher, &QFutureWatcher<gladllm::HttpResponse>::finished, watcher, [this, watcher, promise, context]() {
+    QObject::connect(watcher, &QFutureWatcher<gladllm::OpenAiStreamResult>::finished, watcher, [this, watcher, promise, cancelled]() {
         if (m_watcher == watcher)
             m_watcher = nullptr;
         const bool hasResponse = watcher->future().resultCount() > 0;
-        const gladllm::HttpResponse response = hasResponse ? watcher->result() : gladllm::HttpResponse{};
+        const gladllm::OpenAiStreamResult response = hasResponse ? watcher->result() : gladllm::OpenAiStreamResult{};
         TranslationResult result;
-        if (*context->cancelled) {
+        if (*cancelled || (hasResponse && response.canceled)) {
             result.ok = false;
             result.cancelled = true;
-            result.text = std::move(context->accumulated);
-        } else if (hasResponse && response.success) {
-            context->emitVisible(context->filter.flush());
+            result.text = response.text;
+        } else if (hasResponse && response.ok) {
             result.ok = true;
-            result.text = std::move(context->accumulated);
+            result.text = response.text;
         } else {
             result.ok = false;
-            result.text = std::move(context->accumulated);
+            result.text = response.text;
             result.error = hasResponse ? response.error : QStringLiteral("Request cancelled");
         }
         promise->addResult(std::move(result));
         promise->finish();
         watcher->deleteLater();
     });
-    watcher->setFuture(httpFuture);
+    watcher->setFuture(streamFuture);
     return future;
 }
 

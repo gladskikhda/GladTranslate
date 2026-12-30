@@ -144,6 +144,7 @@ public:
     QString requestProfileId() const;
     void setRequestProfileId(const QString &id);
 
+    void selectModelProfileById(const QString &profileId);
     void selectModelProfile(const QString &repo);
 
     QString connectionMode() const;

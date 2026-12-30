@@ -494,13 +494,17 @@ void SettingsStore::setRequestProfileId(const QString &id)
     emit requestProfileIdChanged();
 }
 
-void SettingsStore::selectModelProfile(const QString &repo)
+void SettingsStore::selectModelProfileById(const QString &profileId)
 {
-    const QString profileId = ModelProfiles::idForRepo(ModelProfiles::instance(), repo);
-    if (profileId.isEmpty())
+    if (profileId.isEmpty() || !ModelProfiles::find(ModelProfiles::instance(), profileId))
         return;
     setModelId(profileId);
     setRequestProfileId(profileId);
+}
+
+void SettingsStore::selectModelProfile(const QString &repo)
+{
+    selectModelProfileById(ModelProfiles::idForRepo(ModelProfiles::instance(), repo));
 }
 
 QString SettingsStore::connectionMode() const
