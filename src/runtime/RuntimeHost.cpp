@@ -1,32 +1,14 @@
 #include "runtime/RuntimeHost.h"
 
 #include <QCoreApplication>
-#include <QStringList>
 
-#include "config/SecretStore.h"
 #include "config/SettingsStore.h"
+#include "gladllm/SecretStore.h"
 #include "runtime/ModelDescriptors.h"
 
 namespace gladtranslate {
 
 namespace {
-
-gladllm::SecretStatus toSecretStatus(SecretStore::Status status)
-{
-    switch (status) {
-    case SecretStore::Status::Ok:
-        return gladllm::SecretStatus::Ok;
-    case SecretStore::Status::NotFound:
-        return gladllm::SecretStatus::NotFound;
-    case SecretStore::Status::Refused:
-        return gladllm::SecretStatus::Refused;
-    case SecretStore::Status::Unavailable:
-        return gladllm::SecretStatus::Unavailable;
-    case SecretStore::Status::Failed:
-        return gladllm::SecretStatus::Failed;
-    }
-    return gladllm::SecretStatus::Failed;
-}
 
 gladllm::TaskRegistry buildTaskRegistry()
 {
@@ -48,7 +30,7 @@ RuntimeHost::RuntimeHost(SettingsStore &settings, const QList<ModelProfiles::Pro
     : QObject(parent), m_profiles(profiles), m_runtimeSettings(settings), m_tasks(buildTaskRegistry()), m_knownModels(buildKnownModels(m_profiles)), m_installedState(m_runtimeSettings),
       m_launchProfiles(m_runtimeSettings, m_knownModels), m_runtime(m_runtimeSettings, m_launchProfiles, m_tasks, m_knownModels, &m_installedState),
       m_runtimeInstaller(m_runtimeSettings, m_installedState), m_modelInstaller(m_runtimeSettings, m_runtime, m_installedState, m_tasks, m_knownModels), m_connectionProbe(m_runtimeSettings),
-      m_runtimeLog(settings)
+      m_runtimeLog(m_runtimeSettings)
 {
     const gladllm::SecretProvider provider = secretProvider();
     m_runtime.setSecretProvider(provider);
@@ -67,27 +49,7 @@ RuntimeHost::~RuntimeHost()
 
 gladllm::SecretProvider RuntimeHost::secretProvider()
 {
-    return [](gladllm::SecretKind kind, const QString &task) -> gladllm::SecretValue {
-        const QString ns = SettingsStore::secretNamespace();
-        gladllm::SecretValue result;
-        if (kind == gladllm::SecretKind::ModelHubToken) {
-            SecretStore::read(ns + QStringLiteral("hf/token"), &result.value, &result.error);
-            result.status = toSecretStatus(SecretStore::lastStatus());
-            return result;
-        }
-        if (task.isEmpty()) {
-            SecretStore::read(ns + QStringLiteral("provider/apiKey"), &result.value, &result.error);
-            result.status = toSecretStatus(SecretStore::lastStatus());
-            return result;
-        }
-        const QStringList ids = {
-            ns + QStringLiteral("provider/apiKey/") + task,
-            ns + QStringLiteral("provider/apiKey"),
-        };
-        SecretStore::readFirst(ids, &result.value, &result.error);
-        result.status = toSecretStatus(SecretStore::lastStatus());
-        return result;
-    };
+    return gladllm::SecretStore::makeDefaultProvider(SettingsStore::secretNamespace());
 }
 
 void RuntimeHost::registerTasks(gladllm::TaskRegistry &tasks)

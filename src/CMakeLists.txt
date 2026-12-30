@@ -65,7 +65,6 @@ qt_add_library(gladtranslate_runtime STATIC
     runtime/RuntimeLog.h
     runtime/RuntimeLog.cpp
     runtime/LogDocumentSync.h
-    runtime/LogDocumentSync.cpp
 )
 target_include_directories(gladtranslate_runtime PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(gladtranslate_runtime PUBLIC gladtranslate_models gladtranslate_config gladllm Qt6::Core Qt6::Gui Qt6::Network Qt6::Concurrent PRIVATE Qt6::Quick)
