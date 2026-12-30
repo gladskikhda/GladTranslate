@@ -21,6 +21,7 @@
 #include "gladllm/InstallTransaction.h"
 #include "gladllm/ModuleResources.h"
 #include "gladllm/RuntimePaths.h"
+#include "gladllm/SecretStore.h"
 #include "gladllm/SingleInstanceGuard.h"
 #include "QmlSingletons.h"
 #include "runtime/RuntimeHost.h"
@@ -35,6 +36,8 @@ void setApplicationIdentity()
     QCoreApplication::setApplicationName(QStringLiteral("GladTranslate"));
     gladllm::setApplicationName(QStringLiteral("GladTranslate"));
     gladllm::setManagedAlias(QStringLiteral("gladtranslate-local"));
+    gladllm::SecretStore::setServiceName(QStringLiteral("org.gladtranslate.app"));
+    gladllm::SecretStore::setCredentialPrefix(QStringLiteral("GladTranslate"));
 }
 
 void applyUiFont(QGuiApplication &app)

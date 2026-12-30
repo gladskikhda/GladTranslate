@@ -10,9 +10,7 @@ if(NOT GLADTRANSLATE_TOP_LEVEL_PROJECT)
 endif()
 
 add_library(gladtranslate_core STATIC
-    core/ValueParsing.h
     core/RequestProfile.h
-    core/RequestProfile.cpp
     core/LanguageCatalog.h
     core/LanguageCatalog.cpp
     core/Glossary.h
@@ -29,11 +27,9 @@ target_link_libraries(gladtranslate_core PUBLIC gladllm Qt6::Core)
 
 qt_add_library(gladtranslate_config STATIC
     config/SecretStore.h
-    config/SecretStore.cpp
     config/SettingsStore.h
     config/SettingsStore.cpp
     config/RequestParametersModel.h
-    config/RequestParametersModel.cpp
     config/RequestProfileListModel.h
     config/RequestProfileListModel.cpp
     config/RequestProfileStore.h
@@ -45,18 +41,6 @@ qt_add_library(gladtranslate_config STATIC
 )
 target_include_directories(gladtranslate_config PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(gladtranslate_config PUBLIC gladtranslate_core Qt6::Core Qt6::Gui)
-
-if(WIN32)
-    target_sources(gladtranslate_config PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/config/SecretStore_win.cpp")
-    target_link_libraries(gladtranslate_config PRIVATE advapi32)
-elseif(APPLE)
-    target_sources(gladtranslate_config PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/config/SecretStore_mac.cpp")
-    find_library(SECURITY_FRAMEWORK Security REQUIRED)
-    target_link_libraries(gladtranslate_config PRIVATE ${SECURITY_FRAMEWORK})
-else()
-    target_sources(gladtranslate_config PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/config/SecretStore_linux.cpp")
-    target_link_libraries(gladtranslate_config PRIVATE Qt6::DBus)
-endif()
 
 add_library(gladtranslate_models STATIC
     models/TranslationModel.h

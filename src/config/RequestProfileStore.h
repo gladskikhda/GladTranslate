@@ -17,7 +17,7 @@ class SettingsStore;
 class RequestProfileStore : public QObject
 {
     Q_OBJECT
-    Q_PROPERTY(gladtranslate::RequestParametersModel *draftModel READ draftModel CONSTANT)
+    Q_PROPERTY(gladllm::RequestParametersModel *draftModel READ draftModel CONSTANT)
     Q_PROPERTY(gladtranslate::RequestProfileListModel *profileModel READ profileModel CONSTANT)
     Q_PROPERTY(QString draftProfileId READ draftProfileId NOTIFY draftProfileChanged)
 

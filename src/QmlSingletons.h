@@ -74,7 +74,7 @@ struct GlossaryListModelForeign {
 
 struct RequestParametersModelForeign {
     Q_GADGET
-    QML_FOREIGN(gladtranslate::RequestParametersModel)
+    QML_FOREIGN(gladllm::RequestParametersModel)
     QML_ANONYMOUS
 };
 
