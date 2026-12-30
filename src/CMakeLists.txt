@@ -161,6 +161,20 @@ qt_add_resources(gladtranslate "ui_icons"
 if(WIN32)
     target_sources(gladtranslate PRIVATE
         "${CMAKE_SOURCE_DIR}/resources/icons/gladtranslate.rc")
+    get_filename_component(_zlib_lib_dir "${ZLIB_LIBRARY_RELEASE}" DIRECTORY)
+    find_file(GLADTRANSLATE_ZLIB_RUNTIME_DLL
+        NAMES z.dll zlib.dll zlib1.dll
+        HINTS "${_zlib_lib_dir}/../bin" "${_zlib_lib_dir}"
+    )
+    if(GLADTRANSLATE_ZLIB_RUNTIME_DLL)
+        add_custom_command(TARGET gladtranslate POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                "${GLADTRANSLATE_ZLIB_RUNTIME_DLL}" "$<TARGET_FILE_DIR:gladtranslate>"
+            COMMENT "Copying the zlib runtime DLL beside gladtranslate.exe"
+            VERBATIM
+        )
+    endif()
+    unset(GLADTRANSLATE_ZLIB_RUNTIME_DLL CACHE)
 endif()
 
 option(GLADTRANSLATE_MACOS_APP_BUNDLE "Build gladtranslate as a macOS .app bundle" OFF)

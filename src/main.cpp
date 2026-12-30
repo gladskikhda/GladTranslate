@@ -21,6 +21,7 @@
 #include "gladllm/InstallTransaction.h"
 #include "gladllm/ModuleResources.h"
 #include "gladllm/RuntimePaths.h"
+#include "gladllm/SingleInstanceGuard.h"
 #include "QmlSingletons.h"
 #include "runtime/RuntimeHost.h"
 #include "runtime/SelfTestController.h"
@@ -113,7 +114,15 @@ int main(int argc, char *argv[])
     gladllm::RuntimePaths runtimePaths(settingsStore.runtimeRootDir(), settingsStore.runtimeModelsDir());
     prepareRuntimeDirectories(runtimePaths);
 
+    gladllm::SingleInstanceGuard instanceGuard(runtimePaths.instanceLockPath());
+    QString guardError;
+    const bool soleInstance = instanceGuard.tryAcquire(guardError);
+    if (!soleInstance)
+        qWarning().noquote() << guardError;
+
     gladtranslate::RuntimeHost runtimeHost(settingsStore);
+    runtimeHost.runtime().setSingleInstanceHeld(!soleInstance);
+    runtimeHost.runtime().bindSingleInstanceGuard(&instanceGuard);
     gladllm::HardwareInfo hardwareInfo;
     gladtranslate::SelfTestController selfTestController(settingsStore, runtimeHost.runtime(), runtimeHost.profiles());
     gladtranslate::UiController uiController(settingsStore);
@@ -140,7 +149,10 @@ int main(int argc, char *argv[])
         .controller = &appController,
     });
 
-    QObject::connect(&app, &QCoreApplication::aboutToQuit, &runtimeHost, &gladtranslate::RuntimeHost::shutdown);
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, &runtimeHost, [&runtimeHost, &instanceGuard]() {
+        runtimeHost.shutdown();
+        instanceGuard.release();
+    });
 
     QQmlApplicationEngine engine;
     auto *sourceImageProvider = new gladtranslate::SourceImageProvider();
