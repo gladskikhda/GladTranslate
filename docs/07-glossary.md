@@ -91,3 +91,20 @@
   `ModelInstallTransaction::finishInstall` unconditionally call
   `setProjectorPathForTask(task, e.mmprojPath)` so switching from a vision model
   to a text-only model clears stale `--mmproj` paths.
+- **ADR 13 — `GladLLM v0.4.0` adoption and `OpenAiStream` migration:**
+  `SecretStore`, `RequestProfile`, `RequestParametersModel`, `RuntimeLog`,
+  `LogDocumentSync`, and `defaultSecretProvider` are deduplicated into
+  `gladllm`, alongside `SingleInstanceGuard` wiring and Windows `zlib` runtime
+  DLL copying. `TranslationModel` adopts `gladllm::streamOpenAiCompletion`
+  (`OpenAiStream`) and `gladllm::ThinkTagFilter`, deleting its local duplicated
+  `ThinkTagFilter` and SSE boilerplate. `RuntimeSettingsAdapter` drops
+  `modelRecipeId()` and switches `activateRepository(repo, task)` to
+  `activateModel(modelId, task)` via `SettingsStore::selectModelProfileById`.
+  `GladLLM v0.4.0` also brings `RuntimeError` (with `CheckFailure` alias),
+  `LLAMA_API_KEY` via environment variable, `RuntimeController` decomposition
+  (`ServerDiagnostics`, `ExternalEndpointResolver`, `MemoryEstimateReport`),
+  `ManagedServerPool` (single-server default, round-robin `slotId` when
+  `--parallel > 1`), optional `GLADLLM_WITH_GUI` / `GLADLLM_WITH_QML`
+  (`GladLLM::qml`), quantized KV cache estimation
+  (`q8_0`/`q5_*`/`q4_*`/`bf16`), `ServerCapabilities` argv filtering, locked
+  `ModelRegistry::load()`, and per-class `gladllm::*` i18n contexts.

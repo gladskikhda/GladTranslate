@@ -93,3 +93,21 @@
   `ModelInstallTransaction::finishInstall` вызывают
   `setProjectorPathForTask(task, e.mmprojPath)` безусловно, очищая устаревший
   `--mmproj` при переключении с vision-модели на текстовую.
+- **ADR 13 — Переход на `GladLLM v0.4.0` и `OpenAiStream`:**
+  `SecretStore`, `RequestProfile`, `RequestParametersModel`, `RuntimeLog`,
+  `LogDocumentSync` и `defaultSecretProvider` вынесены в `gladllm` без
+  дублирования; подключён `SingleInstanceGuard` и копирование DLL `zlib` на
+  Windows. `TranslationModel` переведён на `gladllm::streamOpenAiCompletion`
+  (`OpenAiStream`) и `gladllm::ThinkTagFilter`, локальный дубликат
+  `ThinkTagFilter` и SSE-обвязка удалены. В `RuntimeSettingsAdapter` удалён
+  `modelRecipeId()` и выполнен переход с `activateRepository(repo, task)` на
+  `activateModel(modelId, task)` через `SettingsStore::selectModelProfileById`.
+  Также `GladLLM v0.4.0` приносит `RuntimeError` (с псевдонимом
+  `CheckFailure`), передачу `LLAMA_API_KEY` через переменную окружения,
+  декомпозицию `RuntimeController` (`ServerDiagnostics`,
+  `ExternalEndpointResolver`, `MemoryEstimateReport`), `ManagedServerPool`
+  (один сервер по умолчанию, round-robin `slotId` при `--parallel > 1`),
+  опциональные `GLADLLM_WITH_GUI` / `GLADLLM_WITH_QML` (`GladLLM::qml`), учёт
+  типов KV-квантизации (`q8_0`/`q5_*`/`q4_*`/`bf16`), фильтрацию аргументов по
+  `ServerCapabilities`, блокировку `ModelRegistry::load()` и по-классовые
+  контексты переводов `gladllm::*`.
