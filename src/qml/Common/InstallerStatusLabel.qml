@@ -5,7 +5,8 @@ import QtQuick.Layouts
 
 import GladTranslate
 
-LLOLabel {
+import GladUI
+GladLabel {
     id: root
 
     property string statusText: ""

@@ -108,3 +108,15 @@
   (`GladLLM::qml`), quantized KV cache estimation
   (`q8_0`/`q5_*`/`q4_*`/`bf16`), `ServerCapabilities` argv filtering, locked
   `ModelRegistry::load()`, and per-class `gladllm::*` i18n contexts.
+- **ADR 14 — `GladUI v0.1.0` adoption:**
+  Shared QML design system and controls (`Theme`, `GladButton`, `GladLabel`,
+  `GladCheckBox`, `GladRadioButton`, `GladComboBox`, `GladSpinBox`, `Icon`,
+  `IconToolButton`, `DialogButtons`, `SegmentedControl`, `SecretKeyField`,
+  `ParamsTableEditor`, `SettingsSurface`, `SettingsFooter`, `SettingsTabBar`,
+  `SettingsSectionNav`, `OptionCheck`, `SliderNumberField`), the 44 Lucide UI
+  SVG icons, Russian control translations (`gladui::createTranslator`),
+  `VisualDefaults`, and `WindowPlacement` are consumed from the
+  `extern/gladui` git submodule (`https://github.com/gladskikhda/GladUI`,
+  `v0.1.0`). Local duplicated copies are removed, `Main.qml` binds
+  `Theme.dark` and `Theme.language` to `UiController`, and `AGENTS.md`
+  enforces strict `Theme.qml` token and `GladUI` control/color governance.

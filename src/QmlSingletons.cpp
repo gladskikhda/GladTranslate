@@ -15,7 +15,7 @@ RuntimeLog *RuntimeLogSingleton::s_instance = nullptr;
 gladllm::HardwareInfo *HardwareInfoSingleton::s_instance = nullptr;
 SelfTestController *SelfTestSingleton::s_instance = nullptr;
 UiController *UiControllerSingleton::s_instance = nullptr;
-WindowPlacement *WindowPlacementSingleton::s_instance = nullptr;
+gladui::WindowPlacement *WindowPlacementSingleton::s_instance = nullptr;
 AppController *ControllerSingleton::s_instance = nullptr;
 
 QmlSingletonsScope::QmlSingletonsScope(const QmlSingletonInstances &instances)

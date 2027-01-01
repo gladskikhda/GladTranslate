@@ -74,8 +74,6 @@ qt_add_library(gladtranslate_app STATIC
     app/I18n.cpp
     app/UiController.h
     app/UiController.cpp
-    app/WindowPlacement.h
-    app/WindowPlacement.cpp
     app/ImageEncoder.h
     app/ImageEncoder.cpp
     app/TranslationController.h
@@ -84,7 +82,7 @@ qt_add_library(gladtranslate_app STATIC
     app/AppController.cpp
 )
 target_include_directories(gladtranslate_app PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(gladtranslate_app PUBLIC gladtranslate_runtime Qt6::Gui)
+target_link_libraries(gladtranslate_app PUBLIC gladtranslate_runtime GladUI::gladui Qt6::Gui)
 
 qt_add_executable(gladtranslate
     main.cpp
@@ -95,6 +93,8 @@ qt_add_executable(gladtranslate
 
 target_link_libraries(gladtranslate PRIVATE
     gladtranslate_app
+    GladUI::gladui
+    GladUI::gladuiplugin
     Qt6::Core
     Qt6::Gui
     Qt6::Widgets
@@ -132,13 +132,6 @@ qt_add_resources(gladtranslate "app_icons"
     BASE "${CMAKE_SOURCE_DIR}/resources/icons"
     FILES ${ICON_PNG_FILES}
         "${CMAKE_SOURCE_DIR}/resources/icons/app-icon.svg"
-)
-
-file(GLOB UI_ICON_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/resources/icons/ui/*.svg")
-qt_add_resources(gladtranslate "ui_icons"
-    PREFIX "/icons/ui"
-    BASE "${CMAKE_SOURCE_DIR}/resources/icons/ui"
-    FILES ${UI_ICON_FILES}
 )
 
 if(WIN32)
@@ -199,12 +192,13 @@ foreach(_qml IN LISTS GLADTRANSLATE_QML_FILES)
     set_source_files_properties("${_qml}" PROPERTIES QT_RESOURCE_ALIAS "${_alias}")
 endforeach()
 
-set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/qml/Theme.qml"
-    PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
-
 qt_add_qml_module(gladtranslate
     URI GladTranslate
     VERSION 1.0
+    DEPENDENCIES
+        GladUI
+    IMPORT_PATH
+        "${CMAKE_BINARY_DIR}/extern/gladui"
     SOURCES
         QmlSingletons.h
         QmlSingletons.cpp

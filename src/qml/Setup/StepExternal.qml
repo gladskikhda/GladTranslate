@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 
 import GladTranslate
-import "../Common"
+import GladUI
 import "../Settings"
 
 Item {
@@ -40,7 +40,7 @@ Item {
         anchors.margins: 20
         spacing: Theme.spacingMedium
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             text: qsTr("External server")
             font.pixelSize: Theme.headingSize3
@@ -48,7 +48,7 @@ Item {
             color: Theme.textPrimary
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             color: Theme.textSecondary

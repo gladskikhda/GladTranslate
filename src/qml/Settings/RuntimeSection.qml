@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladTranslate
-import "../Common"
+import GladUI
 
 Item {
     id: root

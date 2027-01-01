@@ -6,6 +6,7 @@ import QtQuick.Layouts
 
 import GladTranslate
 
+import GladUI
 import "../Common"
 
 Rectangle {
@@ -29,7 +30,7 @@ Rectangle {
                 anchors.rightMargin: Theme.spacing
                 spacing: Theme.spacingSmall
 
-                LLOLabel {
+                GladLabel {
                     text: qsTr("From:")
                     font: Theme.bodySmall
                     color: Theme.textMuted
@@ -184,7 +185,7 @@ Rectangle {
                             color: Theme.warning
                         }
 
-                        LLOLabel {
+                        GladLabel {
                             Layout.fillWidth: true
                             text: qsTr("The active model (%1) does not support image translation. Switch to a vision-capable model or clear the image.")
                                   .arg(Controller.activeModelTitle)
@@ -232,7 +233,7 @@ Rectangle {
                 anchors.rightMargin: Theme.spacingMedium
                 spacing: Theme.spacingMedium
 
-                LLOLabel {
+                GladLabel {
                     text: Controller.hasSourceImage
                           ? Controller.sourceImageLabel
                           : (Controller.sourceFileName.length > 0
@@ -245,7 +246,7 @@ Rectangle {
                     Layout.fillWidth: true
                 }
 
-                LLOLabel {
+                GladLabel {
                     text: Controller.hasSourceImage
                           ? qsTr("%1 × %2 px")
                             .arg(Controller.sourceImageWidth)

@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladTranslate
-import "../Common"
+import GladUI
 
 Item {
     id: root
@@ -46,7 +46,7 @@ Item {
         versionMenu.open()
     }
 
-    LLOButton {
+    GladButton {
         id: menuButton
         anchors.fill: parent
         implicitWidth: 26
@@ -107,18 +107,18 @@ Item {
                     contentItem: RowLayout {
                         spacing: Theme.spacingSmall
 
-                        LLOLabel {
+                        GladLabel {
                             font.pixelSize: Theme.bodySize
                             color: Theme.textPrimary
                             text: root.catalogRevision.length >= 0 ? RuntimeInstaller.releaseTag(releaseItem.index) : ""
                         }
                         Item { Layout.fillWidth: true }
-                        LLOLabel {
+                        GladLabel {
                             font.pixelSize: Theme.bodySize
                             color: Theme.textMuted
                             text: root.catalogRevision.length >= 0 ? RuntimeInstaller.releaseDate(releaseItem.index) : ""
                         }
-                        LLOLabel {
+                        GladLabel {
                             visible: RuntimeInstaller.installedBuild.length > 0 && root.catalogRevision.length >= 0
                                      && RuntimeInstaller.releaseIsActive(releaseItem.index)
                             font.pixelSize: Theme.bodySize

@@ -5,6 +5,7 @@ import QtQuick.Controls
 
 import GladTranslate
 
+import GladUI
 FocusScope {
     id: root
 
@@ -435,7 +436,7 @@ FocusScope {
                 }
             }
 
-            LLOLabel {
+            GladLabel {
                 anchors.fill: parent
                 visible: root.filteredLanguages.length === 0
                 leftPadding: Theme.spacing

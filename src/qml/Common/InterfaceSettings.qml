@@ -5,6 +5,7 @@ import QtQuick.Layouts
 
 import GladTranslate
 
+import GladUI
 ColumnLayout {
     id: root
 
@@ -12,12 +13,12 @@ ColumnLayout {
 
     signal edited()
 
-    LLOLabel {
+    GladLabel {
         text: qsTr("Language")
         font.pixelSize: Theme.bodySize
         color: Theme.textPrimary
     }
-    LLOComboBox {
+    GladComboBox {
         id: languageBox
         Layout.preferredWidth: Math.round(themeSwitch.implicitWidth)
         model: [qsTr("System"), "English", "Русский"]
@@ -40,7 +41,7 @@ ColumnLayout {
 
     Item { implicitHeight: 6 }
 
-    LLOLabel {
+    GladLabel {
         text: qsTr("Theme")
         font.pixelSize: Theme.bodySize
         color: Theme.textPrimary

@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladTranslate
-import "../Common"
+import GladUI
 
 ColumnLayout {
     id: extRoot
@@ -85,7 +85,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacing
 
-                LLOLabel {
+                GladLabel {
                     text: qsTr("External server")
                     font.pixelSize: Theme.bodySize
                     font.bold: true
@@ -110,7 +110,7 @@ ColumnLayout {
                 }
             }
 
-            LLOLabel {
+            GladLabel {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 font.pixelSize: Theme.footnoteSize
@@ -128,7 +128,7 @@ ColumnLayout {
                     size: Theme.iconSizeSmall
                     color: ConnectionProbe.ok ? Theme.success : Theme.error
                 }
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     font.pixelSize: Theme.footnoteSize
@@ -143,7 +143,7 @@ ColumnLayout {
                 columnSpacing: Theme.spacingMedium
                 rowSpacing: Theme.spacingSmall
 
-                LLOLabel {
+                GladLabel {
                     text: qsTr("Endpoint base URL")
                     font.pixelSize: Theme.bodySmallSize
                     color: Theme.textPrimary
@@ -153,14 +153,14 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: Theme.spacing
 
-                    LLOLabel {
+                    GladLabel {
                         Layout.fillWidth: true
                         text: qsTr("API key")
                         font.pixelSize: Theme.bodySmallSize
                         color: Theme.textPrimary
                         verticalAlignment: Text.AlignVCenter
                     }
-                    LLOCheckBox {
+                    GladCheckBox {
                         text: qsTr("Show")
                         font.pixelSize: Theme.footnoteSize
                         checked: extRoot.revealKeys
@@ -197,7 +197,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacingSmall
 
-                LLOLabel {
+                GladLabel {
                     text: qsTr("Model name (optional)")
                     font.pixelSize: Theme.bodySmallSize
                     color: Theme.textPrimary
@@ -216,7 +216,7 @@ ColumnLayout {
                 }
             }
 
-            LLOLabel {
+            GladLabel {
                 Layout.fillWidth: true
                 font.pixelSize: Theme.footnoteSize
                 color: Theme.accentAttention
@@ -250,12 +250,12 @@ ColumnLayout {
                             size: Theme.iconSizeSmall
                             color: Theme.accentAttention
                         }
-                        LLOLabel {
+                        GladLabel {
                             text: extRoot.secretStoreError
                             font.pixelSize: Theme.footnoteSize
                             color: Theme.textPrimary
                         }
-                        LLOButton {
+                        GladButton {
                             text: qsTr("Retry")
                             flat: true
                             onClicked: Settings.refreshSecretState()

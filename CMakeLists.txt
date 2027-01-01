@@ -99,6 +99,8 @@ set(GLADTRANSLATE_QT6_COMPONENTS
     Concurrent
     Quick
     QuickControls2
+    QuickEffects
+    Svg
     Qml
     Test
     LinguistTools
@@ -179,7 +181,19 @@ if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/extern/gladllm/CMakeLists.txt")
         "Run: git submodule update --init --recursive")
 endif()
 
+if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/extern/gladui/CMakeLists.txt")
+    message(FATAL_ERROR
+        "The gladui submodule at extern/gladui is not initialized.\n"
+        "Run: git submodule update --init --recursive")
+endif()
+
 add_subdirectory(extern/gladllm)
+
+set(GLADUI_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(GLADUI_BUILD_GALLERY OFF CACHE BOOL "" FORCE)
+set(GLADUI_INSTALL OFF CACHE BOOL "" FORCE)
+add_subdirectory(extern/gladui)
+
 add_subdirectory(src)
 
 if(GLADTRANSLATE_BUILD_TESTS)

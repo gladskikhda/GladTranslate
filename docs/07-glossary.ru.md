@@ -111,3 +111,15 @@
   типов KV-квантизации (`q8_0`/`q5_*`/`q4_*`/`bf16`), фильтрацию аргументов по
   `ServerCapabilities`, блокировку `ModelRegistry::load()` и по-классовые
   контексты переводов `gladllm::*`.
+- **ADR 14 — Переход на `GladUI v0.1.0`:**
+  Общая дизайн-система и контролы QML (`Theme`, `GladButton`, `GladLabel`,
+  `GladCheckBox`, `GladRadioButton`, `GladComboBox`, `GladSpinBox`, `Icon`,
+  `IconToolButton`, `DialogButtons`, `SegmentedControl`, `SecretKeyField`,
+  `ParamsTableEditor`, `SettingsSurface`, `SettingsFooter`, `SettingsTabBar`,
+  `SettingsSectionNav`, `OptionCheck`, `SliderNumberField`), 44 UI SVG-иконки
+  Lucide, русские переводы контролов (`gladui::createTranslator`),
+  `VisualDefaults` и `WindowPlacement` подключаются из git submodule
+  `extern/gladui` (`https://github.com/gladskikhda/GladUI`, `v0.1.0`).
+  Локальные дубликаты удалены, в `Main.qml` добавлены `Binding` для
+  `Theme.dark` и `Theme.language` к `UiController`, а в `AGENTS.md` закреплены
+  инварианты по токенам `Theme.qml`, контролам и цветам `GladUI`.

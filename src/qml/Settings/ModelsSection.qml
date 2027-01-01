@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladTranslate
+import GladUI
 import "../Common"
 
 Item {
@@ -273,7 +274,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: Theme.spacing
 
-                        LLOLabel {
+                        GladLabel {
                             Layout.fillWidth: true
                             font.pixelSize: Theme.bodySize
                             font.bold: true
@@ -285,14 +286,14 @@ Item {
                             iconName: "folder"
                             onClicked: root.modelFilesError = Controller.openModelsFolder()
                         }
-                        LLOButton {
+                        GladButton {
                             text: qsTr("Configure runtime")
                             flat: true
                             onClicked: root.runtimeSectionRequested()
                         }
                     }
 
-                    LLOLabel {
+                    GladLabel {
                         Layout.fillWidth: true
                         visible: Settings.connectionMode === "external"
                         wrapMode: Text.WordWrap
@@ -373,26 +374,26 @@ Item {
                                     Layout.fillWidth: true
                                     spacing: Theme.spacing
 
-                                    LLOLabel {
+                                    GladLabel {
                                         text: modelRow.title
                                         font.pixelSize: Theme.bodySize
                                         font.bold: true
                                         color: Theme.textPrimary
                                     }
-                                    LLOLabel {
+                                    GladLabel {
                                         visible: modelRow.active
                                         text: qsTr("active")
                                         font.pixelSize: Theme.captionSize
                                         color: Theme.success
                                     }
-                                    LLOLabel {
+                                    GladLabel {
                                         visible: !modelRow.active && modelRow.hasInstalled
                                         text: qsTr("installed")
                                         font.pixelSize: Theme.captionSize
                                         color: Theme.textSecondary
                                     }
                                     Item { Layout.fillWidth: true }
-                                    LLOLabel {
+                                    GladLabel {
                                         visible: modelRow.license.length > 0
                                         text: modelRow.license
                                         font.pixelSize: Theme.captionSize
@@ -482,7 +483,7 @@ Item {
                                     }
                                 }
 
-                                LLOLabel {
+                                GladLabel {
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
                                     wrapMode: Text.NoWrap
@@ -491,7 +492,7 @@ Item {
                                     text: modelRow.subtitle
                                 }
 
-                                LLOLabel {
+                                GladLabel {
                                     Layout.fillWidth: true
                                     visible: modelRow.hasInstalled
                                     elide: Text.ElideRight
@@ -508,13 +509,13 @@ Item {
                                     sourceComponent: RowLayout {
                                         spacing: Theme.spacingSmall
 
-                                        LLOLabel {
+                                        GladLabel {
                                             text: qsTr("Quantization")
                                             font.pixelSize: Theme.bodySmallSize
                                             color: Theme.textSecondary
                                         }
 
-                                        LLOComboBox {
+                                        GladComboBox {
                                             id: quantCombo
                                             Layout.minimumWidth: 160
                                             model: {
@@ -590,7 +591,7 @@ Item {
 
                                         Item { Layout.fillWidth: true }
 
-                                        LLOButton {
+                                        GladButton {
                                             text: root.selectedQuantDownloading
                                                   ? qsTr("Downloading…")
                                                   : (root.selectedQuantActive
@@ -618,7 +619,7 @@ Item {
                         }
                     }
 
-                    LLOLabel {
+                    GladLabel {
                         Layout.fillWidth: true
                         visible: !root.translateModel || root.translateModel.count === 0
                         wrapMode: Text.WordWrap
@@ -627,7 +628,7 @@ Item {
                         text: qsTr("No translation model profiles found.")
                     }
 
-                    LLOLabel {
+                    GladLabel {
                         Layout.fillWidth: true
                         visible: root.downloadBusyError.length > 0
                         wrapMode: Text.WordWrap
@@ -636,7 +637,7 @@ Item {
                         text: root.downloadBusyError
                     }
 
-                    LLOLabel {
+                    GladLabel {
                         Layout.fillWidth: true
                         visible: root.modelFilesError.length > 0
                         wrapMode: Text.WordWrap
@@ -691,14 +692,14 @@ Item {
                         Layout.fillWidth: true
                         spacing: Theme.spacing
 
-                        LLOLabel {
+                        GladLabel {
                             Layout.fillWidth: true
                             font.pixelSize: Theme.bodySize
                             font.bold: true
                             color: Theme.textPrimary
                             text: qsTr("Hugging Face token (optional)")
                         }
-                        LLOCheckBox {
+                        GladCheckBox {
                             text: qsTr("Show")
                             font.pixelSize: Theme.footnoteSize
                             checked: root.revealHfToken
@@ -746,7 +747,7 @@ Item {
             Repeater {
                 model: missingDialog.items
 
-                delegate: LLOLabel {
+                delegate: GladLabel {
                     required property var modelData
                     Layout.fillWidth: true
                     text: modelData.model + " · " + modelData.quantId
@@ -791,7 +792,7 @@ Item {
             border.width: 1
         }
 
-        contentItem: LLOLabel {
+        contentItem: GladLabel {
             width: deleteFileDialog.availableWidth
             wrapMode: Text.WordWrap
             font.pixelSize: Theme.captionSize

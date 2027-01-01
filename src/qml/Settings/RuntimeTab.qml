@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladTranslate
-import "../Common"
+import GladUI
 
 ColumnLayout {
     id: runtimeLayout
@@ -63,7 +63,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing
 
-        LLOLabel {
+        GladLabel {
             text: qsTr("Mode")
             font.pixelSize: Theme.bodySmallSize
             font.bold: true
@@ -135,14 +135,14 @@ ColumnLayout {
                     size: Theme.iconSizeSmall
                     color: Theme.textSecondary
                 }
-                LLOLabel {
+                GladLabel {
                     text: qsTr("Timeouts")
                     font.pixelSize: Theme.bodySize
                     font.bold: true
                     color: Theme.textPrimary
                 }
                 Item { Layout.fillWidth: true }
-                LLOLabel {
+                GladLabel {
                     text: runtimeLayout.timeoutSummary()
                     font.pixelSize: Theme.footnoteSize
                     color: Theme.helpColor
@@ -164,7 +164,7 @@ ColumnLayout {
                 ColumnLayout {
                     spacing: Theme.spacingSmall
 
-                    LLOLabel {
+                    GladLabel {
                         text: qsTr("Connection timeout (ms)")
                         font.pixelSize: Theme.bodySmallSize
                         color: Theme.textPrimary
@@ -184,7 +184,7 @@ ColumnLayout {
                 ColumnLayout {
                     spacing: Theme.spacingSmall
 
-                    LLOLabel {
+                    GladLabel {
                         text: qsTr("Request timeout (ms)")
                         font.pixelSize: Theme.bodySmallSize
                         color: Theme.textPrimary
@@ -204,7 +204,7 @@ ColumnLayout {
                 Item { Layout.fillWidth: true }
             }
 
-            LLOLabel {
+            GladLabel {
                 Layout.fillWidth: true
                 visible: timeoutsCard.expanded
                 wrapMode: Text.WordWrap

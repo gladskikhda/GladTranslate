@@ -7,7 +7,6 @@
 #include "app/AppController.h"
 #include "app/I18n.h"
 #include "app/UiController.h"
-#include "app/WindowPlacement.h"
 #include "config/GlossaryListModel.h"
 #include "config/GlossaryStore.h"
 #include "config/RequestParametersModel.h"
@@ -21,6 +20,7 @@
 #include "gladllm/ModelQuantModel.h"
 #include "gladllm/RuntimeController.h"
 #include "gladllm/RuntimeInstaller.h"
+#include "gladui/WindowPlacement.h"
 #include "runtime/RuntimeLog.h"
 #include "runtime/SelfTestController.h"
 
@@ -40,7 +40,7 @@ struct QmlSingletonInstances {
     gladllm::HardwareInfo *hardwareInfo = nullptr;
     SelfTestController *selfTest = nullptr;
     UiController *uiController = nullptr;
-    WindowPlacement *windowPlacement = nullptr;
+    gladui::WindowPlacement *windowPlacement = nullptr;
     AppController *controller = nullptr;
 };
 
@@ -249,14 +249,14 @@ public:
 
 struct WindowPlacementSingleton {
     Q_GADGET
-    QML_FOREIGN(gladtranslate::WindowPlacement)
+    QML_FOREIGN(gladui::WindowPlacement)
     QML_SINGLETON
     QML_NAMED_ELEMENT(WindowPlacement)
 
 public:
-    static gladtranslate::WindowPlacement *create(QQmlEngine *, QJSEngine *jsEngine) { return detail::exposeSingleton(s_instance, jsEngine); }
+    static gladui::WindowPlacement *create(QQmlEngine *, QJSEngine *jsEngine) { return detail::exposeSingleton(s_instance, jsEngine); }
 
-    static gladtranslate::WindowPlacement *s_instance;
+    static gladui::WindowPlacement *s_instance;
 };
 
 struct ControllerSingleton {

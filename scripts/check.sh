@@ -127,6 +127,11 @@ leak=$(grep -rnE '#include "(config|core|models|app|runtime)/' "$ROOT/extern/gla
 [ -z "$leak" ] || { echo "gladllm includes a GladTranslate header:" >&2; echo "$leak" >&2; exit 1; }
 echo "gladllm boundary: clean"
 
+say "Checking gladui boundary"
+ui_leak=$(grep -rnE '#include "(config|core|models|app|runtime)/' "$ROOT/extern/gladui" || true)
+[ -z "$ui_leak" ] || { echo "gladui includes a GladTranslate header:" >&2; echo "$ui_leak" >&2; exit 1; }
+echo "gladui boundary: clean"
+
 if [ "$DO_LINT" -eq 1 ]; then
     say "Linting QML"
     QMLLINT=""
@@ -144,7 +149,7 @@ if [ "$DO_LINT" -eq 1 ]; then
         find "$ROOT/src/qml" -name '*.qml' | sort > "$LIST"
         if [ ! -s "$LIST" ]; then
             echo "no QML files found under src/qml — SKIPPED" >&2
-        elif ! (cd "$ROOT" && xargs "$QMLLINT" --max-warnings 0 -I "$BUILD_DIR/src" < "$LIST") > "${TMPDIR:-/tmp}/gladtranslate-qmllint.log" 2>&1; then
+        elif ! (cd "$ROOT" && xargs "$QMLLINT" --max-warnings 0 -I "$BUILD_DIR/src" -I "$BUILD_DIR/extern/gladui" < "$LIST") > "${TMPDIR:-/tmp}/gladtranslate-qmllint.log" 2>&1; then
             cat "${TMPDIR:-/tmp}/gladtranslate-qmllint.log"
             echo "qmllint reported problems (see above)" >&2
             exit 1

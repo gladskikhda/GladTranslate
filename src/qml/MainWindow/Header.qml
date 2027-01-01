@@ -6,7 +6,7 @@ import QtQuick.Layouts
 
 import GladTranslate
 
-import "../Common"
+import GladUI
 
 ToolBar {
     id: headerRoot
@@ -82,7 +82,7 @@ ToolBar {
         Layout.fillWidth: false
         Layout.alignment: groupRoot.captionLine ? Qt.AlignTop : Qt.AlignBottom
 
-        LLOLabel {
+        GladLabel {
             visible: groupRoot.captionLine
             leftPadding: Theme.spacingSmall
             text: groupRoot.title
@@ -149,7 +149,7 @@ ToolBar {
                     border.color: Theme.border
                     border.width: 1
 
-                    LLOLabel {
+                    GladLabel {
                         id: modelLabel
                         anchors.left: parent.left
                         anchors.right: parent.right
@@ -167,7 +167,7 @@ ToolBar {
                     }
                 }
 
-                LLOComboBox {
+                GladComboBox {
                     id: modelCombo
                     visible: Controller.installedModels.length > 1
                     Layout.minimumWidth: 120
@@ -193,7 +193,7 @@ ToolBar {
                     }
                 }
 
-                LLOComboBox {
+                GladComboBox {
                     id: styleCombo
                     visible: Controller.stylesSupported
                     Layout.minimumWidth: 120
@@ -213,7 +213,7 @@ ToolBar {
                     }
                 }
 
-                LLOComboBox {
+                GladComboBox {
                     id: glossaryCombo
                     visible: Controller.glossarySupported
                     Layout.minimumWidth: 110
@@ -254,7 +254,7 @@ ToolBar {
             RowLayout {
                 spacing: Theme.spacing
 
-                LLOButton {
+                GladButton {
                     emphasis: !Controller.busy
                     implicitWidth: Math.max(120, implicitContentWidth + Theme.spacingLarge * 2)
                     text: Controller.busy ? qsTr("Stop") : qsTr("Translate")

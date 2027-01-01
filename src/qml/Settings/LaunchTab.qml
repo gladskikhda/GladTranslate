@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 
 import GladTranslate
+import GladUI
 import "../Common"
 
 Item {
@@ -111,7 +112,7 @@ Item {
             }
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             font.pixelSize: Theme.footnoteSize
@@ -128,7 +129,7 @@ Item {
                   : ""
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             font.pixelSize: Theme.footnoteSize
@@ -141,7 +142,7 @@ Item {
                   .arg(root.memoryEstimate.ramLabel)
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             font.pixelSize: Theme.footnoteSize
@@ -150,7 +151,7 @@ Item {
             text: qsTr("The model does not fit in this card's video memory. Lower the number of GPU layers or the context window, or pick a smaller quantization.")
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             font.pixelSize: Theme.footnoteSize
@@ -161,7 +162,7 @@ Item {
                   .arg(root.memoryEstimate.ramLabel)
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             font.pixelSize: Theme.footnoteSize
@@ -175,7 +176,7 @@ Item {
         visible: root.externalMode
         spacing: Theme.spacingSmall
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             font.pixelSize: Theme.footnoteSize

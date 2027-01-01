@@ -6,7 +6,7 @@ import QtQuick.Layouts
 import QtQuick.Dialogs
 
 import GladTranslate
-import "../Common"
+import GladUI
 
 Item {
     id: root
@@ -141,7 +141,7 @@ Item {
             Layout.fillWidth: true
             spacing: Theme.spacingSmall
 
-            LLOComboBox {
+            GladComboBox {
                 id: glossaryCombo
                 Layout.fillWidth: true
                 Layout.minimumWidth: 140
@@ -160,7 +160,7 @@ Item {
                 }
             }
 
-            LLOButton {
+            GladButton {
                 Layout.minimumWidth: implicitWidth
                 text: qsTr("+ New")
                 onClicked: {
@@ -168,7 +168,7 @@ Item {
                     newGlossaryDialog.open()
                 }
             }
-            LLOButton {
+            GladButton {
                 Layout.minimumWidth: implicitWidth
                 text: qsTr("Rename")
                 enabled: root.hasGlossary
@@ -202,7 +202,7 @@ Item {
             }
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             visible: Glossaries.lastError.length > 0
             wrapMode: Text.WordWrap
@@ -229,21 +229,21 @@ Item {
                     visible: root.hasGlossary
                     spacing: Theme.spacingSmall
 
-                    LLOLabel {
+                    GladLabel {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         font.pixelSize: Theme.footnoteSize
                         color: Theme.textMuted
                         text: qsTr("Source term")
                     }
-                    LLOLabel {
+                    GladLabel {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         font.pixelSize: Theme.footnoteSize
                         color: Theme.textMuted
                         text: qsTr("Target term")
                     }
-                    LLOLabel {
+                    GladLabel {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         font.pixelSize: Theme.footnoteSize
@@ -330,14 +330,14 @@ Item {
                     visible: root.hasGlossary
                     spacing: Theme.spacing
 
-                    LLOButton {
+                    GladButton {
                         text: qsTr("+ Add row")
                         onClicked: root.addEmptyRow()
                     }
 
                     Item { Layout.fillWidth: true }
 
-                    LLOLabel {
+                    GladLabel {
                         font.pixelSize: Theme.footnoteSize
                         color: Theme.textMuted
                         text: qsTr("%1 entries").arg(entriesModel.count)
@@ -349,7 +349,7 @@ Item {
                     Layout.fillHeight: true
                     visible: !root.hasGlossary
 
-                    LLOLabel {
+                    GladLabel {
                         anchors.centerIn: parent
                         wrapMode: Text.WordWrap
                         horizontalAlignment: Text.AlignHCenter
@@ -361,7 +361,7 @@ Item {
             }
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             font.pixelSize: Theme.footnoteSize
@@ -471,7 +471,7 @@ Item {
             border.width: 1
         }
 
-        contentItem: LLOLabel {
+        contentItem: GladLabel {
             width: deleteGlossaryDialog.availableWidth
             wrapMode: Text.WordWrap
             color: Theme.textPrimary

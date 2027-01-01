@@ -6,6 +6,7 @@ import QtQuick.Layouts
 
 import GladTranslate
 
+import GladUI
 import "../Common"
 
 Rectangle {
@@ -76,7 +77,7 @@ Rectangle {
                 anchors.rightMargin: Theme.spacing
                 spacing: Theme.spacingSmall
 
-                LLOButton {
+                GladButton {
                     visible: Controller.canSwapLanguages
                     subtle: true
                     text: "⇄"
@@ -86,7 +87,7 @@ Rectangle {
                     onClicked: Controller.swapLanguages()
                 }
 
-                LLOLabel {
+                GladLabel {
                     text: qsTr("To:")
                     font: Theme.bodySmall
                     color: Theme.textMuted
@@ -317,7 +318,7 @@ Rectangle {
                     }
                 }
 
-                LLOLabel {
+                GladLabel {
                     text: {
                         if (Controller.totalChunks > 1 && Controller.busy)
                             return qsTr("Chunk %1 / %2").arg(Controller.currentChunk).arg(Controller.totalChunks)
@@ -330,7 +331,7 @@ Rectangle {
                     Layout.fillWidth: true
                 }
 
-                LLOLabel {
+                GladLabel {
                     visible: Controller.elapsedMs > 0 || Controller.busy
                     text: root.formatElapsed(Controller.elapsedMs)
                     font: Theme.caption

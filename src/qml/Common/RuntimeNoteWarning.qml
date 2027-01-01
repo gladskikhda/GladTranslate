@@ -5,7 +5,8 @@ import QtQuick.Layouts
 
 import GladTranslate
 
-LLOLabel {
+import GladUI
+GladLabel {
     property string note: ""
 
     visible: note.length > 0

@@ -6,7 +6,7 @@ import QtQuick.Dialogs
 
 import GladTranslate
 
-import "Common"
+import GladUI
 import "MainWindow"
 
 ApplicationWindow {
@@ -22,6 +22,17 @@ ApplicationWindow {
     }
 
     color: Theme.background
+
+    Binding {
+        target: Theme
+        property: "dark"
+        value: UiController.dark
+    }
+    Binding {
+        target: Theme
+        property: "language"
+        value: UiController.language
+    }
 
     property bool wizardOpen: false
 
@@ -120,7 +131,7 @@ ApplicationWindow {
             opacity: 0.08
         }
 
-        LLOLabel {
+        GladLabel {
             anchors.centerIn: parent
             text: Controller.visionSupported
                   ? qsTr("Drop .txt, .md, or image file to open")

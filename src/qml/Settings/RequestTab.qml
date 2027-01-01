@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 
 import GladTranslate
-import "../Common"
+import GladUI
 
 Item {
     id: root
@@ -30,7 +30,7 @@ Item {
         anchors.fill: parent
         spacing: Theme.spacingSmall
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             font.pixelSize: Theme.footnoteSize
@@ -53,7 +53,7 @@ Item {
             }
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             visible: !root.hasParams
             wrapMode: Text.WordWrap
@@ -67,7 +67,7 @@ Item {
             spacing: Theme.spacing
 
             Item { Layout.fillWidth: true }
-            LLOButton {
+            GladButton {
                 subtle: true
                 text: qsTr("Restore profile defaults")
                 onClicked: {

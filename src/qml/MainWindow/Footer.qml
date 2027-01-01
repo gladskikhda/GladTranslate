@@ -6,7 +6,7 @@ import QtQuick.Layouts
 
 import GladTranslate
 
-import "../Common"
+import GladUI
 
 Item {
     id: root
@@ -125,13 +125,13 @@ Item {
                 anchors.rightMargin: Theme.spacing
                 spacing: Theme.spacing
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     color: Theme.textPrimary
                     font: Theme.bodySmall
                     text: qsTr("Launch settings changed — restart the server to apply them.")
                 }
-                LLOButton {
+                GladButton {
                     text: qsTr("Restart")
                     enabled: !Runtime.lockedOut
                     onClicked: {
@@ -139,7 +139,7 @@ Item {
                         root.bannerDismissed = false
                     }
                 }
-                LLOButton {
+                GladButton {
                     text: qsTr("Hide")
                     subtle: true
                     onClicked: root.bannerDismissed = true
@@ -162,14 +162,14 @@ Item {
                 anchors.rightMargin: Theme.spacing
                 spacing: Theme.spacing
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     color: Theme.textPrimary
                     font: Theme.bodySmall
                     text: Runtime.orphanInfo
                     wrapMode: Text.Wrap
                 }
-                LLOButton {
+                GladButton {
                     text: qsTr("Stop it")
                     onClicked: Runtime.terminateOrphan()
                 }
@@ -198,7 +198,7 @@ Item {
                     color: Theme.error
                 }
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     text: Controller.errorMessage
                     font: Theme.bodySmall
@@ -269,7 +269,7 @@ Item {
                             border.width: 1
                         }
 
-                        LLOLabel {
+                        GladLabel {
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
                             text: root.stateText()
@@ -282,7 +282,7 @@ Item {
                     }
                 }
 
-                LLOLabel {
+                GladLabel {
                     visible: Controller.activeModelTitle.length > 0
                     Layout.minimumWidth: 0
                     Layout.maximumWidth: 220
@@ -293,7 +293,7 @@ Item {
                     elide: Text.ElideRight
                 }
 
-                LLOLabel {
+                GladLabel {
                     visible: root.isManaged && root.vramLabel.length > 0
                     Layout.minimumWidth: 0
                     Layout.maximumWidth: 140
@@ -306,7 +306,7 @@ Item {
 
                 Item { Layout.fillWidth: true }
 
-                LLOButton {
+                GladButton {
                     visible: root.isManaged
                     Layout.minimumWidth: implicitWidth
                     font: Theme.buttonSmall
@@ -322,7 +322,7 @@ Item {
                     }
                 }
 
-                LLOButton {
+                GladButton {
                     visible: root.isManaged && Runtime.state === Runtime.Ready
                     Layout.minimumWidth: implicitWidth
                     font: Theme.buttonSmall
@@ -332,7 +332,7 @@ Item {
                     onClicked: Runtime.restartServer()
                 }
 
-                LLOButton {
+                GladButton {
                     Layout.minimumWidth: implicitWidth
                     font: Theme.buttonSmall
                     subtle: true

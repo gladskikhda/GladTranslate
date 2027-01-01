@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 
 import GladTranslate
+import GladUI
 import "../Common"
 
 Item {

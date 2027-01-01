@@ -5,6 +5,7 @@ import QtQuick.Controls
 
 import GladTranslate
 
+import GladUI
 Dialog {
     id: root
 
@@ -27,7 +28,7 @@ Dialog {
         border.width: 1
     }
 
-    contentItem: LLOLabel {
+    contentItem: GladLabel {
         width: root.availableWidth
         wrapMode: Text.WordWrap
         color: root.promptColor

@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladTranslate
-import "../Common"
+import GladUI
 
 Popup {
     id: popup
@@ -49,7 +49,7 @@ Popup {
             Layout.fillWidth: true
             spacing: Theme.spacingSmall
 
-            LLOLabel {
+            GladLabel {
                 Layout.fillWidth: true
                 font.pixelSize: Theme.bodySize
                 font.bold: true

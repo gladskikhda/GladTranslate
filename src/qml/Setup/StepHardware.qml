@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 
 import GladTranslate
-import "../Common"
+import GladUI
 
 Item {
     id: root
@@ -114,7 +114,7 @@ Item {
         anchors.margins: 20
         spacing: Theme.spacingMedium
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             text: qsTr("Hardware and model")
             font.pixelSize: Theme.headingSize3
@@ -122,7 +122,7 @@ Item {
             color: Theme.textPrimary
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             color: Theme.textSecondary
@@ -133,7 +133,7 @@ Item {
             Layout.fillWidth: true
             spacing: Theme.spacingSmall
 
-            LLOLabel {
+            GladLabel {
                 text: qsTr("Detected hardware")
                 font.bold: true
             }
@@ -142,11 +142,11 @@ Item {
                 Layout.fillWidth: true
                 spacing: Theme.spacing
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     text: HardwareInfo.gpuName.length > 0 ? HardwareInfo.gpuName : qsTr("CPU (no GPU detected)")
                 }
-                LLOLabel {
+                GladLabel {
                     text: (HardwareInfo.gpuName.length > 0 ? qsTr("VRAM") : qsTr("RAM"))
                           + ": " + HardwareInfo.memoryLabel
                     color: Theme.textSecondary
@@ -158,7 +158,7 @@ Item {
             Layout.fillWidth: true
             spacing: Theme.spacingSmall
 
-            LLOLabel {
+            GladLabel {
                 text: qsTr("Runtime backend")
                 font.bold: true
             }
@@ -167,7 +167,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: Theme.spacing
 
-                LLOComboBox {
+                GladComboBox {
                     id: backendBox
                     Layout.preferredWidth: 220
                     model: {
@@ -195,7 +195,7 @@ Item {
                     }
                 }
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     font.pixelSize: Theme.captionSize
@@ -209,12 +209,12 @@ Item {
             Layout.fillWidth: true
             spacing: Theme.spacingSmall
 
-            LLOLabel {
+            GladLabel {
                 text: qsTr("Translation model")
                 font.bold: true
             }
 
-            LLOLabel {
+            GladLabel {
                 Layout.fillWidth: true
                 visible: root.recommendedNote.length > 0
                 font.pixelSize: Theme.footnoteSize
@@ -257,25 +257,25 @@ Item {
                             Layout.fillWidth: true
                             spacing: Theme.spacingSmall
 
-                            LLOLabel {
+                            GladLabel {
                                 text: card.modelData.title
                                 font.bold: true
                                 color: Theme.textPrimary
                             }
-                            LLOLabel {
+                            GladLabel {
                                 visible: card.modelData.recommended
                                 text: qsTr("recommended")
                                 font.pixelSize: Theme.captionSize
                                 color: Theme.accent
                             }
-                            LLOLabel {
+                            GladLabel {
                                 visible: card.modelData.installed
                                 text: qsTr("installed")
                                 font.pixelSize: Theme.captionSize
                                 color: Theme.success
                             }
                             Item { Layout.fillWidth: true }
-                            LLOLabel {
+                            GladLabel {
                                 text: card.modelData.quantId
                                       + (card.modelData.size > 0
                                          ? " · " + root.fmtBytes(card.modelData.size) : "")
@@ -284,7 +284,7 @@ Item {
                             }
                         }
 
-                        LLOLabel {
+                        GladLabel {
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                             wrapMode: Text.NoWrap

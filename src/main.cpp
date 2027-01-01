@@ -1,17 +1,14 @@
 #include <QDir>
-#include <QFont>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QLibraryInfo>
 #include <QLockFile>
 #include <QQmlApplicationEngine>
-#include <QQuickStyle>
 #include <QStandardPaths>
 
 #include "app/AppController.h"
 #include "app/I18n.h"
 #include "app/UiController.h"
-#include "app/WindowPlacement.h"
 #include "config/GlossaryStore.h"
 #include "config/RequestProfileStore.h"
 #include "config/SettingsStore.h"
@@ -23,6 +20,9 @@
 #include "gladllm/RuntimePaths.h"
 #include "gladllm/SecretStore.h"
 #include "gladllm/SingleInstanceGuard.h"
+#include "gladui/ModuleResources.h"
+#include "gladui/VisualDefaults.h"
+#include "gladui/WindowPlacement.h"
 #include "QmlSingletons.h"
 #include "runtime/RuntimeHost.h"
 #include "runtime/SelfTestController.h"
@@ -38,20 +38,6 @@ void setApplicationIdentity()
     gladllm::setManagedAlias(QStringLiteral("gladtranslate-local"));
     gladllm::SecretStore::setServiceName(QStringLiteral("org.gladtranslate.app"));
     gladllm::SecretStore::setCredentialPrefix(QStringLiteral("GladTranslate"));
-}
-
-void applyUiFont(QGuiApplication &app)
-{
-#ifdef Q_OS_MACOS
-    const QStringList families = {QStringLiteral("SF Pro Text"), QStringLiteral("SF Pro Display")};
-#elif defined(Q_OS_WIN)
-    const QStringList families = {QStringLiteral("Segoe UI")};
-#else
-    const QStringList families = {QStringLiteral("Ubuntu"), QStringLiteral("Cantarell"), QStringLiteral("Roboto")};
-#endif
-    QFont uiFont;
-    uiFont.setFamilies(families);
-    app.setFont(uiFont);
 }
 
 QIcon makeWindowIcon()
@@ -74,8 +60,7 @@ QIcon makeWindowIcon()
 void applyVisualStyle(QGuiApplication &app)
 {
     app.setWindowIcon(makeWindowIcon());
-    QQuickStyle::setStyle(QStringLiteral("Fusion"));
-    applyUiFont(app);
+    gladui::applyVisualStyle(app);
 }
 
 void prepareRuntimeDirectories(const gladllm::RuntimePaths &paths)
@@ -104,6 +89,7 @@ int main(int argc, char *argv[])
 
     setApplicationIdentity();
     gladllmInitResources();
+    gladuiInitResources();
     applyVisualStyle(app);
 
     const QString userProfilesDir = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath(QStringLiteral("profiles/models"));
@@ -129,7 +115,7 @@ int main(int argc, char *argv[])
     gladllm::HardwareInfo hardwareInfo;
     gladtranslate::SelfTestController selfTestController(settingsStore, runtimeHost.runtime(), runtimeHost.profiles());
     gladtranslate::UiController uiController(settingsStore);
-    gladtranslate::WindowPlacement windowPlacement;
+    gladui::WindowPlacement windowPlacement;
     gladtranslate::AppController appController(settingsStore, runtimeHost, requestProfiles, glossaryStore, uiController);
 
     // Declared before QQmlApplicationEngine so the engine tears down before

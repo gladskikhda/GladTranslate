@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladTranslate
-import "Common"
+import GladUI
 
 ApplicationWindow {
     id: root
@@ -66,7 +66,7 @@ ApplicationWindow {
         Layout.preferredHeight: 1
         spacing: Theme.spacingSmall
 
-        LLOLabel {
+        GladLabel {
             objectName: pane.headingObjectName
             text: pane.headingText
             color: Theme.textMuted
@@ -137,7 +137,7 @@ ApplicationWindow {
                 ScrollBar.horizontal: ScrollBar { policy: ScrollBar.AsNeeded }
             }
 
-            LLOLabel {
+            GladLabel {
                 anchors.centerIn: parent
                 visible: pane.empty
                 text: pane.emptyText
@@ -171,26 +171,26 @@ ApplicationWindow {
             anchors.bottomMargin: Theme.spacingLarge
             spacing: Theme.spacingSmall
 
-            LLOButton {
+            GladButton {
                 text: qsTr("Copy log")
                 onClicked: RuntimeLog.copyServerLog()
             }
-            LLOButton {
+            GladButton {
                 visible: root.serverLogFileExists
                 text: qsTr("Open directory")
                 onClicked: RuntimeLog.openServerLogFolder()
             }
-            LLOButton {
+            GladButton {
                 text: qsTr("Clear view")
                 onClicked: RuntimeLog.clearServerLog()
             }
             Item { Layout.fillWidth: true }
-            LLOLabel {
+            GladLabel {
                 objectName: "serverLineCount"
                 text: qsTr("Server: %n line(s)", "", RuntimeLog.lineCount)
                 color: Theme.textMuted
             }
-            LLOLabel {
+            GladLabel {
                 objectName: "journalRequestCount"
                 text: qsTr("Requests: %n request(s)", "", RuntimeLog.journalLineCount)
                 color: Theme.textMuted

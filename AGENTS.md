@@ -18,6 +18,11 @@ interface (source on the left, translation on the right).
 - **LLM runtime & HTTP:** shared `gladllm` static library in `extern/gladllm/`
   (git submodule pointing to `https://github.com/gladskikhda/GladLLM`, pinned to
   `v0.3.0`).
+- **Shared UI & design system:** shared `GladUI` static QML/C++ module in
+  `extern/gladui/` (git submodule pointing to
+  `https://github.com/gladskikhda/GladUI`, pinned to `v0.1.0`): `Theme.qml`,
+  `Glad*` and common controls, 44 Lucide UI SVG icons, Russian translations,
+  `VisualDefaults`, and `WindowPlacement`.
 - **Secrets:** OS secret store (`src/config/SecretStore.*`: macOS Keychain,
   Windows Credential Manager, Linux Secret Service).
 
@@ -58,8 +63,16 @@ Core documentation is bilingual: English primary, `*.ru.md` mirror.
 5. **Translation starts only on explicit user action** (the Translate button or
    `Ctrl/Cmd+Enter`). Never trigger LLM inference automatically on paste or text
    edits.
-6. **UI text and icon sizes** — use `Theme.*Size` / `Theme.*` from
-   `src/qml/Theme.qml`; never hardcode font or icon sizes in QML.
+6. **UI design code and `GladUI` invariants:**
+   - **No magic numbers in the UI.** All UI values (font sizes, spacings,
+     paddings, heights, radii, icon sizes, etc.) must come from `Theme.qml`
+     tokens (`GladUI`).
+   - **Adding new values to `Theme.qml` requires explicit user approval.**
+   - **Check `GladUI` before creating a new control.** When a new control is
+     needed, evaluate and agree with the user whether it should live in
+     `GladUI`.
+   - **Strict adherence to the `GladUI` design code.** Any new color requires
+     explicit user approval.
 7. **Comments only when strictly necessary** — explain *why* (invariants,
    workarounds, ADR refs), never narrate *what* the code does, and never leave
    commented-out code or section banners.
