@@ -237,79 +237,33 @@ ApplicationWindow {
         }
     }
 
-    Dialog {
+    ConfirmDialog {
         id: resetDialog
 
-        parent: Overlay.overlay
-        modal: true
-        anchors.centerIn: parent
-        width: 420
         title: qsTr("Reset all settings?")
-        standardButtons: Dialog.NoButton
+        prompt: qsTr("Every setting goes back to its default. The installed runtime, downloaded models, glossaries, and keys in the system store stay.")
+        cancelText: qsTr("Cancel")
+        acceptText: qsTr("Reset")
 
-        background: Rectangle {
-            color: Theme.surface
-            radius: Theme.dialogRadius
-            border.color: Theme.border
-            border.width: 1
-        }
-
-        contentItem: GladLabel {
-            width: resetDialog.availableWidth
-            wrapMode: Text.WordWrap
-            color: Theme.textPrimary
-            text: qsTr("Every setting goes back to its default. The installed runtime, downloaded models, glossaries, and keys in the system store stay.")
-        }
-
-        footer: DialogButtons {
-            cancelText: qsTr("Cancel")
-            acceptText: qsTr("Reset")
-            onAccepted: resetDialog.accept()
-            onRejected: resetDialog.reject()
-        }
-
-        onAccepted: window.resetAll()
+        onConfirmed: window.resetAll()
     }
 
-    Dialog {
+    ConfirmDialog {
         id: closeConfirmDialog
 
         property bool acceptedClose: false
 
-        parent: Overlay.overlay
-        modal: true
-        anchors.centerIn: parent
-        width: 420
         title: qsTr("Discard changes?")
-        standardButtons: Dialog.NoButton
+        prompt: window.pendingWizard
+                ? qsTr("There are unsaved changes. They will be lost, and the setup wizard will start.")
+                : qsTr("There are unsaved changes. Close without saving?")
         closePolicy: Popup.CloseOnEscape
-
-        background: Rectangle {
-            color: Theme.surface
-            radius: Theme.dialogRadius
-            border.color: Theme.border
-            border.width: 1
-        }
-
-        contentItem: GladLabel {
-            width: closeConfirmDialog.availableWidth
-            wrapMode: Text.WordWrap
-            color: Theme.textPrimary
-            text: window.pendingWizard
-                  ? qsTr("There are unsaved changes. They will be lost, and the setup wizard will start.")
-                  : qsTr("There are unsaved changes. Close without saving?")
-        }
-
-        footer: DialogButtons {
-            cancelText: qsTr("Go back")
-            acceptText: qsTr("Close")
-            onAccepted: closeConfirmDialog.accept()
-            onRejected: closeConfirmDialog.reject()
-        }
+        cancelText: qsTr("Go back")
+        acceptText: qsTr("Close")
 
         onOpened: closeConfirmDialog.acceptedClose = false
 
-        onAccepted: {
+        onConfirmed: {
             closeConfirmDialog.acceptedClose = true
             window.cancelAll()
             window.dirty = false

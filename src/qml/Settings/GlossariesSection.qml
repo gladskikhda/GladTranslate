@@ -276,12 +276,9 @@ Item {
                         width: entriesList.width
                         spacing: Theme.spacingSmall
 
-                        TextField {
+                        GladTextField {
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
-                            implicitHeight: Theme.controlHeight
-                            font.pixelSize: Theme.bodySmallSize
-                            selectByMouse: true
                             placeholderText: qsTr("Source")
                             text: entryRow.source
                             Component.onCompleted: {
@@ -293,23 +290,17 @@ Item {
                             onEditingFinished: root.updateEntryField(entryRow.index, "source", text)
                         }
 
-                        TextField {
+                        GladTextField {
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
-                            implicitHeight: Theme.controlHeight
-                            font.pixelSize: Theme.bodySmallSize
-                            selectByMouse: true
                             placeholderText: qsTr("Target")
                             text: entryRow.target
                             onEditingFinished: root.updateEntryField(entryRow.index, "target", text)
                         }
 
-                        TextField {
+                        GladTextField {
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
-                            implicitHeight: Theme.controlHeight
-                            font.pixelSize: Theme.bodySmallSize
-                            selectByMouse: true
                             placeholderText: qsTr("Optional note")
                             text: entryRow.note
                             onEditingFinished: root.updateEntryField(entryRow.index, "note", text)
@@ -388,12 +379,10 @@ Item {
 
         onOpened: newGlossaryField.forceActiveFocus()
 
-        contentItem: TextField {
+        contentItem: GladTextField {
             id: newGlossaryField
-            implicitHeight: Theme.controlHeight
             font.pixelSize: Theme.bodySize
             placeholderText: qsTr("Glossary name")
-            selectByMouse: true
             onAccepted: if (text.trim().length > 0) newGlossaryDialog.accept()
         }
 
@@ -432,12 +421,10 @@ Item {
 
         onOpened: renameGlossaryField.forceActiveFocus()
 
-        contentItem: TextField {
+        contentItem: GladTextField {
             id: renameGlossaryField
-            implicitHeight: Theme.controlHeight
             font.pixelSize: Theme.bodySize
             placeholderText: qsTr("Glossary name")
-            selectByMouse: true
             onAccepted: if (text.trim().length > 0) renameGlossaryDialog.accept()
         }
 
@@ -455,37 +442,15 @@ Item {
         }
     }
 
-    Dialog {
+    ConfirmDialog {
         id: deleteGlossaryDialog
-        parent: Overlay.overlay
-        modal: true
-        anchors.centerIn: parent
-        width: 400
+
         title: qsTr("Delete glossary?")
-        standardButtons: Dialog.NoButton
+        prompt: qsTr("Delete \"%1\" and all its entries? This cannot be undone.").arg(root.currentGlossaryName)
+        cancelText: qsTr("Cancel")
+        acceptText: qsTr("Delete")
 
-        background: Rectangle {
-            color: Theme.surface
-            radius: Theme.dialogRadius
-            border.color: Theme.border
-            border.width: 1
-        }
-
-        contentItem: GladLabel {
-            width: deleteGlossaryDialog.availableWidth
-            wrapMode: Text.WordWrap
-            color: Theme.textPrimary
-            text: qsTr("Delete \"%1\" and all its entries? This cannot be undone.").arg(root.currentGlossaryName)
-        }
-
-        footer: DialogButtons {
-            cancelText: qsTr("Cancel")
-            acceptText: qsTr("Delete")
-            onAccepted: deleteGlossaryDialog.accept()
-            onRejected: deleteGlossaryDialog.reject()
-        }
-
-        onAccepted: {
+        onConfirmed: {
             if (!root.hasGlossary)
                 return
             const deletedId = root.currentGlossaryId

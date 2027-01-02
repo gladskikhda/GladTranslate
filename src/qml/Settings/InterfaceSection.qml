@@ -5,7 +5,6 @@ import QtQuick.Layouts
 
 import GladTranslate
 import GladUI
-import "../Common"
 
 Item {
     id: root
@@ -45,9 +44,19 @@ Item {
         anchors.fill: parent
         spacing: Theme.spacingLarge
 
-        InterfaceSettings {
+        AppearanceSettings {
             Layout.fillWidth: true
-            onEdited: root.edited()
+            language: Settings.language
+            themeMode: Settings.themeMode
+            onLanguageActivated: (langId) => {
+                Settings.language = langId
+                I18n.setLanguage(langId)
+                root.edited()
+            }
+            onThemeActivated: (mode) => {
+                UiController.mode = mode
+                root.edited()
+            }
         }
 
         Item { Layout.fillHeight: true }

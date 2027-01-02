@@ -653,13 +653,13 @@ Item {
                 visible: root.installerActive || ModelInstaller.state === ModelInstaller.Error
                 spacing: Theme.spacingSmall
 
-                InstallerStatusLabel {
+                StatusLabel {
                     Layout.fillWidth: true
                     isError: ModelInstaller.state === ModelInstaller.Error
                     busy: root.installerActive
                     statusText: ModelInstaller.statusMessage
                 }
-                InstallerProgressRow {
+                ProgressActionRow {
                     Layout.fillWidth: true
                     visible: root.installerActive || ModelInstaller.canResume
                     busy: root.installerActive
@@ -672,50 +672,36 @@ Item {
                 }
             }
 
-            Rectangle {
+            SettingsCard {
                 Layout.fillWidth: true
-                implicitHeight: hfCard.implicitHeight + Theme.spacing * 2
-                color: Theme.surfaceAlt
-                border.color: Theme.border
-                border.width: 1
-                radius: Theme.controlRadius + 2
 
-                ColumnLayout {
-                    id: hfCard
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: Theme.spacing
-                    spacing: Theme.spacingSmall
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing
 
-                    RowLayout {
+                    GladLabel {
                         Layout.fillWidth: true
-                        spacing: Theme.spacing
-
-                        GladLabel {
-                            Layout.fillWidth: true
-                            font.pixelSize: Theme.bodySize
-                            font.bold: true
-                            color: Theme.textPrimary
-                            text: qsTr("Hugging Face token (optional)")
-                        }
-                        GladCheckBox {
-                            text: qsTr("Show")
-                            font.pixelSize: Theme.footnoteSize
-                            checked: root.revealHfToken
-                            onToggled: root.revealHfToken = checked
-                        }
+                        font.pixelSize: Theme.bodySize
+                        font.bold: true
+                        color: Theme.textPrimary
+                        text: qsTr("Hugging Face token (optional)")
                     }
-
-                    SecretKeyField {
-                        id: hfTokenField
-                        Layout.fillWidth: true
-                        keySet: Settings.hfTokenSet
-                        revealed: root.revealHfToken
-                        emptyHint: qsTr("optional token for gated repositories")
-                        onCommitted: (text) => Settings.setHfToken(text)
-                        onTyped: if (!root.loading) root.edited()
+                    GladCheckBox {
+                        text: qsTr("Show")
+                        font.pixelSize: Theme.footnoteSize
+                        checked: root.revealHfToken
+                        onToggled: root.revealHfToken = checked
                     }
+                }
+
+                SecretKeyField {
+                    id: hfTokenField
+                    Layout.fillWidth: true
+                    keySet: Settings.hfTokenSet
+                    revealed: root.revealHfToken
+                    emptyHint: qsTr("optional token for gated repositories")
+                    onCommitted: (text) => Settings.setHfToken(text)
+                    onTyped: if (!root.loading) root.edited()
                 }
             }
         }
@@ -769,7 +755,7 @@ Item {
         }
     }
 
-    Dialog {
+    ConfirmDialog {
         id: deleteFileDialog
 
         property string deleteMode: "quant"
@@ -779,45 +765,24 @@ Item {
         property int quantCount: 0
         property bool isActive: false
 
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        modal: true
-        width: 420
         title: deleteFileDialog.deleteMode === "model" ? qsTr("Delete model files") : qsTr("Delete model file")
+        prompt: deleteFileDialog.deleteMode === "model"
+                ? (deleteFileDialog.isActive
+                   ? qsTr("%1 is currently selected for translation. Delete all %2 downloaded quantizations from disk anyway?").arg(deleteFileDialog.subject).arg(deleteFileDialog.quantCount)
+                   : qsTr("Delete all %1 downloaded quantizations of %2 from disk?").arg(deleteFileDialog.quantCount).arg(deleteFileDialog.subject))
+                : (deleteFileDialog.isActive
+                   ? qsTr("%1 is currently selected for translation. Delete it from disk anyway?").arg(deleteFileDialog.subject)
+                   : qsTr("Delete %1 from disk?").arg(deleteFileDialog.subject))
+        promptColor: Theme.textSecondary
+        cancelText: qsTr("Cancel")
+        acceptText: qsTr("Delete")
 
-        background: Rectangle {
-            color: Theme.surface
-            radius: Theme.dialogRadius
-            border.color: Theme.border
-            border.width: 1
-        }
-
-        contentItem: GladLabel {
-            width: deleteFileDialog.availableWidth
-            wrapMode: Text.WordWrap
-            font.pixelSize: Theme.captionSize
-            color: Theme.textSecondary
-            text: deleteFileDialog.deleteMode === "model"
-                  ? (deleteFileDialog.isActive
-                     ? qsTr("%1 is currently selected for translation. Delete all %2 downloaded quantizations from disk anyway?").arg(deleteFileDialog.subject).arg(deleteFileDialog.quantCount)
-                     : qsTr("Delete all %1 downloaded quantizations of %2 from disk?").arg(deleteFileDialog.quantCount).arg(deleteFileDialog.subject))
-                  : (deleteFileDialog.isActive
-                     ? qsTr("%1 is currently selected for translation. Delete it from disk anyway?").arg(deleteFileDialog.subject)
-                     : qsTr("Delete %1 from disk?").arg(deleteFileDialog.subject))
-        }
-
-        footer: DialogButtons {
-            cancelText: qsTr("Cancel")
-            acceptText: qsTr("Delete")
-            onRejected: deleteFileDialog.close()
-            onAccepted: {
-                root.modelFilesError = ""
-                const err = deleteFileDialog.deleteMode === "model"
-                            ? ModelInstaller.removeModelRow(deleteFileDialog.modelKey, "translate")
-                            : ModelInstaller.removeQuant(deleteFileDialog.modelKey, deleteFileDialog.quantId, "translate")
-                deleteFileDialog.close()
-                root.modelFilesError = err
-            }
+        onConfirmed: {
+            root.modelFilesError = ""
+            const err = deleteFileDialog.deleteMode === "model"
+                        ? ModelInstaller.removeModelRow(deleteFileDialog.modelKey, "translate")
+                        : ModelInstaller.removeQuant(deleteFileDialog.modelKey, deleteFileDialog.quantId, "translate")
+            root.modelFilesError = err
         }
     }
 

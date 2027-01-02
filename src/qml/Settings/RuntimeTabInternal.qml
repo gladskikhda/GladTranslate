@@ -54,23 +54,10 @@ ColumnLayout {
         }
     }
 
-    Rectangle {
+    SettingsCard {
         Layout.fillWidth: true
-        implicitHeight: buildsCard.implicitHeight + Theme.spacing * 2
-        color: Theme.surfaceAlt
-        border.color: Theme.border
-        border.width: 1
-        radius: Theme.controlRadius + 2
 
-        ColumnLayout {
-            id: buildsCard
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: Theme.spacing
-            spacing: Theme.spacingSmall
-
-            RowLayout {
+        RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacing
 
@@ -123,10 +110,9 @@ ColumnLayout {
                     .arg(RuntimeInstaller.platformLabel)
                     .arg(RuntimeInstaller.backendDisplayName(RuntimeInstaller.recommendedBackend))
             }
-        }
     }
 
-    Rectangle {
+    SettingsCard {
         id: updatesCard
 
         readonly property bool fetching: RuntimeInstaller.state === RuntimeInstaller.Fetching
@@ -149,11 +135,6 @@ ColumnLayout {
                                        && RuntimeInstaller.installedBuild.length > 0
 
         Layout.fillWidth: true
-        implicitHeight: updatesColumn.implicitHeight + Theme.spacing * 2
-        color: Theme.surfaceAlt
-        border.color: Theme.border
-        border.width: 1
-        radius: Theme.controlRadius + 2
 
         function candidateText() {
             const parts = []
@@ -166,15 +147,7 @@ ColumnLayout {
             return parts.join(" · ")
         }
 
-        ColumnLayout {
-            id: updatesColumn
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: Theme.spacing
-            spacing: Theme.spacingSmall
-
-            RowLayout {
+        RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacing
 
@@ -355,12 +328,9 @@ ColumnLayout {
                 }
             }
 
-            ProgressBar {
+            GladProgressBar {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 12
                 visible: updatesCard.installing
-                from: 0
-                to: 1
                 value: RuntimeInstaller.progress
             }
 
@@ -420,6 +390,5 @@ ColumnLayout {
                 }
                 Item { Layout.fillWidth: true }
             }
-        }
     }
 }

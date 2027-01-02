@@ -285,35 +285,22 @@ ListView {
         }
     }
 
-    Dialog {
+    ConfirmDialog {
         id: deleteBuildDialog
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        modal: true
-        width: 380
-        title: qsTr("Delete build")
 
         property string pendingTag: ""
         property string pendingLabel: ""
 
-        contentItem: GladLabel {
-            width: deleteBuildDialog.availableWidth
-            wrapMode: Text.WordWrap
-            font.pixelSize: Theme.bodySmallSize
-            color: Theme.textSecondary
-            text: qsTr("%1 will be deleted from disk.").arg(deleteBuildDialog.pendingLabel)
-        }
+        title: qsTr("Delete build")
+        prompt: qsTr("%1 will be deleted from disk.").arg(deleteBuildDialog.pendingLabel)
+        promptColor: Theme.textSecondary
+        cancelText: qsTr("Cancel")
+        acceptText: qsTr("Delete")
 
-        footer: DialogButtons {
-            cancelText: qsTr("Cancel")
-            acceptText: qsTr("Delete")
-            onRejected: deleteBuildDialog.close()
-            onAccepted: {
-                const err = RuntimeInstaller.removeBuild(deleteBuildDialog.pendingTag)
-                deleteBuildDialog.close()
-                if (err.length)
-                    root.actionError(err)
-            }
+        onConfirmed: {
+            const err = RuntimeInstaller.removeBuild(deleteBuildDialog.pendingTag)
+            if (err.length)
+                root.actionError(err)
         }
     }
 }

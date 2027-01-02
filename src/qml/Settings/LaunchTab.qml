@@ -187,13 +187,13 @@ Item {
         Item { Layout.fillHeight: true }
     }
 
-    InterruptConfirmDialog {
+    ConfirmDialog {
         id: secretValueDialog
 
         title: qsTr("Save the value anyway?")
         prompt: qsTr("The value will be stored as plain text in the launch profile.")
         promptColor: Theme.accentAttention
-        confirmText: qsTr("Save")
+        acceptText: qsTr("Save")
         onConfirmed: {
             root.secretConfirmed = true
             root.saveConfirmed()

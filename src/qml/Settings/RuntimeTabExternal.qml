@@ -65,23 +65,10 @@ ColumnLayout {
         ConnectionProbe.probe(baseUrlField.text, key)
     }
 
-    Rectangle {
+    SettingsCard {
         Layout.fillWidth: true
-        implicitHeight: sharedColumn.implicitHeight + Theme.spacing * 2
-        color: Theme.surfaceAlt
-        border.color: Theme.border
-        border.width: 1
-        radius: Theme.controlRadius + 2
 
-        ColumnLayout {
-            id: sharedColumn
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: Theme.spacing
-            spacing: Theme.spacingSmall
-
-            RowLayout {
+        RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacing
 
@@ -168,13 +155,10 @@ ColumnLayout {
                     }
                 }
 
-                TextField {
+                GladTextField {
                     id: baseUrlField
                     Layout.fillWidth: true
-                    implicitHeight: Theme.controlHeight
-                    font.pixelSize: Theme.bodySmallSize
                     placeholderText: "http://localhost:8080"
-                    selectByMouse: true
                     onTextChanged: {
                         if (extRoot.loading)
                             return
@@ -202,13 +186,10 @@ ColumnLayout {
                     font.pixelSize: Theme.bodySmallSize
                     color: Theme.textPrimary
                 }
-                TextField {
+                GladTextField {
                     id: modelNameField
                     Layout.fillWidth: true
-                    implicitHeight: Theme.controlHeight
-                    font.pixelSize: Theme.bodySmallSize
                     placeholderText: qsTr("Leave empty to use the server's default model")
-                    selectByMouse: true
                     onTextChanged: {
                         if (!extRoot.loading)
                             extRoot.edited()
@@ -263,7 +244,6 @@ ColumnLayout {
                     }
                 }
             }
-        }
     }
 
     RequestParamsPopup {

@@ -105,27 +105,14 @@ ColumnLayout {
         onEdited: runtimeLayout.edited()
     }
 
-    Rectangle {
+    SettingsCard {
         id: timeoutsCard
 
         property bool expanded: false
 
         Layout.fillWidth: true
-        implicitHeight: timeoutsColumn.implicitHeight + Theme.spacing * 2
-        color: Theme.surfaceAlt
-        border.color: Theme.border
-        border.width: 1
-        radius: Theme.controlRadius + 2
 
-        ColumnLayout {
-            id: timeoutsColumn
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: Theme.spacing
-            spacing: Theme.spacingSmall
-
-            RowLayout {
+        RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacingSmall
 
@@ -169,12 +156,9 @@ ColumnLayout {
                         font.pixelSize: Theme.bodySmallSize
                         color: Theme.textPrimary
                     }
-                    TextField {
+                    GladTextField {
                         id: connectionTimeoutField
                         Layout.preferredWidth: 160
-                        implicitHeight: Theme.controlHeight
-                        font.pixelSize: Theme.bodySmallSize
-                        selectByMouse: true
                         inputMethodHints: Qt.ImhDigitsOnly
                         validator: IntValidator { bottom: 1000; top: 3600000 }
                         onTextChanged: if (!runtimeLayout.loading) runtimeLayout.edited()
@@ -189,12 +173,9 @@ ColumnLayout {
                         font.pixelSize: Theme.bodySmallSize
                         color: Theme.textPrimary
                     }
-                    TextField {
+                    GladTextField {
                         id: responseTimeoutField
                         Layout.preferredWidth: 160
-                        implicitHeight: Theme.controlHeight
-                        font.pixelSize: Theme.bodySmallSize
-                        selectByMouse: true
                         inputMethodHints: Qt.ImhDigitsOnly
                         validator: IntValidator { bottom: 1000; top: 3600000 }
                         onTextChanged: if (!runtimeLayout.loading) runtimeLayout.edited()
@@ -212,6 +193,5 @@ ColumnLayout {
                 color: Theme.helpColor
                 text: qsTr("The connection timeout is how long to wait for the server to accept a connection; the request timeout is how long to wait for the model's response. Raise the request timeout if long translations are cut off.")
             }
-        }
     }
 }

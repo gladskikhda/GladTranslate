@@ -5,7 +5,6 @@ import QtQuick.Layouts
 
 import GladTranslate
 import GladUI
-import "../Common"
 
 Item {
     id: root
@@ -41,8 +40,17 @@ Item {
             text: qsTr("Choose your interface settings and how you want to run the translation LLM.")
         }
 
-        InterfaceSettings {
+        AppearanceSettings {
             Layout.fillWidth: true
+            language: Settings.language
+            themeMode: Settings.themeMode
+            onLanguageActivated: (langId) => {
+                Settings.language = langId
+                I18n.setLanguage(langId)
+            }
+            onThemeActivated: (mode) => {
+                UiController.mode = mode
+            }
         }
 
         GladLabel {
